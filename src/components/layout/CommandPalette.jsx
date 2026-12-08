@@ -1,0 +1,179 @@
+import { useEffect, useState } from "react";
+import { Command } from "cmdk";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import {
+  Home,
+  FolderGit2,
+  Cpu,
+  Award,
+  FileText,
+  User,
+  BookOpen,
+  Mail,
+  Copy,
+  Download,
+  ExternalLink,
+  Search,
+} from "lucide-react";
+import { PROFILE } from "../../data/profile";
+import { PROJECTS } from "../../data/projects";
+
+const NAV_COMMANDS = [
+  { label: "Home", to: "/", icon: Home },
+  { label: "Projects Archive", to: "/projects", icon: FolderGit2 },
+  { label: "System Architecture & Tech", to: "/skills", icon: Cpu },
+  { label: "Certificates", to: "/certificates", icon: Award },
+  { label: "Resume / CV", to: "/resume", icon: FileText },
+  { label: "About & Experience", to: "/about", icon: User },
+  { label: "Dev Log", to: "/blog", icon: BookOpen },
+  { label: "Contact", to: "/contact", icon: Mail },
+];
+
+export default function CommandPalette({ open, setOpen }) {
+  const navigate = useNavigate();
+  const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [setOpen]);
+
+  const runAction = (fn) => {
+    setOpen(false);
+    setSearch("");
+    fn();
+  };
+
+  const copyText = async (value, label) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(`${label} copied to clipboard`);
+    } catch {
+      toast.error(`Could not copy ${label.toLowerCase()}`);
+    }
+  };
+
+  return (
+    <Command.Dialog
+      open={open}
+      onOpenChange={setOpen}
+      label="Portfolio Command Palette"
+    >
+      <div className="flex items-center border-b border-white/10 px-3">
+        <Search className="h-4 w-4 shrink-0 text-[#E8470A]" />
+        <Command.Input
+          value={search}
+          onValueChange={setSearch}
+          placeholder="Jump to a route, case study, or action..."
+        />
+        <kbd className="font-mono-code rounded border border-white/15 bg-black/50 px-1.5 py-0.5 text-[10px] text-[#EAE4D5]/60">
+          ESC
+        </kbd>
+      </div>
+
+      <Command.List>
+        <Command.Empty>No matching routes or actions found.</Command.Empty>
+
+        <Command.Group heading="Navigation">
+          {NAV_COMMANDS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Command.Item
+                key={item.to}
+                value={`page ${item.label}`}
+                onSelect={() => runAction(() => navigate(item.to))}
+              >
+                <span className="flex items-center gap-2.5">
+                  <Icon className="h-4 w-4 text-[#E8470A]" />
+                  <span>{item.label}</span>
+                </span>
+                <span className="font-mono-code text-[11px] text-[#EAE4D5]/45">
+                  {item.to}
+                </span>
+              </Command.Item>
+            );
+          })}
+        </Command.Group>
+
+        <Command.Group heading="Case Studies">
+          {PROJECTS.map((project) => (
+            <Command.Item
+              key={project.id}
+              value={`project ${project.title} ${project.tech.join(" ")}`}
+              onSelect={() =>
+                runAction(() => navigate(`/projects/${project.slug}`))
+              }
+            >
+              <span className="flex items-center gap-2.5">
+                <FolderGit2 className="h-4 w-4 text-[#E8470A]" />
+                <span>{project.title}</span>
+              </span>
+              <span className="font-mono-code text-[11px] text-[#EAE4D5]/55">
+                Case Study →
+              </span>
+            </Command.Item>
+          ))}
+        </Command.Group>
+
+        <Command.Group heading="Quick Actions">
+          <Command.Item
+            value="copy email naresh732003@gmail.com"
+            onSelect={() =>
+              runAction(() => copyText(PROFILE.email, "Email address"))
+            }
+          >
+            <span className="flex items-center gap-2.5">
+              <Copy className="h-4 w-4 text-emerald-400" />
+              <span>Copy Email ({PROFILE.email})</span>
+            </span>
+          </Command.Item>
+
+          <Command.Item
+            value="download resume pdf cv"
+            onSelect={() =>
+              runAction(() => {
+                const a = document.createElement("a");
+                a.href = PROFILE.resumeUrl;
+                a.download = "Naresh_Sanjeev_Resume.pdf";
+                a.click();
+                toast.success("Downloading Resume PDF...");
+              })
+            }
+          >
+            <span className="flex items-center gap-2.5">
+              <Download className="h-4 w-4 text-[#E8470A]" />
+              <span>Download Resume PDF</span>
+            </span>
+          </Command.Item>
+
+          {PROFILE.socialLinks.slice(0, 2).map((s) => (
+            <Command.Item
+              key={s.id}
+              value={`open ${s.title} ${s.handle}`}
+              onSelect={() =>
+                runAction(() =>
+                  window.open(s.url, "_blank", "noopener,noreferrer")
+                )
+              }
+            >
+              <span className="flex items-center gap-2.5">
+                <ExternalLink className="h-4 w-4 text-[#EAE4D5]/60" />
+                <span>Open {s.title}</span>
+              </span>
+              <span className="font-mono-code text-[11px] text-[#EAE4D5]/45">
+                {s.handle}
+              </span>
+            </Command.Item>
+          ))}
+        </Command.Group>
+      </Command.List>
+    </Command.Dialog>
+  );
+}

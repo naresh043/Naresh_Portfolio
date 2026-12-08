@@ -1,171 +1,815 @@
-import React from "react";
-import { motion } from "framer-motion";
-import BlurText from "../components/helpers/BlurText";
+import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  AnimatePresence,
+  motion,
+  useMotionValueEvent,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
+import { toast } from "sonner";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Download,
+  Github,
+  ExternalLink,
+  Copy,
+} from "lucide-react";
 import CurvedLoop from "../components/helpers/CurvedLoop";
+import ScrambleText from "../components/motion/ScrambleText";
+import ProjectPlaceholder from "../components/ui/ProjectPlaceholder";
+import PageMeta from "../components/layout/PageMeta";
+import { useLenis } from "../context/LenisContext";
 import profileImg from "../../assets/photos/NareshPhoto.jpg";
-// Add this import
-import { MapPin, Briefcase, Mail } from "lucide-react";
+import { PROFILE } from "../data/profile";
+import { PROJECTS } from "../data/projects";
 
-import "../CSS/Home.css";
-import "../index.css";
-
-/* ================= CONSTANT DATA ================= */
-
-const PROFESSIONS = [
-  "MERN Stack Developer",
-  "Frontend Developer",
-  "React Developer",
-  "Backend Developer",
-  "Full Stack Developer",
+const STACK_STAGES = [
+  {
+    index: "01",
+    discipline: "Frontend",
+    subtitle: "Interface Engineering",
+    accent: "#E8470A",
+    glow: "rgba(232, 71, 10, 0.28)",
+    description:
+      "Component-driven React interfaces with predictable Redux Toolkit state, RTK Query caching, and fluid Framer Motion choreography.",
+    items: [
+      "React.js (Hooks & Context)",
+      "Redux Toolkit & RTK Query",
+      "JavaScript (ES6+)",
+      "Tailwind CSS & PrimeReact",
+      "Framer Motion & Lenis",
+      "HTML5 / CSS3 / Responsive UI",
+    ],
+  },
+  {
+    index: "02",
+    discipline: "Backend",
+    subtitle: "Systems & Security",
+    accent: "#6366F1",
+    glow: "rgba(99, 102, 241, 0.28)",
+    description:
+      "Layered Node.js and Express REST APIs backed by MongoDB schemas, bcrypt hashing, JWT verification, and strict Role-Based Access Control.",
+    items: [
+      "Node.js",
+      "Express.js",
+      "MongoDB",
+      "RESTful API Architecture",
+      "JWT Authentication",
+      "4-Role RBAC Middleware",
+    ],
+  },
+  {
+    index: "03",
+    discipline: "Tools & DX",
+    subtitle: "Workflow & Delivery",
+    accent: "#10B981",
+    glow: "rgba(16, 185, 129, 0.26)",
+    description:
+      "Disciplined Git branching, API contract verification in Postman, Vite bundling, and clean production deployments.",
+    items: [
+      "Git & GitHub Workflows",
+      "Postman API Testing",
+      "Vite Build Tooling",
+      "ESLint & Prettier",
+      "Netlify & Vercel",
+      "Agile Internship Collaboration",
+    ],
+  },
 ];
 
-const QUICK_LINKS = [
-  { img: "/github.png", title: "GitHub", link: "https://github.com/naresh043" },
-  {
-    img: "/linkedin.png",
-    title: "LinkedIn",
-    link: "https://www.linkedin.com/in/nareshsanjeev",
-  },
-  { img: "/gmail.png", title: "Email", link: "mailto:naresh732003@gmail.com" },
-  {
-    img: "/whatsapp.png",
-    title: "WhatsApp",
-    link: "https://wa.me/919703328790",
-  },
-];
+const PHILOSOPHY_WORDS =
+  "I CARE ABOUT HOW INTERFACES FEEL AS MUCH AS HOW BACKENDS SCALE.".split(" ");
 
-/* ================= ANIMATIONS ================= */
+function ScrubWord({ word, index, total, progress }) {
+  const start = index / total;
+  const end = Math.min(start + 1.4 / total, 1);
+  const opacity = useTransform(progress, [start, end], [0.2, 1]);
+  const y = useTransform(progress, [start, end], [10, 0]);
+  const isAccent = word === "FEEL" || word === "SCALE.";
 
-const fadeLeft = {
-  initial: { opacity: 0, x: -60 },
-  animate: { opacity: 1, x: 0 },
-  transition: { duration: 1 },
-};
-
-const fadeRight = {
-  initial: { opacity: 0, x: 60 },
-  animate: { opacity: 1, x: 0 },
-  transition: { duration: 1 },
-};
+  return (
+    <motion.span
+      style={{ opacity, y }}
+      className={`mr-[0.26em] inline-block ${
+        isAccent ? "text-[#E8470A]" : "text-[#EAE4D5]"
+      }`}
+    >
+      {word}
+    </motion.span>
+  );
+}
 
 export default function Home() {
+  const { scrollTo } = useLenis();
+
+  // Pinned Stack Breakdown scroll tracking (enhanced continuous transforms)
+  const stackSectionRef = useRef(null);
+  const [activeStage, setActiveStage] = useState(0);
+  const { scrollYProgress: rawStackProgress } = useScroll({
+    target: stackSectionRef,
+    offset: ["start start", "end end"],
+  });
+
+  const smoothStackProgress = useSpring(rawStackProgress, {
+    stiffness: 120,
+    damping: 22,
+    restDelta: 0.001,
+  });
+
+  const emblemRotate = useTransform(smoothStackProgress, [0, 1], [0, 360]);
+  const outerRingRotate = useTransform(smoothStackProgress, [0, 1], [0, -180]);
+  const glowY = useTransform(smoothStackProgress, [0, 1], [-40, 80]);
+  const progressRailScale = useTransform(smoothStackProgress, [0, 1], [0.05, 1]);
+
+  useMotionValueEvent(rawStackProgress, "change", (latest) => {
+    if (latest < 0.34) setActiveStage(0);
+    else if (latest < 0.67) setActiveStage(1);
+    else setActiveStage(2);
+  });
+
+  // Scroll-scrubbed statement tracking
+  const statementRef = useRef(null);
+  const { scrollYProgress: statementProgress } = useScroll({
+    target: statementRef,
+    offset: ["start 0.85", "center 0.45"],
+  });
+
+  const watermarkDrift = useTransform(statementProgress, [0, 1], [60, -40]);
+
+  const featuredProjects = PROJECTS.filter((p) => p.featured);
+  const currentStage = STACK_STAGES[activeStage];
+
+  const handleCopyEmail = async (e) => {
+    e.preventDefault();
+    try {
+      await navigator.clipboard.writeText(PROFILE.email);
+      toast.success("Email copied to clipboard");
+    } catch {
+      window.location.href = `mailto:${PROFILE.email}`;
+    }
+  };
+
+  const jumpToStage = (stageIndex) => {
+    const el = stackSectionRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const top = rect.top + window.scrollY;
+    const scrollable = Math.max(el.offsetHeight - window.innerHeight, 1);
+    const ratio = stageIndex === 0 ? 0.06 : stageIndex === 1 ? 0.5 : 0.92;
+    scrollTo(top + scrollable * ratio);
+  };
+
   return (
-    <section className="home-section">
-      <div className="home-top">
-        {/* ================= LEFT ================= */}
-        <motion.div {...fadeLeft} className="photo-container orbit-container">
-          <CurvedLoop />
+    <>
+      <PageMeta
+        title="Home"
+        description="Sanjeevappa Gari Naresh — MERN Stack & Full-Stack Developer crafting responsive interfaces, JWT RBAC systems, and high-craft web applications."
+      />
 
-          <motion.div
-            className="photo-frame"
-            animate={{ y: [0, -10, 0] }}
-            transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+      {/* ================= ACT 00 + ACT 01: STICKY HERO + CURTAIN OVERLAP ================= */}
+      <div className="relative">
+        <section
+          id="hero"
+          className="dot-grid-bg relative z-0 flex min-h-[calc(100vh-57px)] flex-col justify-between overflow-hidden bg-[#0a0a0a] px-4 py-8 sm:px-8 lg:sticky lg:top-[57px] lg:py-10"
+        >
+          {/* Corner Reticles */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-4 left-4 h-4 w-4 border-t border-l border-[#E8470A]/70"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-4 right-4 h-4 w-4 border-t border-r border-[#E8470A]/70"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-4 left-4 h-4 w-4 border-b border-l border-[#E8470A]/70"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-4 bottom-4 h-4 w-4 border-r border-b border-[#E8470A]/70"
+          />
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-white/[0.04]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-white/[0.04]"
+          />
+
+          <div
+            aria-hidden="true"
+            className="font-mono-code pointer-events-none absolute top-1/2 left-5 hidden -translate-y-1/2 -rotate-90 text-[10px] tracking-[0.28em] text-[#EAE4D5]/35 uppercase xl:block"
           >
-            <motion.img
-              src={profileImg}
-              alt="Naresh"
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 1 }}
-              className="profile-photo"
-            />
-          </motion.div>
-        </motion.div>
+            00 / HERO
+          </div>
 
-        {/* ================= RIGHT ================= */}
-        <motion.div {...fadeRight} className="home-info">
-          <h1 className="home-title">
-            Hi, I’m{" "}
-            <BlurText
-              text="Naresh Sanjeev"
-              className="home-name"
-              animateBy="chars"
-              direction="top"
-              delay={80}
-            />
-          </h1>
+          <div
+            aria-hidden="true"
+            className="font-display text-outline-watermark pointer-events-none absolute right-6 bottom-2 hidden text-[9rem] font-black select-none lg:block"
+          >
+            2026
+          </div>
 
-          <p className="seo-intro">
-            I am Naresh Sanjeev, a MERN Stack Developer and Full Stack Developer
-            based in India specializing in React, Node.js, MongoDB and modern
-            web applications.
-          </p>
-          <p className="home-subtitle">
-            MERN Stack Developer | Frontend Developer | Full Stack Developer
-          </p>
+          {/* Top telemetry bar */}
+          <div className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between font-mono-code text-[10px] tracking-[0.22em] text-[#EAE4D5]/55 uppercase">
+            <span className="inline-flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              {PROFILE.availability}
+            </span>
+            <span className="hidden sm:inline">
+              14.6819° N • 77.6006° E {"//"} INDIA
+            </span>
+          </div>
 
-          <div className="skill-bubbles">
-            {PROFESSIONS.map((skill, index) => (
+          {/* Center Grid */}
+          <div className="relative z-10 mx-auto my-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 py-6 lg:grid-cols-12">
+            <div className="flex flex-col items-center text-center lg:col-span-7 lg:items-start lg:text-left">
+              <p className="font-mono-code text-[11px] tracking-[0.28em] text-[#E8470A] uppercase">
+                FULL-STACK / MERN ENGINEER
+              </p>
+
+              <h1 className="font-display mt-3 text-[4.1rem] font-black tracking-tight sm:text-[6.2rem] xl:text-[7.4rem]">
+                <span className="block text-[#EAE4D5]">
+                  <ScrambleText text="NARESH" duration={650} />
+                </span>
+                <span className="block text-[#E8470A]">
+                  <ScrambleText text="SANJEEV" duration={750} delay={120} />
+                </span>
+              </h1>
+
+              <div className="mt-5 flex max-w-xl items-center gap-3">
+                <span className="hidden h-px w-8 bg-gradient-to-r from-transparent to-[#E8470A] sm:block" />
+                <p className="font-mono-code text-xs tracking-[0.2em] text-[#EAE4D5]/75 italic uppercase">
+                  CRAFTING INTERFACES THAT FEEL INEVITABLE & SCALE CLEANLY
+                </p>
+                <span className="hidden h-px w-8 bg-gradient-to-l from-transparent to-[#E8470A] sm:block" />
+              </div>
+
+              <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#EAE4D5]/65 sm:text-base">
+                {PROFILE.tagline} Experienced with React, Redux Toolkit, RTK
+                Query, Node.js, Express, MongoDB, and 4-role JWT RBAC.
+              </p>
+
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+                <Link
+                  to="/projects"
+                  className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-5 py-3 text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#ff5719]"
+                >
+                  Explore Projects ({PROJECTS.length})
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+
+                <a
+                  href={PROFILE.resumeUrl}
+                  download="Naresh_Sanjeev_Resume.pdf"
+                  onClick={() => toast.success("Downloading Resume PDF...")}
+                  className="font-mono-code inline-flex items-center gap-2 border border-white/20 bg-white/[0.03] px-5 py-3 text-xs font-semibold tracking-[0.16em] text-[#EAE4D5] uppercase transition hover:border-[#E8470A] hover:text-white"
+                >
+                  <Download className="h-4 w-4 text-[#E8470A]" />
+                  Resume PDF
+                </a>
+
+                <Link
+                  to="/contact"
+                  className="font-mono-code inline-flex items-center gap-2 border border-white/10 px-4 py-3 text-xs tracking-[0.16em] text-[#EAE4D5]/70 uppercase transition hover:border-white/30 hover:text-white"
+                >
+                  Let’s Talk
+                </Link>
+              </div>
+            </div>
+
+            <motion.div
+              initial={{ opacity: 0, scale: 0.92 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.7 }}
+              className="relative mx-auto flex h-[290px] w-[290px] items-center justify-center sm:h-[360px] sm:w-[360px] lg:col-span-5"
+            >
+              <CurvedLoop />
+
               <motion.div
-                key={skill}
-                className="skill-pill"
-                whileHover={{
-                  scale: 1.15,
-                  y: -6,
+                animate={{ y: [0, -7, 0] }}
+                transition={{
+                  duration: 5,
+                  repeat: Infinity,
+                  ease: "easeInOut",
                 }}
-                transition={{ type: "spring", stiffness: 220, damping: 14 }}
+                className="relative z-10 h-44 w-44 overflow-hidden rounded-2xl border border-[#E8470A]/60 bg-[#0a0a0a] shadow-[0_0_55px_rgba(232,71,10,0.22)] sm:h-52 sm:w-52"
               >
-                {skill}
+                <img
+                  src={profileImg}
+                  alt={PROFILE.fullName}
+                  className="h-full w-full object-cover"
+                />
+              </motion.div>
+            </motion.div>
+          </div>
+
+          {/* Bottom HUD */}
+          <div className="relative z-10 mx-auto flex w-full max-w-7xl items-end justify-between font-mono-code text-[10px] tracking-[0.22em] text-[#EAE4D5]/55 uppercase">
+            <div>
+              <span className="text-[#E8470A]">ROLE {"//"}</span> FULL-STACK MERN
+              DEVELOPER
+            </div>
+
+            <button
+              type="button"
+              onClick={() => scrollTo("#selected-work")}
+              className="group flex items-center gap-2 text-[#EAE4D5]/70 transition hover:text-[#E8470A]"
+            >
+              <span>SCROLL</span>
+              <span className="inline-block h-6 w-px bg-[#E8470A] transition-all group-hover:h-8" />
+            </button>
+          </div>
+        </section>
+
+        {/* 01 / SELECTED WORK */}
+        <section
+          id="selected-work"
+          className="relative z-10 border-t border-white/10 bg-[#0a0a0a] px-4 py-20 shadow-[0_-30px_80px_rgba(0,0,0,0.9)] sm:px-8 lg:py-28"
+        >
+          <div className="mx-auto max-w-7xl">
+            <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-8 md:flex-row md:items-end">
+              <div>
+                <p className="font-mono-code text-[11px] tracking-[0.26em] text-[#E8470A] uppercase">
+                  01 / STUDIO ARCHIVE • FEATURED ({featuredProjects.length} OF{" "}
+                  {PROJECTS.length})
+                </p>
+                <h2 className="font-display mt-2 text-4xl font-black text-[#EAE4D5] sm:text-6xl">
+                  THINGS I SHIPPED, NOT JUST BUILT.
+                </h2>
+              </div>
+
+              <Link
+                to="/projects"
+                className="font-mono-code inline-flex w-fit items-center gap-2 border border-white/15 px-4 py-2 text-xs tracking-[0.16em] text-[#EAE4D5] uppercase transition hover:border-[#E8470A] hover:text-[#E8470A]"
+              >
+                All {PROJECTS.length} Projects
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            <div className="mt-12 space-y-16">
+              {featuredProjects.map((project, idx) => (
+                <motion.article
+                  key={project.id}
+                  initial={{ opacity: 0, y: 32 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.55, delay: idx * 0.05 }}
+                  className="grid grid-cols-1 items-center gap-8 border-b border-white/[0.07] pb-14 last:border-b-0 lg:grid-cols-12"
+                >
+                  <div className="lg:col-span-6">
+                    <div className="flex items-center gap-3 font-mono-code text-xs tracking-[0.2em] text-[#EAE4D5]/55 uppercase">
+                      <span className="text-[#E8470A]">{project.order}</span>
+                      <span>{"//"}</span>
+                      <span>{project.badge}</span>
+                      <span>•</span>
+                      <span>{project.period}</span>
+                    </div>
+
+                    <h3 className="font-display mt-3 text-3xl font-black text-[#EAE4D5] sm:text-5xl">
+                      {project.title}
+                    </h3>
+
+                    <p className="mt-4 text-sm leading-relaxed text-[#EAE4D5]/65 sm:text-base">
+                      {project.summary}
+                    </p>
+
+                    <div className="mt-5 flex flex-wrap gap-1.5">
+                      {project.tech.map((t) => (
+                        <span
+                          key={t}
+                          className="font-mono-code border border-white/10 bg-white/[0.02] px-2.5 py-1 text-[10px] tracking-wider text-[#EAE4D5]/75 uppercase"
+                        >
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="mt-7 flex flex-wrap items-center gap-3">
+                      <Link
+                        to={`/projects/${project.slug}`}
+                        className="font-mono-code inline-flex items-center gap-2 bg-[#EAE4D5] px-4 py-2.5 text-xs font-semibold tracking-[0.14em] text-[#0a0a0a] uppercase transition hover:bg-[#E8470A] hover:text-white"
+                      >
+                        View Case Study
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+
+                      {project.liveUrl && (
+                        <a
+                          href={project.liveUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-mono-code inline-flex items-center gap-1.5 border border-white/15 px-3.5 py-2.5 text-xs tracking-[0.14em] text-[#EAE4D5]/80 uppercase transition hover:border-[#E8470A] hover:text-white"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5 text-[#E8470A]" />
+                          Live
+                        </a>
+                      )}
+
+                      {project.repoUrl && (
+                        <a
+                          href={project.repoUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-mono-code inline-flex items-center gap-1.5 border border-white/15 px-3.5 py-2.5 text-xs tracking-[0.14em] text-[#EAE4D5]/80 uppercase transition hover:border-white/40 hover:text-white"
+                        >
+                          <Github className="h-3.5 w-3.5" />
+                          Code
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  <Link
+                    to={`/projects/${project.slug}`}
+                    className="group relative block aspect-[16/10] overflow-hidden border border-white/10 bg-[#111] lg:col-span-6"
+                  >
+                    {project.image ? (
+                      <img
+                        src={project.image}
+                        alt={project.title}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                      />
+                    ) : (
+                      <ProjectPlaceholder
+                        title={project.shortTitle}
+                        order={project.order}
+                        badge={project.badge}
+                      />
+                    )}
+                    <div className="pointer-events-none absolute inset-0 border border-transparent transition group-hover:border-[#E8470A]/60" />
+                    <span className="font-mono-code absolute right-3 bottom-3 bg-black/85 px-2.5 py-1 text-[10px] tracking-[0.16em] text-[#EAE4D5] uppercase backdrop-blur-sm">
+                      {project.shortTitle} {"//"} Case Study ↗
+                    </span>
+                  </Link>
+                </motion.article>
+              ))}
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* ================= ACT 02: KINETIC STACK BREAKDOWN (1, 2, 3) ================= */}
+      <section
+        ref={stackSectionRef}
+        className="relative z-10 border-t border-white/10 bg-[#0a0a0a] md:h-[290vh]"
+      >
+        <div className="mx-auto flex max-w-7xl flex-col justify-between overflow-hidden px-4 py-16 sm:px-8 md:sticky md:top-[57px] md:h-[calc(100vh-57px)] md:py-10">
+          {/* Top sticky header + stage selector pills */}
+          <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-5 sm:flex-row sm:items-end">
+            <div>
+              <p className="font-mono-code text-[11px] tracking-[0.26em] text-[#EAE4D5]/55 uppercase">
+                02 / STACK BREAKDOWN • SCROLL TO STEP
+              </p>
+              <h2 className="font-display mt-1 text-3xl font-black text-[#EAE4D5] sm:text-5xl">
+                {currentStage.index} — 03{" "}
+                <span style={{ color: currentStage.accent }}>
+                  {currentStage.discipline}
+                </span>
+              </h2>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {STACK_STAGES.map((st, idx) => (
+                <button
+                  key={st.index}
+                  type="button"
+                  onClick={() => jumpToStage(idx)}
+                  className={`font-mono-code border px-3 py-1 text-[10px] tracking-widest uppercase transition ${
+                    activeStage === idx
+                      ? "text-white"
+                      : "border-white/10 bg-white/[0.02] text-[#EAE4D5]/55 hover:border-white/30"
+                  }`}
+                  style={
+                    activeStage === idx
+                      ? {
+                          borderColor: st.accent,
+                          backgroundColor: `${st.accent}22`,
+                        }
+                      : undefined
+                  }
+                >
+                  {st.index} {st.discipline}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Desktop Continuous Scroll Choreography */}
+          <div className="relative my-auto hidden items-center justify-between gap-10 py-6 md:flex">
+            {/* Scroll-linked floating glow */}
+            <motion.div
+              aria-hidden="true"
+              style={{ y: glowY, background: currentStage.glow }}
+              className="pointer-events-none absolute -top-10 -left-16 h-72 w-72 rounded-full blur-[110px] transition-colors duration-500"
+            />
+
+            <div className="relative max-w-2xl">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={currentStage.index}
+                  initial={{ opacity: 0, y: 24, filter: "blur(6px)" }}
+                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                  exit={{ opacity: 0, y: -24, filter: "blur(6px)" }}
+                  transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <span
+                    className="font-mono-code inline-block border px-2.5 py-0.5 text-[10px] tracking-[0.22em] uppercase"
+                    style={{
+                      borderColor: `${currentStage.accent}66`,
+                      color: currentStage.accent,
+                    }}
+                  >
+                    {currentStage.subtitle}
+                  </span>
+
+                  <p className="mt-4 text-lg leading-relaxed text-[#EAE4D5]/85">
+                    {currentStage.description}
+                  </p>
+
+                  <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {currentStage.items.map((tech, i) => (
+                      <motion.div
+                        key={tech}
+                        initial={{ opacity: 0, x: -12 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ duration: 0.28, delay: i * 0.04 }}
+                        className="border border-white/10 bg-white/[0.02] px-4 py-3 font-mono-code text-xs text-[#EAE4D5]"
+                        style={{
+                          borderLeftColor: currentStage.accent,
+                          borderLeftWidth: "2px",
+                        }}
+                      >
+                        {tech}
+                      </motion.div>
+                    ))}
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            {/* Right Rotating Geometric Reticle + Continuous Scroll Meter */}
+            <div className="flex items-center gap-8">
+              <div className="relative hidden h-48 w-48 items-center justify-center lg:flex">
+                <motion.div
+                  style={{
+                    rotate: outerRingRotate,
+                    borderColor: `${currentStage.accent}44`,
+                  }}
+                  className="absolute inset-0 rounded-full border border-dashed"
+                />
+                <motion.div
+                  style={{
+                    rotate: emblemRotate,
+                    borderColor: `${currentStage.accent}88`,
+                    boxShadow: `0 0 60px ${currentStage.glow}`,
+                  }}
+                  className="flex h-36 w-36 items-center justify-center rounded-2xl border transition-colors duration-500"
+                />
+                <span
+                  className="font-display absolute text-6xl font-black transition-colors duration-300"
+                  style={{ color: currentStage.accent }}
+                >
+                  {currentStage.index}
+                </span>
+              </div>
+
+              {/* Continuous Vertical Progress Rail */}
+              <div className="flex items-center gap-3">
+                <div className="relative h-36 w-1 overflow-hidden bg-white/10">
+                  <motion.div
+                    style={{
+                      scaleY: progressRailScale,
+                      transformOrigin: "50% 0%",
+                      backgroundColor: currentStage.accent,
+                    }}
+                    className="h-full w-full"
+                  />
+                </div>
+                <div className="flex flex-col justify-between h-36 font-mono-code text-[10px] text-[#EAE4D5]/55">
+                  {STACK_STAGES.map((st, idx) => (
+                    <button
+                      key={st.index}
+                      type="button"
+                      onClick={() => jumpToStage(idx)}
+                      className="text-left transition hover:text-white"
+                      style={{
+                        color: activeStage === idx ? st.accent : undefined,
+                      }}
+                    >
+                      {st.index}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile Stacked Breakdown */}
+          <div className="mt-8 space-y-5 md:hidden">
+            {STACK_STAGES.map((st) => (
+              <motion.div
+                key={st.index}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.45 }}
+                className="border border-white/10 bg-white/[0.02] p-5"
+              >
+                <div className="flex items-center justify-between font-mono-code text-xs uppercase">
+                  <span style={{ color: st.accent }}>
+                    {st.index} {"//"} {st.discipline}
+                  </span>
+                  <span className="text-[#EAE4D5]/50">{st.subtitle}</span>
+                </div>
+                <p className="mt-2 text-sm text-[#EAE4D5]/75">
+                  {st.description}
+                </p>
+                <div className="mt-4 flex flex-wrap gap-1.5">
+                  {st.items.map((tech) => (
+                    <span
+                      key={tech}
+                      className="font-mono-code border border-white/10 px-2.5 py-1 text-[10px] text-[#EAE4D5]/80"
+                    >
+                      {tech}
+                    </span>
+                  ))}
+                </div>
               </motion.div>
             ))}
           </div>
 
-          <div className="info-cards">
-            <InfoCard
-              icon={<MapPin size={16} />}
-              label="Location"
-              value="India"
-            />
-            <InfoCard
-              icon={<Briefcase size={16} />}
-              label="Expertise"
-              value="MERN & Role-Based Apps"
-            />
-            <InfoCard
-              icon={<Mail size={16} />}
-              label="Contact"
-              value="naresh732003@gmail.com"
-            />
+          <div className="mt-6 flex items-center justify-between border-t border-white/[0.07] pt-4 font-mono-code text-[10px] tracking-[0.2em] text-[#EAE4D5]/45 uppercase">
+            <span>END-TO-END MERN ARCHITECTURE</span>
+            <Link to="/skills" className="text-[#E8470A] hover:underline">
+              EXPLORE SYSTEM ARCHITECTURE →
+            </Link>
           </div>
+        </div>
+      </section>
+
+      {/* ================= ACT 03: ENGINEERING PHILOSOPHY (ZERO DUPLICATION) ================= */}
+      <section
+        ref={statementRef}
+        className="relative z-10 overflow-hidden border-t border-white/10 bg-[#0a0a0a] px-4 py-24 sm:px-8 lg:py-32"
+      >
+        <motion.div
+          aria-hidden="true"
+          style={{ x: watermarkDrift }}
+          className="font-display text-outline-watermark pointer-events-none absolute top-6 right-6 text-[10rem] font-black select-none sm:text-[14rem]"
+        >
+          03
         </motion.div>
-      </div>
 
-      {/* ================= SOCIAL ================= */}
-      <div className="quick-links">
-        <h2 className="quick-links-title">Let’s Connect</h2>
+        <div className="relative mx-auto max-w-7xl">
+          <p className="font-mono-code text-[11px] tracking-[0.28em] text-[#E8470A] uppercase">
+            03 / PHILOSOPHY • CRAFT • RELIABILITY
+          </p>
 
-        <div className="quick-links-list">
-          {QUICK_LINKS.map(({ img, link, title }) => (
-            <motion.a
-              key={title}
-              href={link}
+          <h2 className="font-display mt-5 max-w-5xl text-4xl font-black sm:text-6xl lg:text-7xl">
+            {PHILOSOPHY_WORDS.map((word, idx) => (
+              <ScrubWord
+                key={`${word}-${idx}`}
+                word={word}
+                index={idx}
+                total={PHILOSOPHY_WORDS.length}
+                progress={statementProgress}
+              />
+            ))}
+          </h2>
+
+          <div className="mt-12 flex flex-col justify-between gap-8 border-l-2 border-[#E8470A] pl-6 md:flex-row md:items-end">
+            <p className="max-w-2xl text-base leading-relaxed text-[#EAE4D5]/80 sm:text-lg">
+              Great software respects both the person using the interface and
+              the system enforcing security behind it. Explore my full internship
+              journey in{" "}
+              <Link to="/about" className="text-[#E8470A] underline">
+                About
+              </Link>
+              , trace how layers connect in{" "}
+              <Link to="/skills" className="text-[#E8470A] underline">
+                Architecture
+              </Link>
+              , or read practical build notes in{" "}
+              <Link to="/blog" className="text-[#E8470A] underline">
+                Dev Log
+              </Link>
+              .
+            </p>
+
+            <div className="flex flex-wrap gap-3">
+              <Link
+                to="/about"
+                className="font-mono-code inline-flex items-center gap-2 border border-white/15 px-4 py-2.5 text-xs tracking-[0.14em] text-[#EAE4D5] uppercase transition hover:border-[#E8470A]"
+              >
+                My Journey
+                <ArrowRight className="h-3.5 w-3.5 text-[#E8470A]" />
+              </Link>
+              <Link
+                to="/certificates"
+                className="font-mono-code inline-flex items-center gap-2 border border-white/15 px-4 py-2.5 text-xs tracking-[0.14em] text-[#EAE4D5]/75 uppercase transition hover:border-white/40 hover:text-white"
+              >
+                Credentials
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ================= ACT 04: INTERACTIVE CONTACT ROWS ================= */}
+      <section className="relative z-10 border-t border-white/10 bg-[#0a0a0a] px-4 py-24 sm:px-8">
+        <div className="mx-auto max-w-7xl">
+          <p className="font-mono-code text-[11px] tracking-[0.28em] text-[#E8470A] uppercase">
+            04 / CONTACT
+          </p>
+
+          <h2 className="font-display mt-3 text-4xl font-black text-[#EAE4D5] sm:text-6xl lg:text-7xl">
+            LET’S BUILD <span className="text-[#E8470A]">SOMETHING</span> THAT
+            MATTERS.
+          </h2>
+          <p className="mt-3 text-sm italic text-[#EAE4D5]/55 sm:text-base">
+            Open to Frontend & MERN Stack roles — or just say hello.
+          </p>
+
+          <div className="mt-10 divide-y divide-white/[0.08] border-y border-white/[0.08]">
+            <button
+              type="button"
+              onClick={handleCopyEmail}
+              className="group flex w-full items-center justify-between py-5 text-left transition"
+            >
+              <div className="flex items-center gap-5 transition-transform duration-200 group-hover:translate-x-2">
+                <span className="font-mono-code text-xs text-[#E8470A]">
+                  01
+                </span>
+                <span className="font-display text-2xl font-bold text-[#EAE4D5]/80 transition group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
+                  Email — {PROFILE.email}
+                </span>
+              </div>
+              <span className="inline-flex items-center gap-2 font-mono-code text-xs text-[#EAE4D5]/50 uppercase group-hover:text-[#E8470A]">
+                <Copy className="h-4 w-4" />
+                Copy
+              </span>
+            </button>
+
+            <a
+              href="https://github.com/naresh043"
               target="_blank"
               rel="noopener noreferrer"
-              whileHover={{ scale: 1.2 }}
-              whileTap={{ scale: 0.95 }}
+              className="group flex w-full items-center justify-between py-5 transition"
             >
-              <img src={img} alt={title} className="quick-link-img" />
-            </motion.a>
-          ))}
+              <div className="flex items-center gap-5 transition-transform duration-200 group-hover:translate-x-2">
+                <span className="font-mono-code text-xs text-[#E8470A]">
+                  02
+                </span>
+                <span className="font-display text-2xl font-bold text-[#EAE4D5]/80 transition group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
+                  GitHub — @naresh043
+                </span>
+              </div>
+              <ArrowUpRight className="h-5 w-5 text-[#EAE4D5]/40 transition group-hover:text-[#E8470A]" />
+            </a>
+
+            <a
+              href="https://www.linkedin.com/in/nareshsanjeev"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex w-full items-center justify-between py-5 transition"
+            >
+              <div className="flex items-center gap-5 transition-transform duration-200 group-hover:translate-x-2">
+                <span className="font-mono-code text-xs text-[#E8470A]">
+                  03
+                </span>
+                <span className="font-display text-2xl font-bold text-[#EAE4D5]/80 transition group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
+                  LinkedIn — /in/nareshsanjeev
+                </span>
+              </div>
+              <ArrowUpRight className="h-5 w-5 text-[#EAE4D5]/40 transition group-hover:text-[#E8470A]" />
+            </a>
+
+            <Link
+              to="/contact"
+              className="group flex w-full items-center justify-between py-5 transition"
+            >
+              <div className="flex items-center gap-5 transition-transform duration-200 group-hover:translate-x-2">
+                <span className="font-mono-code text-xs text-[#E8470A]">
+                  04
+                </span>
+                <span className="font-display text-2xl font-bold text-[#EAE4D5]/80 transition group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
+                  Direct Message Form
+                </span>
+              </div>
+              <ArrowRight className="h-5 w-5 text-[#EAE4D5]/40 transition group-hover:text-[#E8470A]" />
+            </Link>
+          </div>
         </div>
-      </div>
-    </section>
-  );
-}
-
-/* ================= INFO CARD ================= */
-
-function InfoCard({ icon, label, value }) {
-  return (
-    <motion.div
-      className="info-card"
-      whileHover={{ y: -6 }}
-      transition={{ type: "spring", stiffness: 200 }}
-    >
-      <span className="flex items-center gap-1.5">
-        {icon} {label}
-      </span>
-      <p>{value}</p>
-    </motion.div>
+      </section>
+    </>
   );
 }

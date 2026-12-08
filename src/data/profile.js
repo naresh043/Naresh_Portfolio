@@ -1,0 +1,66 @@
+export const PROFILE = {
+  fullName: "Sanjeevappa Gari Naresh",
+  brandName: "Naresh Sanjeev",
+  role: "MERN Stack Developer",
+  tagline:
+    "Building scalable, role-based MERN stack applications with clean architecture and responsive user interfaces.",
+  summary:
+    "Frontend / MERN Stack Developer with hands-on experience building responsive, role-based web applications using React, Redux Toolkit, and REST APIs. Strong foundation in JavaScript, component-based architecture, and state management. Experienced in integrating backend APIs, implementing JWT-based authentication, and handling role-based access control.",
+  availability: "Open to Full-Stack / Frontend Roles",
+  location: "India",
+  expertise: "MERN & Role-Based Apps",
+  email: "naresh732003@gmail.com",
+  phone: "+91 9703328790",
+  resumeUrl: "/nareshresume.pdf",
+  portfolioUrl: "https://nareshsanjeeevportfolio.netlify.app/",
+  professions: [
+    "MERN Stack Developer",
+    "Frontend Developer",
+    "React Developer",
+    "Backend Developer",
+    "Full Stack Developer",
+  ],
+  highlights: [
+    { label: "Internship", value: "AlterSquare (5 Mos)" },
+    { label: "Core Stack", value: "React • Node • MongoDB" },
+    { label: "Focus", value: "RBAC • JWT • RTK Query" },
+    { label: "B.Tech Score", value: "7.95 CGPA" },
+  ],
+  socialLinks: [
+    {
+      id: "github",
+      title: "GitHub",
+      handle: "@naresh043",
+      url: "https://github.com/naresh043",
+      img: "/github.png",
+    },
+    {
+      id: "linkedin",
+      title: "LinkedIn",
+      handle: "in/nareshsanjeev",
+      url: "https://www.linkedin.com/in/nareshsanjeev",
+      img: "/linkedin.png",
+    },
+    {
+      id: "email",
+      title: "Email",
+      handle: "naresh732003@gmail.com",
+      url: "mailto:naresh732003@gmail.com",
+      img: "/gmail.png",
+    },
+    {
+      id: "whatsapp",
+      title: "WhatsApp",
+      handle: "+91 9703328790",
+      url: "https://wa.me/919703328790",
+      img: "/whatsapp.png",
+    },
+    {
+      id: "instagram",
+      title: "Instagram",
+      handle: "@_mr.naresh_043",
+      url: "https://www.instagram.com/_mr.naresh_043/",
+      img: "/insta.png",
+    },
+  ],
+};

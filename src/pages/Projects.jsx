@@ -1,143 +1,518 @@
-import React, { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { Github, ExternalLink } from "lucide-react";
-import "../CSS/projects.css";
-import inventoryOrder from "../../photos/project-img/inventory-order.png";
-import eLearning from "../../photos/project-img/e-learning.png";
-import CardSwap, { Card } from "../components/helpers/cardswap/CardSwap";
-
-const PROJECTS = [
-  {
-    title: "📦 Inventory & Order Management System",
-    desc: "Role-based full-stack web application with inventory tracking, order management, dashboards, and JWT-based access control.",
-    ss: inventoryOrder,
-    tech: ["React", "Redux Toolkit", "RTK Query", "Prime React", "Tailwind CSS", "Node.js", "Express.js", "MongoDB", "JWT"],
-    live: "https://inventory-orders-management-system.netlify.app/login",
-    code: "https://github.com/naresh043/Inventory-OrderManagementSystem-",
-  },
-  {
-    title: "🎓 E-Tech – E-Learning Platform",
-    desc: "Full-stack e-learning platform for course browsing and enrollment with authentication and role-based access.",
-    ss: eLearning,
-    tech: ["React", "Redux Toolkit", "Node.js", "Express.js", "MongoDB", "JWT", "REST APIs"],
-    live: "https://e-learnify-nine.vercel.app/",
-    code: "https://github.com/naresh043/react-project",
-  },
-];
-
-function useCardSize() {
-  const [size, setSize] = useState({ width: 500, height: 520 });
-
-  useEffect(() => {
-    const update = () => {
-      const w = window.innerWidth;
-      if (w <= 380) setSize({ width: w - 40, height: 420 });
-      else if (w <= 480) setSize({ width: w - 48, height: 440 });
-      else if (w <= 768) setSize({ width: Math.min(w - 48, 420), height: 460 });
-      else if (w <= 1024) setSize({ width: 420, height: 480 });
-      else setSize({ width: 500, height: 520 });
-    };
-    update();
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, []);
-
-  return size;
-}
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  Github,
+  ExternalLink,
+  Search,
+  LayoutGrid,
+  Layers,
+  X,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  ArrowRight,
+} from "lucide-react";
+import EditorialPageHeader from "../components/motion/EditorialPageHeader";
+import PageMeta from "../components/layout/PageMeta";
+import ProjectPlaceholder from "../components/ui/ProjectPlaceholder";
+import { PROJECT_CATEGORIES, PROJECTS } from "../data/projects";
 
 export default function Projects() {
-  const { width, height } = useCardSize();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [category, setCategory] = useState("All");
+  const [query, setQuery] = useState("");
+  const [viewMode, setViewMode] = useState("grid");
+  const [spotlightIndex, setSpotlightIndex] = useState(0);
 
-  const openLiveProject = (url) => {
-    window.open(url, "_blank", "noopener,noreferrer");
+  const activeProjectId = searchParams.get("project");
+  const activeProject = useMemo(
+    () => PROJECTS.find((p) => p.id === activeProjectId) || null,
+    [activeProjectId]
+  );
+
+  const openQuickModal = (project) => {
+    setSearchParams({ project: project.id });
   };
 
+  const closeQuickModal = useCallback(() => {
+    setSearchParams({});
+  }, [setSearchParams]);
+
+  useEffect(() => {
+    if (!activeProject) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") closeQuickModal();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeProject, closeQuickModal]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return PROJECTS.filter((p) => {
+      const matchesCat =
+        category === "All" ||
+        p.category === category ||
+        p.tags.includes(category);
+      const matchesQuery =
+        !q ||
+        p.title.toLowerCase().includes(q) ||
+        p.summary.toLowerCase().includes(q) ||
+        p.tech.some((t) => t.toLowerCase().includes(q));
+      return matchesCat && matchesQuery;
+    });
+  }, [category, query]);
+
+  const currentSpotlight =
+    filtered[spotlightIndex % Math.max(filtered.length, 1)];
+
   return (
-    <motion.section
-      className="projects-container"
-      initial={{ opacity: 0, y: 30 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6 }}
-      id="projects"
-    >
-      <div className="projects-layout">
-        {/* LEFT SIDE — TEXT */}
-        <div className="projects-text">
-          <motion.h2
-            className="projects-heading"
-            initial={{ opacity: 0, x: -30 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.2 }}
-          >
-            🚀 Projects
-          </motion.h2>
-          <p className="projects-description">
-            A collection of my major works — blending research, AI innovation,
-            scalable systems, and real-world problem solving.
-          </p>
+    <>
+      <PageMeta
+        title="Projects"
+        description="Full-stack MERN and React projects archive with editorial case studies by Naresh Sanjeev."
+      />
+
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-8">
+        <EditorialPageHeader
+          eyebrow={`STUDIO ARCHIVE // ${PROJECTS.length} SHIPPED`}
+          title="FEATURED"
+          accentWord="PROJECTS"
+          subtitle="Complete engineering archive — explore live deployments, architectures, and case studies."
+          watermark={String(PROJECTS.length).padStart(2, "0")}
+          rightSlot={
+            <div className="inline-flex w-fit border border-white/15 bg-white/[0.02] p-1">
+              <button
+                type="button"
+                onClick={() => setViewMode("grid")}
+                className={`font-mono-code inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold tracking-wider uppercase transition ${
+                  viewMode === "grid"
+                    ? "bg-[#E8470A] text-white"
+                    : "text-[#EAE4D5]/65 hover:text-white"
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                Grid
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("spotlight")}
+                className={`font-mono-code inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold tracking-wider uppercase transition ${
+                  viewMode === "spotlight"
+                    ? "bg-[#E8470A] text-white"
+                    : "text-[#EAE4D5]/65 hover:text-white"
+                }`}
+              >
+                <Layers className="h-3.5 w-3.5" />
+                Spotlight
+              </button>
+            </div>
+          }
+        />
+
+        {/* Filters & Search */}
+        <div className="mt-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="flex flex-wrap gap-2">
+            {PROJECT_CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => {
+                  setCategory(cat);
+                  setSpotlightIndex(0);
+                }}
+                className={`font-mono-code border px-3.5 py-1.5 text-[11px] font-semibold tracking-wider uppercase transition ${
+                  category === cat
+                    ? "border-[#E8470A] bg-[#E8470A]/15 text-[#EAE4D5]"
+                    : "border-white/10 bg-white/[0.02] text-[#EAE4D5]/55 hover:border-white/25 hover:text-[#EAE4D5]"
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-full sm:w-72">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#E8470A]" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setSpotlightIndex(0);
+              }}
+              placeholder="Filter by tech or project name..."
+              className="w-full border border-white/15 bg-white/[0.02] py-2 pr-3 pl-9 text-sm text-[#EAE4D5] placeholder-[#EAE4D5]/40 outline-none transition focus:border-[#E8470A]"
+            />
+          </div>
         </div>
 
-        {/* RIGHT SIDE — CARD SWAP */}
-        <div className="projects-cards">
-          <CardSwap
-            width={width}
-            height={height}
-            cardDistance={60}
-            verticalDistance={40}
-            delay={4200}
-            pauseOnHover
-            easing="elastic"
-            onCardClick={() => {}}
-          >
-            {PROJECTS.map((p, idx) => (
-              <Card key={idx}>
-                <div
-                  className="project-card"
-                  onClick={() => openLiveProject(p.live)}
-                  role="button"
-                  tabIndex={0}
+        {filtered.length === 0 ? (
+          <div className="studio-panel mt-10 p-10 text-center">
+            <p className="text-base font-medium text-[#EAE4D5]/80">
+              No projects matched “{query}”.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setCategory("All");
+                setQuery("");
+              }}
+              className="font-mono-code mt-4 bg-[#E8470A] px-4 py-2 text-xs font-semibold tracking-wider text-white uppercase"
+            >
+              Reset Filters
+            </button>
+          </div>
+        ) : viewMode === "grid" ? (
+          <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {filtered.map((project, idx) => (
+              <motion.article
+                key={project.id}
+                initial={{ opacity: 0, y: 28 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.45, delay: (idx % 2) * 0.08 }}
+                className="studio-panel group flex flex-col overflow-hidden transition hover:border-[#E8470A]/50"
+              >
+                <Link
+                  to={`/projects/${project.slug}`}
+                  className="relative block aspect-[16/10] overflow-hidden bg-[#111]"
                 >
-                  <div className="project-card-header">{p.title}</div>
+                  {project.image ? (
+                    <img
+                      src={project.image}
+                      alt={project.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                    />
+                  ) : (
+                    <ProjectPlaceholder
+                      title={project.shortTitle}
+                      order={project.order}
+                      badge={project.badge}
+                    />
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                  <div className="absolute right-4 bottom-3 left-4 flex items-center justify-between font-mono-code text-[11px] uppercase">
+                    <span className="border border-[#E8470A]/40 bg-black/80 px-2.5 py-1 text-[#E8470A]">
+                      {project.order} {"//"} {project.badge}
+                    </span>
+                    <span className="text-[#EAE4D5]/75">{project.period}</span>
+                  </div>
+                </Link>
 
-                  <div className="project-ss">
-                    <img src={p.ss} alt={p.title} />
+                <div className="flex flex-1 flex-col p-6">
+                  <h2 className="font-display text-3xl font-bold text-[#EAE4D5]">
+                    {project.title}
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-[#EAE4D5]/65">
+                    {project.summary}
+                  </p>
+
+                  <ul className="mt-4 space-y-1.5">
+                    {project.highlights.slice(0, 2).map((h) => (
+                      <li
+                        key={h}
+                        className="flex items-start gap-2 text-xs text-[#EAE4D5]/80"
+                      >
+                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#E8470A]" />
+                        <span>{h}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {project.tech.map((t) => (
+                      <span
+                        key={t}
+                        className="font-mono-code border border-white/10 bg-white/[0.02] px-2 py-0.5 text-[10px] text-[#EAE4D5]/75 uppercase"
+                      >
+                        {t}
+                      </span>
+                    ))}
                   </div>
 
-                  <div className="project-content">
-                    <p className="project-desc">{p.desc}</p>
-                    <div className="project-tech">
-                      {p.tech.map((t) => (
-                        <span key={t} className="tech-badge">{t}</span>
-                      ))}
+                  <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+                    <div className="flex items-center gap-2">
+                      <Link
+                        to={`/projects/${project.slug}`}
+                        className="font-mono-code inline-flex items-center gap-1.5 bg-[#EAE4D5] px-3.5 py-1.5 text-[11px] font-semibold tracking-wider text-[#0a0a0a] uppercase transition hover:bg-[#E8470A] hover:text-white"
+                      >
+                        Case Study
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => openQuickModal(project)}
+                        className="font-mono-code border border-white/15 px-3 py-1.5 text-[11px] tracking-wider text-[#EAE4D5]/75 uppercase transition hover:border-[#E8470A] hover:text-white"
+                      >
+                        Quick View
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {project.repoUrl && (
+                        <a
+                          href={project.repoUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-mono-code inline-flex items-center gap-1.5 border border-white/15 px-3 py-1.5 text-[11px] text-[#EAE4D5]/80 uppercase transition hover:border-white/40"
+                        >
+                          <Github className="h-3.5 w-3.5" />
+                          Code
+                        </a>
+                      )}
+                      {project.liveUrl ? (
+                        <a
+                          href={project.liveUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-mono-code inline-flex items-center gap-1.5 bg-[#E8470A] px-3 py-1.5 text-[11px] font-semibold text-white uppercase transition hover:bg-[#ff5719]"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                          Live
+                        </a>
+                      ) : (
+                        <span className="font-mono-code border border-white/10 px-2.5 py-1 text-[10px] text-[#EAE4D5]/45 uppercase">
+                          URLs Pending
+                        </span>
+                      )}
                     </div>
                   </div>
-
-                  <div className="project-links">
-                    <a
-                      href={p.code}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="btn code-btn"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <Github size={14} /> Code
-                    </a>
-                    <a
-                      href={p.live}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="btn live-btn"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <ExternalLink size={14} /> Live
-                    </a>
-                  </div>
                 </div>
-              </Card>
+              </motion.article>
             ))}
-          </CardSwap>
-        </div>
+          </div>
+        ) : (
+          /* Spotlight View */
+          <div className="mt-8">
+            <AnimatePresence mode="wait">
+              {currentSpotlight && (
+                <motion.div
+                  key={currentSpotlight.id}
+                  initial={{ opacity: 0, x: 24 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -24 }}
+                  transition={{ duration: 0.35 }}
+                  className="studio-panel grid grid-cols-1 overflow-hidden lg:grid-cols-12"
+                >
+                  <div className="relative aspect-[16/10] bg-[#111] lg:col-span-6 lg:aspect-auto">
+                    {currentSpotlight.image ? (
+                      <img
+                        src={currentSpotlight.image}
+                        alt={currentSpotlight.title}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <ProjectPlaceholder
+                        title={currentSpotlight.shortTitle}
+                        order={currentSpotlight.order}
+                        badge={currentSpotlight.badge}
+                      />
+                    )}
+                  </div>
+
+                  <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-6">
+                    <div>
+                      <span className="font-mono-code border border-[#E8470A]/40 bg-[#E8470A]/10 px-3 py-1 text-[11px] font-semibold text-[#E8470A] uppercase">
+                        {currentSpotlight.order} {"//"} {currentSpotlight.badge}
+                      </span>
+                      <h2 className="font-display mt-3 text-3xl font-black text-[#EAE4D5] sm:text-4xl">
+                        {currentSpotlight.title}
+                      </h2>
+                      <p className="mt-2 text-sm leading-relaxed text-[#EAE4D5]/75">
+                        {currentSpotlight.solution}
+                      </p>
+
+                      <ul className="mt-4 space-y-2">
+                        {currentSpotlight.highlights.map((h) => (
+                          <li
+                            key={h}
+                            className="flex items-start gap-2 text-xs text-[#EAE4D5]/80 sm:text-sm"
+                          >
+                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#E8470A]" />
+                            <span>{h}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSpotlightIndex(
+                              (i) => (i - 1 + filtered.length) % filtered.length
+                            )
+                          }
+                          aria-label="Previous project"
+                          className="border border-white/15 bg-white/[0.03] p-2 text-[#EAE4D5] transition hover:border-[#E8470A]"
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                        </button>
+                        <span className="font-mono-code text-xs text-[#EAE4D5]/60">
+                          {(spotlightIndex % filtered.length) + 1} /{" "}
+                          {filtered.length}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSpotlightIndex((i) => (i + 1) % filtered.length)
+                          }
+                          aria-label="Next project"
+                          className="border border-white/15 bg-white/[0.03] p-2 text-[#EAE4D5] transition hover:border-[#E8470A]"
+                        >
+                          <ChevronRight className="h-4 w-4" />
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <Link
+                          to={`/projects/${currentSpotlight.slug}`}
+                          className="font-mono-code bg-[#EAE4D5] px-3.5 py-2 text-xs font-semibold text-[#0a0a0a] uppercase hover:bg-[#E8470A] hover:text-white"
+                        >
+                          Case Study →
+                        </Link>
+                        {currentSpotlight.liveUrl && (
+                          <a
+                            href={currentSpotlight.liveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-mono-code inline-flex items-center gap-1.5 bg-[#E8470A] px-3.5 py-2 text-xs font-semibold text-white uppercase"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                            Live
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        )}
       </div>
-    </motion.section>
+
+      {/* Quick View Modal */}
+      <AnimatePresence>
+        {activeProject && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={closeQuickModal}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
+          >
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="case-study-title"
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="max-h-[90vh] w-full max-w-3xl overflow-y-auto border border-white/15 bg-[#101010] p-6 shadow-2xl sm:p-8"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <span className="font-mono-code border border-[#E8470A]/40 bg-[#E8470A]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#E8470A] uppercase">
+                    {activeProject.order} {"//"} {activeProject.badge} •{" "}
+                    {activeProject.period}
+                  </span>
+                  <h2
+                    id="case-study-title"
+                    className="font-display mt-2 text-3xl font-black text-[#EAE4D5]"
+                  >
+                    {activeProject.title}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeQuickModal}
+                  aria-label="Close case study"
+                  className="border border-white/15 bg-white/[0.03] p-2 text-[#EAE4D5] hover:border-[#E8470A]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-5 aspect-[16/9] overflow-hidden border border-white/10 bg-[#0a0a0a]">
+                {activeProject.image ? (
+                  <img
+                    src={activeProject.image}
+                    alt={activeProject.title}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <ProjectPlaceholder
+                    title={activeProject.title}
+                    order={activeProject.order}
+                    badge={activeProject.badge}
+                  />
+                )}
+              </div>
+
+              <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="border border-white/10 bg-white/[0.02] p-4">
+                  <h3 className="font-mono-code text-[10px] font-semibold tracking-widest text-[#E8470A] uppercase">
+                    Challenge
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#EAE4D5]/75">
+                    {activeProject.problem}
+                  </p>
+                </div>
+
+                <div className="border border-white/10 bg-white/[0.02] p-4">
+                  <h3 className="font-mono-code text-[10px] font-semibold tracking-widest text-emerald-400 uppercase">
+                    Solution & Architecture
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#EAE4D5]/75">
+                    {activeProject.solution}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-7 flex flex-wrap justify-between gap-3 border-t border-white/10 pt-5">
+                <Link
+                  to={`/projects/${activeProject.slug}`}
+                  className="font-mono-code inline-flex items-center gap-2 bg-[#EAE4D5] px-4 py-2 text-xs font-semibold text-[#0a0a0a] uppercase hover:bg-[#E8470A] hover:text-white"
+                >
+                  Open Full Case Study
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+
+                <div className="flex flex-wrap gap-2">
+                  {activeProject.repoUrl && (
+                    <a
+                      href={activeProject.repoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono-code inline-flex items-center gap-2 border border-white/15 px-4 py-2 text-xs text-[#EAE4D5] uppercase"
+                    >
+                      <Github className="h-4 w-4" />
+                      Code
+                    </a>
+                  )}
+                  {activeProject.liveUrl && (
+                    <a
+                      href={activeProject.liveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-4 py-2 text-xs font-semibold text-white uppercase"
+                    >
+                      <ExternalLink className="h-4 w-4" />
+                      Live Demo
+                    </a>
+                  )}
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

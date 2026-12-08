@@ -1,185 +1,277 @@
-  import React from "react";
-  import { motion } from "framer-motion";
-  import "../CSS/Resume.css";
-  import { File } from "lucide-react";
+import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
+import { toast } from "sonner";
+import {
+  Download,
+  ExternalLink,
+  Printer,
+  Copy,
+  Github,
+  Linkedin,
+  Mail,
+  Phone,
+  MapPin,
+} from "lucide-react";
+import EditorialPageHeader from "../components/motion/EditorialPageHeader";
+import PageMeta from "../components/layout/PageMeta";
+import { PROFILE } from "../data/profile";
+import { EDUCATION, EXPERIENCE } from "../data/experience";
+import { PROJECTS } from "../data/projects";
+import { RESUME_SKILLS } from "../data/skills";
 
-  export default function Resume() {
-    return (
-      <section className="resume-container">
+export default function Resume() {
+  const btech = EDUCATION[0];
+  const internship = EXPERIENCE[0];
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(PROFILE.email);
+      toast.success("Email copied to clipboard");
+    } catch {
+      toast.error("Failed to copy email");
+    }
+  };
+
+  return (
+    <>
+      <PageMeta
+        title="Resume"
+        description="Executive CV & downloadable PDF resume of Sanjeevappa Gari Naresh — MERN Stack Developer."
+      />
+
+      <div className="mx-auto max-w-5xl px-4 py-12 sm:px-8">
+        <div className="no-print">
+          <EditorialPageHeader
+            eyebrow="EXECUTIVE CV // PRINT & PDF"
+            title="RESUME &"
+            accentWord="CV"
+            subtitle="Compact recruiter overview paired with the full downloadable PDF."
+            watermark="CV"
+            rightSlot={
+              <div className="flex flex-wrap gap-2">
+                <a
+                  href={PROFILE.resumeUrl}
+                  download="Naresh_Sanjeev_Resume.pdf"
+                  onClick={() => toast.success("Downloading Resume PDF...")}
+                  className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-4 py-2.5 text-xs font-semibold tracking-wider text-white uppercase transition hover:bg-[#ff5719]"
+                >
+                  <Download className="h-4 w-4" />
+                  Download PDF
+                </a>
+
+                <a
+                  href={PROFILE.resumeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-mono-code inline-flex items-center gap-2 border border-white/15 bg-white/[0.03] px-3.5 py-2.5 text-xs tracking-wider text-[#EAE4D5] uppercase transition hover:border-[#E8470A]"
+                >
+                  <ExternalLink className="h-4 w-4 text-[#E8470A]" />
+                  Open PDF
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="font-mono-code inline-flex items-center gap-2 border border-white/15 bg-white/[0.03] px-3.5 py-2.5 text-xs tracking-wider text-[#EAE4D5] uppercase transition hover:border-[#E8470A]"
+                >
+                  <Printer className="h-4 w-4 text-[#E8470A]" />
+                  Print
+                </button>
+              </div>
+            }
+          />
+        </div>
+
+        {/* Compact One-Page Executive Snapshot (no redundant essays) */}
         <motion.div
-          className="resume-card"
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.45 }}
+          className="studio-panel print-card mt-8 space-y-6 p-6 sm:p-9"
         >
-          <motion.h2
-            className="resume-title"
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-          >
-            <File size={32} className="resume-icon" />
-            <span>Resume</span>
-          </motion.h2>
-          <p className="resume-subtitle">
-            A snapshot of my professional journey.
-          </p>
-
-          {/* Profile Header */}
-          <motion.div className="resume-profile">
-            <div className="profile-info">
-              <h3>👨‍💻 SANJEEVAPPA GARI NARESH</h3>
-              <p>Frontend / MERN Stack Developer</p>
-              <p>📍 India</p>
-              <p>✉️ naresh732003@gmail.com | 📞 +91 9703328790</p>
-            </div>
-
-            <div className="profile-summary">
-              <strong>Profile Summary:</strong>
-              <p>
-                Frontend / MERN Stack Developer with hands-on experience building
-                responsive, role-based web applications using React, Redux
-                Toolkit, and REST APIs. Strong foundation in JavaScript,
-                component-based architecture, and state management. Experienced in
-                integrating backend APIs, implementing JWT-based authentication,
-                and handling role-based access control. Motivated fresher eager to
-                contribute to development teams and grow as a MERN Stack
-                Developer.
+          {/* Contact Header */}
+          <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-5 md:flex-row md:items-center">
+            <div>
+              <h2 className="font-display text-3xl font-black text-[#EAE4D5] sm:text-4xl">
+                {PROFILE.fullName}
+              </h2>
+              <p className="font-mono-code mt-1 text-xs font-semibold tracking-[0.2em] text-[#E8470A] uppercase">
+                FRONTEND / {PROFILE.role}
               </p>
             </div>
-          </motion.div>
 
-          {/* Internship */}
-          <div className="resume-section">
-            <h4>💼 Internship</h4>
-            <ul>
-              <li>
-                <strong>Full Stack Developer Intern</strong> — AlterSquare
-                (Remote)
-                <br />
-                <span>Jan 2025 – May 2025</span>
-                <ul>
-                  <li>Hands-on experience with JavaScript, React, and Vue.js</li>
-                  <li>Built UI components and handled events & state</li>
-                  <li>Worked on real-world frontend tasks</li>
-                  <li>Learned Git-based development workflows</li>
-                  <li>Successfully completed internship with certification</li>
-                </ul>
-              </li>
-            </ul>
+            <div className="flex flex-col gap-1 font-mono-code text-xs text-[#EAE4D5]/75">
+              <span className="inline-flex items-center gap-2">
+                <MapPin className="h-3.5 w-3.5 text-[#E8470A]" />
+                {PROFILE.location}
+              </span>
+              <button
+                type="button"
+                onClick={handleCopyEmail}
+                className="no-print inline-flex items-center gap-2 text-left transition hover:text-[#E8470A]"
+              >
+                <Mail className="h-3.5 w-3.5 text-[#E8470A]" />
+                {PROFILE.email}
+                <Copy className="h-3 w-3 opacity-60" />
+              </button>
+              <span className="inline-flex items-center gap-2">
+                <Phone className="h-3.5 w-3.5 text-[#E8470A]" />
+                {PROFILE.phone}
+              </span>
+            </div>
           </div>
 
-          {/* Projects */}
-          <div className="resume-section">
-            <h4>🚀 Projects</h4>
-            <ul>
-              <li>
-                <strong>Inventory & Order Management System</strong>
-                <br />
-                <span>
-                  Tech Stack: React, Redux Toolkit, RTK Query, PrimeReact,
-                  Tailwind CSS, Node.js, Express.js, MongoDB, JWT
-                </span>
-                <ul>
-                  <li>Developed a role-based full-stack web application</li>
-                  <li>
-                    Implemented product listing, order management & dashboards
-                  </li>
-                  <li>Integrated REST APIs for inventory and order handling</li>
-                  <li>Implemented RBAC (Admin, Sales, Warehouse, Viewer)</li>
-                  <li>Added pagination, search, and filtering</li>
-                  <li>Built reusable UI components using PrimeReact</li>
-                  <li>Followed layered backend architecture</li>
-                  <li>Used Git & GitHub for version control</li>
-                </ul>
-              </li>
+          {/* Snapshot Grid: Experience + Education + Core Keywords */}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="border border-white/10 bg-white/[0.02] p-4">
+              <p className="font-mono-code text-[10px] tracking-[0.2em] text-[#E8470A] uppercase">
+                EXPERIENCE
+              </p>
+              <p className="font-display mt-1 text-xl font-bold text-[#EAE4D5]">
+                {internship.role} — {internship.company}
+              </p>
+              <p className="font-mono-code text-xs text-[#EAE4D5]/55">
+                {internship.period} • {internship.type}
+              </p>
+            </div>
 
-              <li>
-                <strong>E-Tech – Full-Stack E-Learning Platform</strong>
-                <br />
-                <span>
-                  Tech Stack: React, Redux Toolkit, Node.js, Express.js, MongoDB,
-                  JWT, REST APIs
-                </span>
-                <ul>
-                  <li>Built a full-stack e-learning platform</li>
-                  <li>Implemented authentication using JWT & bcrypt</li>
-                  <li>Integrated APIs for users, courses & enrollments</li>
-                  <li>Used React Router for dynamic routing</li>
-                  <li>Handled role-based access control</li>
-                  <li>Implemented form validation & secure password handling</li>
-                  <li>Ensured responsive design across devices</li>
-                </ul>
-              </li>
-            </ul>
+            <div className="border border-white/10 bg-white/[0.02] p-4">
+              <p className="font-mono-code text-[10px] tracking-[0.2em] text-[#E8470A] uppercase">
+                EDUCATION
+              </p>
+              <p className="font-display mt-1 text-xl font-bold text-[#EAE4D5]">
+                {btech.degree} — {btech.scoreValue}
+              </p>
+              <p className="font-mono-code text-xs text-[#EAE4D5]/55">
+                {btech.institution} • {btech.year}
+              </p>
+            </div>
           </div>
 
-          {/* Skills */}
-          <div className="resume-section">
-            <h4>⚙️ Technical Skills</h4>
-            <div className="skills-list">
-              {[
-                "JavaScript",
-                "HTML5",
-                "CSS3",
-                "Bootstrap",
-                "React.js",
-                "Redux Toolkit",
-                "Node.js",
-                "Express.js",
-                "MongoDB",
-                "REST APIs",
-                "JWT",
-                "bcrypt",
-                "Git",
-                "GitHub",
-                "Postman",
-              ].map((skill) => (
-                <span key={skill}>{skill}</span>
+          {/* Compact Projects Index */}
+          <div>
+            <p className="font-mono-code mb-2 text-[10px] tracking-[0.2em] text-[#E8470A] uppercase">
+              SHIPPED PROJECTS ({PROJECTS.length})
+            </p>
+            <div className="divide-y divide-white/[0.07] border-y border-white/[0.07]">
+              {PROJECTS.map((proj) => (
+                <div
+                  key={proj.id}
+                  className="flex flex-col justify-between gap-2 py-2.5 sm:flex-row sm:items-center"
+                >
+                  <div>
+                    <Link
+                      to={`/projects/${proj.slug}`}
+                      className="font-semibold text-[#EAE4D5] transition hover:text-[#E8470A]"
+                    >
+                      {proj.title}
+                    </Link>
+                    <span className="font-mono-code ml-2 text-[11px] text-[#EAE4D5]/50">
+                      ({proj.period})
+                    </span>
+                  </div>
+                  <div className="no-print flex items-center gap-3 font-mono-code text-[11px]">
+                    <Link
+                      to={`/projects/${proj.slug}`}
+                      className="text-[#EAE4D5]/75 hover:text-[#E8470A]"
+                    >
+                      Case Study →
+                    </Link>
+                    {proj.liveUrl && (
+                      <a
+                        href={proj.liveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[#E8470A] hover:underline"
+                      >
+                        Live ↗
+                      </a>
+                    )}
+                  </div>
+                </div>
               ))}
             </div>
           </div>
 
-          {/* Education */}
-          <div className="resume-section">
-            <h4>🎓 Education</h4>
-            <ul>
-              <li>
-                <strong>B.Tech</strong> — PVKK Institute of Technology
-                <br />
-                <span>CGPA: 7.95</span>
-              </li>
-            </ul>
+          {/* Compact Keywords */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {RESUME_SKILLS.map((skill) => (
+              <span
+                key={skill}
+                className="font-mono-code border border-white/10 bg-white/[0.02] px-2.5 py-0.5 text-[11px] text-[#EAE4D5]/80"
+              >
+                {skill}
+              </span>
+            ))}
           </div>
 
-          {/* Links */}
-          <div className="resume-links">
+          {/* Profile Links */}
+          <div className="no-print flex flex-wrap items-center justify-center gap-3 border-t border-white/10 pt-5">
             <a
               href="https://github.com/naresh043"
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
+              className="font-mono-code inline-flex items-center gap-2 border border-white/15 bg-white/[0.02] px-4 py-2 text-xs text-[#EAE4D5] uppercase transition hover:border-[#E8470A]"
             >
-              💻 GitHub
+              <Github className="h-4 w-4 text-[#E8470A]" />
+              GitHub
             </a>
             <a
               href="https://www.linkedin.com/in/nareshsanjeev"
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
+              className="font-mono-code inline-flex items-center gap-2 border border-white/15 bg-white/[0.02] px-4 py-2 text-xs text-[#EAE4D5] uppercase transition hover:border-[#E8470A]"
             >
-              💼 LinkedIn
+              <Linkedin className="h-4 w-4 text-[#E8470A]" />
+              LinkedIn
             </a>
           </div>
+        </motion.div>
 
-          {/* PDF Preview */}
-          <div className="resume-pdf">
-            <iframe src="/nareshresume.pdf" title="Resume"></iframe>
+        {/* PDF Preview */}
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.1 }}
+          transition={{ duration: 0.5 }}
+          className="no-print mt-8"
+        >
+          <div className="hidden overflow-hidden border border-white/15 bg-[#050505] md:block">
+            <iframe
+              src={PROFILE.resumeUrl}
+              title="Naresh Sanjeev Resume PDF"
+              className="h-[82vh] w-full border-0"
+            />
           </div>
 
-          {/* Download */}
-          <a className="resume-download" href="/nareshresume.pdf" download>
-            ⬇️ Download Resume
-          </a>
+          <div className="studio-panel p-5 text-center md:hidden">
+            <p className="text-sm text-[#EAE4D5]/75">
+              Mobile browsers often restrict inline PDF previews. Open or
+              download the PDF directly below:
+            </p>
+            <div className="mt-4 flex flex-col gap-2">
+              <a
+                href={PROFILE.resumeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono-code inline-flex items-center justify-center gap-2 bg-[#E8470A] px-4 py-2.5 text-xs font-semibold text-white uppercase"
+              >
+                <ExternalLink className="h-4 w-4" />
+                Open PDF in Browser
+              </a>
+              <a
+                href={PROFILE.resumeUrl}
+                download="Naresh_Sanjeev_Resume.pdf"
+                className="font-mono-code inline-flex items-center justify-center gap-2 border border-white/15 bg-white/[0.03] px-4 py-2.5 text-xs text-[#EAE4D5] uppercase"
+              >
+                <Download className="h-4 w-4" />
+                Download PDF
+              </a>
+            </div>
+          </div>
         </motion.div>
-      </section>
-    );
-  }
+      </div>
+    </>
+  );
+}

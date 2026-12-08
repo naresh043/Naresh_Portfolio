@@ -4,4 +4,52 @@
     <loc>https://nareshsanjeeevportfolio.netlify.app/</loc>
     <priority>1.0</priority>
   </url>
+  <url>
+    <loc>https://nareshsanjeeevportfolio.netlify.app/projects</loc>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://nareshsanjeeevportfolio.netlify.app/projects/inventory-order-system</loc>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://nareshsanjeeevportfolio.netlify.app/projects/e-tech-platform</loc>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://nareshsanjeeevportfolio.netlify.app/projects/connect-meet</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nareshsanjeeevportfolio.netlify.app/projects/homebuild-tracker</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nareshsanjeeevportfolio.netlify.app/projects/make-my-marriage</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nareshsanjeeevportfolio.netlify.app/skills</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nareshsanjeeevportfolio.netlify.app/certificates</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nareshsanjeeevportfolio.netlify.app/resume</loc>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://nareshsanjeeevportfolio.netlify.app/about</loc>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://nareshsanjeeevportfolio.netlify.app/blog</loc>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://nareshsanjeeevportfolio.netlify.app/contact</loc>
+    <priority>0.8</priority>
+  </url>
 </urlset>

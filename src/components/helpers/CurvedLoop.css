@@ -1,26 +1,30 @@
-.icon-orbit {
+.icon-orbit-wrapper {
   position: absolute;
-  width: 320px;
-  height: 320px;
- 
-   left: 25%;
-  transform: translate(-50%, -50%);
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.icon-orbit {
+  position: relative;
+  width: 340px;
+  height: 340px;
   border-radius: 50%;
-  border: 0.5px ridge var(--accent);
-    pointer-events: auto;
+  border: 1px dashed rgba(232, 71, 10, 0.35);
+  pointer-events: auto;
 }
 
 .orbit-icon {
-  --radius: 160px;
+  --radius: 170px;
   position: absolute;
   top: 50%;
   left: 50%;
-
   transform:
     translate(-50%, -50%)
     rotate(calc(360deg / var(--total) * var(--i)))
     translateY(calc(-1 * var(--radius)));
-
   display: flex;
   align-items: center;
   justify-content: center;
@@ -30,9 +34,27 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: rgba(11, 16, 27, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
   transform-origin: 50% 50%;
 }
 
-/* .orbit-icon svg {
-  filter: drop-shadow(0 0 12px rgba(30,144,255,0.7));
-} */
+@media (max-width: 640px) {
+  .icon-orbit {
+    width: 264px;
+    height: 264px;
+  }
+
+  .orbit-icon {
+    --radius: 132px;
+  }
+
+  .orbit-icon-face {
+    width: 34px;
+    height: 34px;
+  }
+}

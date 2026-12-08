@@ -1,227 +1,239 @@
-import React, { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import "../CSS/Certificates.css";
-
-// ✅ Certificates data (added URLs for View button)
-const CERTS = {
-  tech: [
-    {
-      title: "Frontend Developer Internship",
-      org: "AlterSquare",
-      date: "2025",
-      img: "/certificates/altersquare-internship-certificate.jpg",
-      link: "/certificates/altersquare-internship-certificate.jpg",
-    },
-    {
-      title: "Full Stack Development Training Program",
-      org: "10000 Coders",
-      date: "2024",
-      img: "/certificates/10kcoders-full.png",
-      link: "/certificates/10kcoders-full.png",
-    },
-    {
-      title: "Namaste JavaScript",
-      org: "NamasteDev (Akshay Saini)",
-      date: "2024",
-      img: "/certificates/namaste-js.png",
-      link: "/certificates/namaste-js.png",
-    },
-    {
-      title: "Python Data Structures",
-      org: "University of Michigan (Coursera)",
-      date: "2022",
-      img: "/certificates/python-data-structures.jpg",
-      link: "/certificates/python-data-structures.jpg",
-    },
-    {
-      title: "Programming for Everybody (Python)",
-      org: "University of Michigan (Coursera)",
-      date: "2022",
-      img: "/certificates/python-for-everybody.jpg",
-      link: "/certificates/python-for-everybody.jpg",
-    },
-    {
-  title: "Design Faster with Figma – UI/UX Workshop",
-  org: "GUVI Geek Networks × HCL",
-  date: "2026",
-  img: "/certificates/guvi-figma-workshop.png",
-  link: "/certificates/guvi-figma-workshop.png",
-},
-  ],
-
-  other: [
-    {
-      title: "Automotive – 4 Wheeler Expert Internship",
-      org: "APSSDC – Siemens Center",
-      date: "2023",
-      img: "/certificates/automotive.jpg",
-      link: "/certificates/automotive.jpg",
-    },
-    {
-      title: "Product Design (Mechanical)",
-      org: "SkillDzire / APSCHE",
-      date: "2024",
-      img: "/certificates/product-design.jpg",
-      link: "/certificates/product-design.jpg",
-    },
-  ],
-};
+import { Search, Eye, X, ChevronLeft, ChevronRight } from "lucide-react";
+import EditorialPageHeader from "../components/motion/EditorialPageHeader";
+import PageMeta from "../components/layout/PageMeta";
+import { CERTIFICATE_TABS, CERTIFICATES } from "../data/certificates";
 
 export default function Certificates() {
-  const [tab, setTab] = useState("tech");
-  const [selectedCert, setSelectedCert] = useState(null);
+  const [tab, setTab] = useState("all");
+  const [query, setQuery] = useState("");
+  const [selectedIndex, setSelectedIndex] = useState(null);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return CERTIFICATES.filter((c) => {
+      const matchesTab = tab === "all" || c.category === tab;
+      const matchesQuery =
+        !q ||
+        c.title.toLowerCase().includes(q) ||
+        c.org.toLowerCase().includes(q) ||
+        c.tag.toLowerCase().includes(q);
+      return matchesTab && matchesQuery;
+    });
+  }, [tab, query]);
+
+  const selectedCert =
+    selectedIndex !== null ? filtered[selectedIndex] ?? null : null;
+
+  useEffect(() => {
+    if (selectedIndex === null) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setSelectedIndex(null);
+      if (e.key === "ArrowRight") {
+        setSelectedIndex((i) => (i + 1) % filtered.length);
+      }
+      if (e.key === "ArrowLeft") {
+        setSelectedIndex((i) => (i - 1 + filtered.length) % filtered.length);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedIndex, filtered.length]);
 
   return (
-    <section
-      className="certificates-root"
-      style={{
-        padding: "40px 0",
-        position: "relative",
-        isolation: "isolate",
-        zIndex: 1,
-      }}
-    >
-      <div
-        className="cert-card"
-        style={{ background: "#111", borderRadius: 12, padding: 24 }}
-      >
-        <h2 style={{ fontSize: "1.8rem", color: "#fff", marginBottom: 4 }}>
-          Certificates 🏅
-        </h2>
-        <p className="lead" style={{ color: "#aaa" }}>
-          Explore my certifications — technical & others.
-        </p>
+    <>
+      <PageMeta
+        title="Certificates"
+        description="Verified technical, full-stack, and engineering certifications earned by Sanjeevappa Gari Naresh."
+      />
 
-        {/* Tabs */}
-        <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
-          {["tech", "other"].map((t) => (
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-8">
+        <EditorialPageHeader
+          eyebrow={`VERIFIED CREDENTIALS // ${CERTIFICATES.length} TOTAL`}
+          title="CERTIFICATES &"
+          accentWord="TRAINING"
+          subtitle="Internships, full-stack programs, JavaScript/Python foundations, and engineering credentials."
+          watermark="CERT"
+          rightSlot={
+            <div className="relative w-full sm:w-72">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#E8470A]" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setSelectedIndex(null);
+                }}
+                placeholder="Search certificate or issuer..."
+                className="w-full border border-white/15 bg-white/[0.02] py-2 pr-3 pl-9 text-sm text-[#EAE4D5] placeholder-[#EAE4D5]/40 outline-none transition focus:border-[#E8470A]"
+              />
+            </div>
+          }
+        />
+
+        {/* Category Tabs */}
+        <div className="mt-6 flex flex-wrap gap-2">
+          {CERTIFICATE_TABS.map((t) => (
             <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={tab === t ? "tab active" : "tab"}
-              style={{
-                padding: "8px 18px",
-                borderRadius: 8,
-                border: "none",
-                cursor: "pointer",
-                background: tab === t ? "#007bff" : "#333",
-                color: "#fff",
-                fontWeight: 500,
-                transition: "0.3s",
+              key={t.id}
+              type="button"
+              onClick={() => {
+                setTab(t.id);
+                setSelectedIndex(null);
               }}
+              className={`font-mono-code border px-4 py-1.5 text-[11px] font-semibold tracking-wider uppercase transition ${
+                tab === t.id
+                  ? "border-[#E8470A] bg-[#E8470A]/15 text-[#EAE4D5]"
+                  : "border-white/10 bg-white/[0.02] text-[#EAE4D5]/55 hover:border-white/25 hover:text-[#EAE4D5]"
+              }`}
             >
-              {t === "tech" ? "Tech" : "Others"}
+              {t.label}
             </button>
           ))}
         </div>
 
-        {/* Certificates Grid */}
-        <div
-          className="certs-grid"
-          style={{
-            marginTop: 28,
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-            gap: 20,
-          }}
-        >
-          <AnimatePresence mode="wait">
-            {CERTS[tab].map((c, idx) => (
-              <motion.div
-                key={c.title}
-                className="cert-item"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                transition={{ duration: 0.4, delay: idx * 0.1 }}
-                whileHover={{
-                  scale: 1.03,
-                  boxShadow: "0 0 15px rgba(0, 123, 255, 0.4)",
-                }}
-                style={{
-                  background: "#1a1a1a",
-                  borderRadius: 12,
-                  padding: 16,
-                  color: "#fff",
-                }}
-              >
-                <img
-                  src={c.img}
-                  alt={c.title}
-                  style={{
-                    width: "100%",
-                    height: 160,
-                    borderRadius: 10,
-                    objectFit: "cover",
-                    marginBottom: 12,
-                  }}
-                />
-                <strong style={{ fontSize: 16 }}>{c.title}</strong>
-                <div className="muted" style={{ fontSize: 13, color: "#bbb" }}>
-                  {c.org} • {c.date}
-                </div>
-
-                <div style={{ marginTop: 12 }}>
+        {filtered.length === 0 ? (
+          <div className="studio-panel mt-8 p-10 text-center text-sm text-[#EAE4D5]/60">
+            No certificates found matching “{query}”.
+          </div>
+        ) : (
+          <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <AnimatePresence mode="popLayout">
+              {filtered.map((cert, idx) => (
+                <motion.article
+                  key={cert.id}
+                  layout
+                  initial={{ opacity: 0, y: 24 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  exit={{ opacity: 0, scale: 0.96 }}
+                  transition={{ duration: 0.35, delay: (idx % 4) * 0.05 }}
+                  className="studio-panel group flex flex-col overflow-hidden transition hover:border-[#E8470A]/50"
+                >
                   <button
-                    className="btn"
-                    onClick={() => setSelectedCert(c)}
-                    style={{
-                      background: "#007bff",
-                      border: "none",
-                      color: "white",
-                      borderRadius: 6,
-                      padding: "6px 14px",
-                      cursor: "pointer",
-                    }}
+                    type="button"
+                    onClick={() => setSelectedIndex(idx)}
+                    className="relative h-44 w-full overflow-hidden bg-[#050505] p-2 text-left"
                   >
-                    View
+                    <img
+                      src={cert.img}
+                      alt={cert.title}
+                      loading="lazy"
+                      className="h-full w-full object-contain transition duration-300 group-hover:scale-105"
+                    />
+                    <span className="font-mono-code absolute top-3 right-3 border border-[#E8470A]/40 bg-black/90 px-2 py-0.5 text-[10px] font-semibold text-[#E8470A] uppercase">
+                      {cert.tag}
+                    </span>
                   </button>
-                </div>
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        </div>
+
+                  <div className="flex flex-1 flex-col p-4">
+                    <h2 className="font-display text-xl font-bold text-[#EAE4D5]">
+                      {cert.title}
+                    </h2>
+                    <p className="font-mono-code mt-1 text-[11px] text-[#E8470A]">
+                      {cert.org} • {cert.date}
+                    </p>
+                    <p className="mt-2 flex-1 text-xs leading-relaxed text-[#EAE4D5]/65">
+                      {cert.description}
+                    </p>
+
+                    <button
+                      type="button"
+                      onClick={() => setSelectedIndex(idx)}
+                      className="font-mono-code mt-4 inline-flex w-full items-center justify-center gap-1.5 border border-white/15 bg-white/[0.02] py-2 text-[11px] font-semibold tracking-wider text-[#EAE4D5] uppercase transition hover:border-[#E8470A] hover:bg-[#E8470A] hover:text-white"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      View Certificate
+                    </button>
+                  </div>
+                </motion.article>
+              ))}
+            </AnimatePresence>
+          </div>
+        )}
       </div>
 
-      {/* Modal Preview */}
+      {/* Lightbox Modal */}
       <AnimatePresence>
         {selectedCert && (
           <motion.div
-            className="modal"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            style={{
-              position: "fixed",
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              background: "rgba(0,0,0,0.8)",
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
-              zIndex: 9999,
-            }}
-            onClick={() => setSelectedCert(null)}
+            onClick={() => setSelectedIndex(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-md"
           >
-            <motion.img
-              src={selectedCert.img}
-              alt={selectedCert.title}
-              initial={{ scale: 0.8 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0.8 }}
-              style={{
-                maxWidth: "90%",
-                maxHeight: "85%",
-                borderRadius: 10,
-                boxShadow: "0 0 25px rgba(255,255,255,0.2)",
-              }}
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label={selectedCert.title}
+              initial={{ scale: 0.92, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.92, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-            />
+              className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden border border-white/15 bg-[#101010] p-4 sm:p-6"
+            >
+              <div className="flex items-start justify-between gap-4 pb-3">
+                <div>
+                  <h2 className="font-display text-2xl font-bold text-[#EAE4D5]">
+                    {selectedCert.title}
+                  </h2>
+                  <p className="font-mono-code text-xs text-[#E8470A]">
+                    {selectedCert.org} • {selectedCert.date}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedIndex(null)}
+                  aria-label="Close certificate preview"
+                  className="border border-white/15 bg-white/[0.03] p-2 text-[#EAE4D5] hover:border-[#E8470A]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-black p-2">
+                <img
+                  src={selectedCert.img}
+                  alt={selectedCert.title}
+                  className="max-h-[68vh] w-auto object-contain"
+                />
+              </div>
+
+              {filtered.length > 1 && (
+                <div className="mt-4 flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedIndex(
+                        (i) => (i - 1 + filtered.length) % filtered.length
+                      )
+                    }
+                    className="font-mono-code inline-flex items-center gap-1 border border-white/15 bg-white/[0.03] px-3 py-1.5 text-xs text-[#EAE4D5] uppercase hover:border-[#E8470A]"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    Previous
+                  </button>
+                  <span className="font-mono-code text-xs text-[#EAE4D5]/60">
+                    {selectedIndex + 1} / {filtered.length}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedIndex((i) => (i + 1) % filtered.length)
+                    }
+                    className="font-mono-code inline-flex items-center gap-1 border border-white/15 bg-white/[0.03] px-3 py-1.5 text-xs text-[#EAE4D5] uppercase hover:border-[#E8470A]"
+                  >
+                    Next
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
-    </section>
+    </>
   );
 }

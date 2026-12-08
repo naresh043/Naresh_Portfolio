@@ -1,237 +1,270 @@
-import React, { useEffect, useRef } from "react";
-import { motion } from "framer-motion";
-import "./Skills.css";
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { motion, useScroll, useSpring } from "framer-motion";
+import { Cpu, ArrowUpRight, KeyRound, ShieldCheck } from "lucide-react";
+import {
+  FaReact,
+  FaGitAlt,
+  FaGithub,
+  FaNodeJs,
+  FaHtml5,
+  FaCss3Alt,
+} from "react-icons/fa";
+import {
+  SiMongodb,
+  SiExpress,
+  SiRedux,
+  SiJavascript,
+  SiPostman,
+  SiBootstrap,
+  SiTailwindcss,
+} from "react-icons/si";
+import EditorialPageHeader from "../components/motion/EditorialPageHeader";
+import PageMeta from "../components/layout/PageMeta";
+import { ARCHITECTURE_FLOW, SKILL_ORBS } from "../data/skills";
+import { PROJECTS } from "../data/projects";
 
-const SKILLS = [
-  { name: "JavaScript", logo: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/javascript/javascript-original.svg" },
-
-  { name: "HTML5", logo: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/html5/html5-original.svg" },
-  { name: "CSS3", logo: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/css3/css3-original.svg" },
-  { name: "Bootstrap", logo: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/bootstrap/bootstrap-original.svg" },
-  { name: "React.js", logo: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/react/react-original.svg" },
-
-  { name: "Redux Toolkit", logo: "https://raw.githubusercontent.com/reduxjs/redux/master/logo/logo.png" },
-
-  { name: "Node.js", logo: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/nodejs/nodejs-original.svg" },
-  { name: "Express.js", logo: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/express/express-original.svg" },
-
-  { name: "MongoDB", logo: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/mongodb/mongodb-original.svg" },
-
-  { name: "JWT", logo: "https://cdn.worldvectorlogo.com/logos/jwt-3.svg" },
-  { name: "bcrypt", logo: "https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/bcrypt.svg" },
-
-  { name: "Git", logo: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/git/git-original.svg" },
-  { name: "GitHub", logo: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/github/github-original.svg" },
-  { name: "Postman", logo: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/postman/postman-original.svg" },
-];
-
-const ROWS = [
-  [
-    {
-      title: "Programming Languages",
-      items: ["JavaScript (ES6+)"],
-    },
-    {
-      title: "Frontend Technologies",
-      items: ["React.js", "HTML5", "CSS3", "Bootstrap"],
-    },
-    {
-      title: "Backend Technologies",
-      items: ["Node.js", "Express.js", "REST APIs"],
-    },
-    {
-      title: "Databases & Tools",
-      items: ["MongoDB", "Git", "GitHub", "Postman"],
-    },
-  ],
-  [
-    {
-      title: "Core Technical Skills",
-      items: [
-        "MERN Stack Development",
-        "REST API Integration",
-        "Role-Based Access Control",
-        "JWT Authentication",
-        "State Management (Redux Toolkit)",
-      ],
-    },
-    {
-      title: "Professional Skills",
-      items: [
-        "Problem Solving",
-        "Clean Code Practices",
-        "Team Collaboration",
-        "Version Control (Git)",
-        "Continuous Learning",
-      ],
-    },
-  ],
-];
-
+const SKILL_ICONS = {
+  javascript: SiJavascript,
+  html5: FaHtml5,
+  css3: FaCss3Alt,
+  tailwind: SiTailwindcss,
+  bootstrap: SiBootstrap,
+  react: FaReact,
+  redux: SiRedux,
+  nodejs: FaNodeJs,
+  express: SiExpress,
+  mongodb: SiMongodb,
+  jwt: KeyRound,
+  bcrypt: ShieldCheck,
+  git: FaGitAlt,
+  github: FaGithub,
+  postman: SiPostman,
+};
 
 export default function Skills() {
-  const stageRef = useRef();
-  const isMobile = window.innerWidth <= 768;
+  const stageRef = useRef(null);
+  const flowRef = useRef(null);
+  const [selectedSkill, setSelectedSkill] = useState(null);
 
+  const { scrollYProgress: flowProgress } = useScroll({
+    target: flowRef,
+    offset: ["start 0.75", "end 0.55"],
+  });
+  const lineScale = useSpring(flowProgress, { stiffness: 120, damping: 24 });
 
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage) return;
-    const circles = Array.from(stage.querySelectorAll(".skill-circle"));
-    const rect = stage.getBoundingClientRect();
-    const placed = [];
+    if (!stage) return undefined;
 
-    const isOverlapping = (x, y, size) =>
-      placed.some((p) => {
-        const dx = p.x - x;
-        const dy = p.y - y;
-        return Math.sqrt(dx * dx + dy * dy) < p.size / 2 + size / 2 + 40;
+    const layoutOrbs = () => {
+      const isSmall = window.innerWidth < 768;
+      if (isSmall) return;
+
+      const circles = Array.from(stage.querySelectorAll(".skill-orb"));
+      const rect = stage.getBoundingClientRect();
+      const placed = [];
+
+      const isOverlapping = (x, y, size) =>
+        placed.some((p) => {
+          const dx = p.x - x;
+          const dy = p.y - y;
+          return Math.sqrt(dx * dx + dy * dy) < p.size / 2 + size / 2 + 24;
+        });
+
+      circles.forEach((circle) => {
+        const size = circle.offsetWidth || 88;
+        let x = 0;
+        let y = 0;
+        let tries = 0;
+
+        do {
+          x = Math.random() * Math.max(rect.width - size - 24, 10) + 12;
+          y = Math.random() * Math.max(rect.height - size - 24, 10) + 12;
+          tries++;
+        } while (isOverlapping(x, y, size) && tries < 160);
+
+        placed.push({ x, y, size });
+        circle.style.left = `${x}px`;
+        circle.style.top = `${y}px`;
       });
+    };
 
-    circles.forEach((circle) => {
-      const size = circle.offsetWidth;
-      let x, y, tries = 0;
-      do {
-        x = Math.random() * (rect.width - size - 20);
-        y = Math.random() * (rect.height - size - 20);
-        tries++;
-      } while (isOverlapping(x, y, size) && tries < 150);
-
-      placed.push({ x, y, size });
-      circle.style.left = `${x}px`;
-      circle.style.top = `${y}px`;
-
-      const dx = (Math.random() - 0.5) * (isMobile ? 30 : 100);
-      const dy = (Math.random() - 0.5) * (isMobile ? 30 : 100);
-
-      circle.animate(
-        [{ transform: "translate(0, 0)" }, { transform: `translate(${dx}px, ${dy}px)` }],
-        {
-          duration: 5000 + Math.random() * 2000,
-          direction: "alternate",
-          iterations: Infinity,
-          easing: "ease-in-out",
-        }
-      );
-    });
+    layoutOrbs();
+    window.addEventListener("resize", layoutOrbs);
+    return () => window.removeEventListener("resize", layoutOrbs);
   }, []);
 
-return (
-  <section className="skills-container" id="skills">
+  const linkedProjects = selectedSkill
+    ? PROJECTS.filter((p) => selectedSkill.usedIn.includes(p.id))
+    : [];
 
-    {/* Header */}
-    <motion.div
-      className="skills-header"
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 1 }}
-    >
-      <h2 className="text-5xl text-cyan-400 font-semibold mb-3">My Skills</h2>
-      <div className="w-28 h-[2px] bg-cyan-400 mx-auto mb-6"></div>
-      <p className="text-gray-400 text-lg max-w-xl mx-auto">
-        ✨ Technical expertise blended with creativity — explore my core competencies below.
-      </p>
-    </motion.div>
+  return (
+    <>
+      <PageMeta
+        title="System Architecture & Tech"
+        description="How Naresh Sanjeev architects MERN applications end-to-end plus interactive tech traceability across shipped projects."
+      />
 
-    {/* Floating Skills */}
-    <motion.div
-      className="skills-stage relative mx-auto mb-20"
-      ref={stageRef}
-      initial={{ opacity: 0, scale: 0.9 }}
-      whileInView={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 1.2, ease: "easeOut" }}
-      style={{
-        width: "100%",
-        height: isMobile ? "230px" : "550px",
-        borderRadius: "25px",
-        background: "radial-gradient(circle at 50% 50%, #0a0a0a, #101010)",
-        overflow: "hidden",
-        boxShadow: "inset 0 0 60px rgba(0,255,255,0.07)",
-        position: "relative",
-      }}
-    >
-      {SKILLS.map((s, i) => (
-        <motion.div
-          key={s.name}
-          className="skill-circle"
-          initial={{ opacity: 0, scale: 0 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: i * 0.05, duration: 0.5 }}
-          whileHover={!isMobile ? {
-            scale: 1.3,
-            boxShadow: "0 0 35px 10px rgba(0,255,255,0.6)",
-            background: "rgba(0,255,255,0.12)",
-          } : {}}
-          style={{
-            width: isMobile ? "34px" : "110px",
-            height: isMobile ? "34px" : "110px",
-            borderRadius: "50%",
-            position: "absolute",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "center",
-            alignItems: "center",
-            background: "rgba(0,255,255,0.06)",
-            border: "1px solid rgba(0,255,255,0.25)",
-            backdropFilter: "blur(8px)",
-            cursor: "pointer",
-          }}
-        >
-          <motion.img
-            src={s.logo}
-            alt={s.name}
-            style={{
-              width: isMobile ? "16px" : "50px",
-              height: isMobile ? "16px" : "50px",
-              objectFit: "contain",
-              marginBottom: isMobile ? "2px" : "5px",
-            }}
-          />
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-8">
+        <EditorialPageHeader
+          eyebrow={`SYSTEM BLUEPRINT // ${SKILL_ORBS.length} TECHNOLOGIES`}
+          title="SYSTEM"
+          accentWord="ARCHITECTURE"
+          subtitle="How I structure full-stack MERN applications from UI interactions down to JWT-protected Express APIs and MongoDB schemas."
+          watermark="ARCH"
+        />
 
-          <span
-            style={{
-              color: "rgba(180,255,255,0.9)",
-              fontSize: isMobile ? "6px" : "13px",
-              fontWeight: 500,
-            }}
+        {/* Scroll-Scrubbed 4-Stage Architecture Blueprint */}
+        <section ref={flowRef} className="relative mt-14">
+          <div className="mb-8 flex items-center justify-between">
+            <h2 className="font-display text-3xl font-black text-[#EAE4D5] sm:text-4xl">
+              REQUEST TO PERSISTENCE FLOW
+            </h2>
+            <span className="font-mono-code hidden text-[11px] tracking-[0.2em] text-[#EAE4D5]/50 uppercase sm:inline">
+              SCROLL TO TRACE LAYERS
+            </span>
+          </div>
+
+          <div className="relative pl-6 sm:pl-10">
+            {/* Scroll-driven vertical progress rail */}
+            <div className="absolute top-2 bottom-2 left-1.5 w-[2px] bg-white/10 sm:left-3">
+              <motion.div
+                style={{ scaleY: lineScale, transformOrigin: "50% 0%" }}
+                className="h-full w-full bg-gradient-to-b from-[#E8470A] via-[#6366F1] to-[#10B981]"
+              />
+            </div>
+
+            <div className="space-y-6">
+              {ARCHITECTURE_FLOW.map((node, idx) => (
+                <motion.div
+                  key={node.step}
+                  initial={{ opacity: 0, x: 28 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true, amount: 0.3 }}
+                  transition={{ duration: 0.45, delay: idx * 0.05 }}
+                  className="studio-panel relative p-6 sm:p-8"
+                >
+                  {/* Rail dot */}
+                  <span
+                    className="absolute top-8 -left-[25px] h-3.5 w-3.5 rounded-full border-2 border-[#0a0a0a] sm:-left-[35px]"
+                    style={{ backgroundColor: node.accent }}
+                  />
+
+                  <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                    <span
+                      className="font-mono-code text-[11px] font-semibold tracking-[0.22em] uppercase"
+                      style={{ color: node.accent }}
+                    >
+                      {node.step} {"//"} {node.layer}
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {node.patterns.map((pat) => (
+                        <span
+                          key={pat}
+                          className="font-mono-code border border-white/10 bg-black/40 px-2.5 py-0.5 text-[10px] text-[#EAE4D5]/75 uppercase"
+                        >
+                          {pat}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <h3 className="font-display mt-2 text-2xl font-bold text-[#EAE4D5] sm:text-3xl">
+                    {node.title}
+                  </h3>
+                  <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#EAE4D5]/70 sm:text-base">
+                    {node.description}
+                  </p>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Interactive Tech Traceability Orbs */}
+        <section className="mt-20">
+          <div className="mb-6">
+            <p className="font-mono-code text-[11px] tracking-[0.24em] text-[#E8470A] uppercase">
+              INTERACTIVE TRACEABILITY
+            </p>
+            <h2 className="font-display mt-1 text-3xl font-black text-[#EAE4D5] sm:text-4xl">
+              CLICK A TECHNOLOGY TO TRACE PROJECTS
+            </h2>
+          </div>
+
+          <div
+            ref={stageRef}
+            className="dot-grid-bg relative grid grid-cols-3 gap-3 border border-white/10 bg-[#0d0d0d] p-4 sm:grid-cols-5 md:block md:h-[440px] md:overflow-hidden md:p-0"
           >
-            {s.name}
-          </span>
-        </motion.div>
-      ))}
-    </motion.div>
+            {SKILL_ORBS.map((skill, idx) => {
+              const isSelected = selectedSkill?.name === skill.name;
+              const Icon = SKILL_ICONS[skill.iconKey] || Cpu;
+              return (
+                <motion.button
+                  key={skill.name}
+                  type="button"
+                  onClick={() => setSelectedSkill(isSelected ? null : skill)}
+                  animate={{
+                    y: [0, idx % 2 === 0 ? -8 : 8, 0],
+                  }}
+                  transition={{
+                    duration: 4 + (idx % 3),
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  }}
+                  whileHover={{ scale: 1.12 }}
+                  className={`skill-orb flex flex-col items-center justify-center border p-3 transition md:absolute md:h-24 md:w-24 md:rounded-full ${
+                    isSelected
+                      ? "border-[#E8470A] bg-[#E8470A]/15 shadow-[0_0_28px_rgba(232,71,10,0.45)]"
+                      : "border-white/15 bg-[#111]/90 hover:border-[#E8470A]/70"
+                  }`}
+                >
+                  <Icon
+                    className="h-7 w-7 md:h-8 md:w-8"
+                    style={{ color: skill.color }}
+                    aria-hidden="true"
+                  />
+                  <span className="font-mono-code mt-1.5 text-center text-[10px] font-medium text-[#EAE4D5]">
+                    {skill.name}
+                  </span>
+                </motion.button>
+              );
+            })}
+          </div>
 
-    {/* Skills Table */}
-    <div className="skills-table">
-      {ROWS.map((row, rowIndex) => (
-        <div key={rowIndex} className="skills-row">
-          {row.map((col, colIndex) => (
+          {selectedSkill && (
             <motion.div
-              key={col.title}
-              className="skill-box"
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              whileHover={{ scale: 1.05 }}
-              transition={{
-                duration: 0.6,
-                delay: (rowIndex + colIndex) * 0.1,
-              }}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mt-5 flex flex-col justify-between gap-4 border border-[#E8470A]/50 bg-[#E8470A]/10 p-5 sm:flex-row sm:items-center"
             >
-              <h3>{col.title}</h3>
-              <ul>
-                {col.items.map((item, i) => (
-                  <motion.li key={i} whileHover={{ x: 6, color: "#00ffc8" }}>
-                    {item}
-                  </motion.li>
+              <div>
+                <p className="font-mono-code text-[11px] font-semibold tracking-[0.2em] text-[#E8470A] uppercase">
+                  {selectedSkill.category} {"//"} APPLIED IN{" "}
+                  {linkedProjects.length} PROJECT(S)
+                </p>
+                <h3 className="font-display mt-0.5 text-2xl font-bold text-[#EAE4D5]">
+                  {selectedSkill.name}
+                </h3>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {linkedProjects.map((p) => (
+                  <Link
+                    key={p.id}
+                    to={`/projects/${p.slug}`}
+                    className="font-mono-code inline-flex items-center gap-1.5 border border-[#E8470A]/50 bg-[#0a0a0a] px-3.5 py-2 text-xs font-semibold text-[#EAE4D5] uppercase transition hover:bg-[#E8470A] hover:text-white"
+                  >
+                    {p.shortTitle}
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
                 ))}
-              </ul>
+              </div>
             </motion.div>
-          ))}
-        </div>
-      ))}
-    </div>
-
-  </section>
-);
-
+          )}
+        </section>
+      </div>
+    </>
+  );
 }

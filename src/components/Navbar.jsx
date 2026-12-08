@@ -1,469 +1,178 @@
-// import React, { useState, useEffect, useRef } from "react";
-// import { NavLink } from "react-router-dom";
-// import { motion, AnimatePresence } from "framer-motion";
-
-// const links = [
-//   { label: "Home", to: "/" },
-//   { label: "Projects", to: "/projects" },
-//   { label: "Gallery", to: "/gallery" },
-//   { label: "Skills", to: "/skills" },
-//   { label: "Certificates", to: "/certificates" },
-//   { label: "Blog", to: "/blog" },
-//   { label: "Resume", to: "/resume" },
-//   { label: "About Me", to: "/about" },
-//   { label: "Contact", to: "/contact" },
-// ];
-
-// export default function Navbar() {
-//   const [isOpen, setIsOpen] = useState(false);
-//   const [showButton, setShowButton] = useState(false);
-//   const navRef = useRef(null);
-//   const linksRef = useRef(null);
-
-//   // Check if links overflow nav width (to show hamburger)
-//   const checkOverflow = () => {
-//     if (!navRef.current || !linksRef.current) return;
-//     setShowButton(linksRef.current.scrollWidth > navRef.current.offsetWidth);
-//   };
-
-//   useEffect(() => {
-//     checkOverflow();
-//     window.addEventListener("resize", checkOverflow);
-//     return () => window.removeEventListener("resize", checkOverflow);
-//   }, []);
-
-//   return (
-//     <>
-//       {/* --- Navbar --- */}
-//       <nav
-//         ref={navRef}
-//         style={{
-//           position: "sticky",
-//           top: 0,
-//           zIndex: 100,
-//           display: "flex",
-//           justifyContent: "space-between",
-//           alignItems: "center",
-//           padding: "1rem 2rem",
-//           borderBottom: "1px solid rgba(255,255,255,0.1)",
-//           background: "rgba(0,0,0,0.6)",
-//           backdropFilter: "blur(10px)",
-//           fontFamily: "inherit",
-//         }}
-//       >
-//         {/* Logo */}
-//         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-//           <motion.div
-//             className="logo"
-//             initial={{ scale: 0 }}
-//             animate={{ scale: 1 }}
-//             transition={{ type: "spring", stiffness: 200 }}
-//             style={{
-//               fontWeight: "bold",
-//               fontSize: "1.4rem",
-//               color: "var(--accent)",
-//             }}
-//           >
-//             SP
-//           </motion.div>
-//           <div style={{ display: "flex", flexDirection: "column" }}>
-//             <h1 style={{ margin: 0, fontSize: 14 }}>Shanmukha Penta</h1>
-//             <div style={{ fontSize: 12, color: "var(--muted)" }}>
-//               Full Stack Developer
-//             </div>
-//           </div>
-//         </div>
-
-//         {/* Desktop links */}
-//         <div
-//           ref={linksRef}
-//           style={{
-//             display: showButton ? "none" : "flex",
-//             justifyContent: "center",
-//             gap: "2rem",
-//             alignItems: "center",
-//             flexGrow: 1,
-//           }}
-//         >
-//           {links.map((l) => (
-//             <NavLink
-//               key={l.to}
-//               to={l.to}
-//               end
-//               style={{
-//                 position: "relative",
-//                 fontSize: "0.95rem",
-//                 textDecoration: "none",
-//                 color: "white",
-//                 fontWeight: 500,
-//               }}
-//             >
-//               {({ isActive }) => (
-//                 <motion.div
-//                   whileHover={{
-//                     scale: 1.1,
-//                     color: "var(--accent)",
-//                     textShadow: "0 0 8px var(--accent)",
-//                   }}
-//                   transition={{ duration: 0.3 }}
-//                   style={{
-//                     display: "flex",
-//                     flexDirection: "column",
-//                     alignItems: "center",
-//                   }}
-//                 >
-//                   <motion.span
-//                     animate={{ color: isActive ? "var(--accent)" : "white" }}
-//                     transition={{ duration: 0.3 }}
-//                   >
-//                     {l.label}
-//                   </motion.span>
-//                   {isActive && (
-//                     <motion.div
-//                       layoutId="underline"
-//                       initial={{ opacity: 0, y: 5 }}
-//                       animate={{ opacity: 1, y: 0 }}
-//                       transition={{ duration: 0.3 }}
-//                       style={{
-//                         width: "70%",
-//                         height: "2px",
-//                         marginTop: "4px",
-//                         borderRadius: "1px",
-//                         backgroundColor: "var(--accent)",
-//                         boxShadow: "0 0 6px var(--accent)",
-//                       }}
-//                     />
-//                   )}
-//                 </motion.div>
-//               )}
-//             </NavLink>
-//           ))}
-//         </div>
-
-//         {/* Hamburger */}
-//         {showButton && (
-//           <div className="mobile-btn">
-//             <button
-//               style={{
-//                 background: "none",
-//                 border: "none",
-//                 color: "#fff",
-//                 fontSize: "1.8rem",
-//                 cursor: "pointer",
-//                 zIndex: 10000,
-//               }}
-//               onClick={() => setIsOpen(!isOpen)}
-//             >
-//               {isOpen ? "✕" : "☰"}
-//             </button>
-//           </div>
-//         )}
-//       </nav>
-
-//       {/* --- Mobile Dropdown Menu --- */}
-//       <AnimatePresence>
-//         {isOpen && showButton && (
-//           <motion.div
-//             initial={{ opacity: 0, y: -15 }}
-//             animate={{ opacity: 1, y: 0 }}
-//             exit={{ opacity: 0, y: -15 }}
-//             style={{
-//               position: "fixed",
-//               top: 0,
-//               left: 0,
-//               width: "100%",
-//               height: "100vh",
-//               background: "rgba(0,0,0,0.95)",
-//               backdropFilter: "blur(12px)",
-//               display: "flex",
-//               flexDirection: "column",
-//               alignItems: "center",
-//               paddingTop: "4rem",
-//               overflowY: "auto",
-//               zIndex: 9999,
-//             }}
-//           >
-//             <button
-//               style={{
-//                 position: "absolute",
-//                 top: "1rem",
-//                 right: "1rem",
-//                 fontSize: "2rem",
-//                 color: "#fff",
-//                 background: "none",
-//                 border: "none",
-//                 cursor: "pointer",
-//               }}
-//               onClick={() => setIsOpen(false)}
-//             >
-//               ✕
-//             </button>
-
-//             {links.map((l) => (
-//               <NavLink
-//                 key={l.to}
-//                 to={l.to}
-//                 onClick={() => setIsOpen(false)}
-//                 style={{
-//                   color: "#fff",
-//                   textDecoration: "none",
-//                   padding: "1rem 0",
-//                   width: "100%",
-//                   textAlign: "center",
-//                   fontSize: 16,
-//                   borderBottom: "1px solid rgba(255,255,255,0.05)",
-//                 }}
-//               >
-//                 {l.label}
-//               </NavLink>
-//             ))}
-//           </motion.div>
-//         )}
-//       </AnimatePresence>
-//     </>
-//   );
-// }
-
-import React, { useState, useEffect, useRef } from "react";
-import { NavLink } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import logo from "../../assets/p_logo.png";
+import { Menu, X, Search } from "lucide-react";
 
-/* ================= NAV LINKS ================= */
+const STATUS_CYCLE = [
+  "MERN STACK ENGINEER",
+  "AVAILABLE FOR WORK",
+  "REACT • NODE • MONGODB",
+  "BASED IN INDIA",
+];
 
-const links = [
+const NAV_LINKS = [
   { label: "Home", to: "/" },
   { label: "Projects", to: "/projects" },
-  { label: "Skills", to: "/skills" },
+  { label: "Architecture", to: "/skills" },
   { label: "Certificates", to: "/certificates" },
   { label: "Resume", to: "/resume" },
   { label: "About", to: "/about" },
+  { label: "Dev Log", to: "/blog" },
   { label: "Contact", to: "/contact" },
 ];
 
-export default function Navbar() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [showButton, setShowButton] = useState(false);
-  const navRef = useRef(null);
-  const linksRef = useRef(null);
-
-  /* ================= CHECK OVERFLOW ================= */
-
-  const checkOverflow = () => {
-    if (!navRef.current || !linksRef.current) return;
-    setShowButton(linksRef.current.scrollWidth > navRef.current.offsetWidth);
-  };
+export default function Navbar({ onOpenPalette }) {
+  const [openPath, setOpenPath] = useState(null);
+  const [statusIdx, setStatusIdx] = useState(0);
+  const { pathname } = useLocation();
+  const isOpen = openPath === pathname;
 
   useEffect(() => {
-    checkOverflow();
-    window.addEventListener("resize", checkOverflow);
-    return () => window.removeEventListener("resize", checkOverflow);
+    const id = window.setInterval(() => {
+      setStatusIdx((prev) => (prev + 1) % STATUS_CYCLE.length);
+    }, 3000);
+    return () => clearInterval(id);
   }, []);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setOpenPath(null);
+    };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isOpen]);
 
   return (
     <>
-      {/* ================= NAVBAR ================= */}
-      <nav
-        ref={navRef}
-        style={{
-          position: "sticky",
-          top: 0,
-          zIndex: 100,
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          padding: "1rem 2rem",
-          borderBottom: "1px solid rgba(255,255,255,0.08)",
-          background: "rgba(0,0,0,0.6)",
-          backdropFilter: "blur(12px)",
-        }}
-      >
-        {/* ================= LOGO ================= */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 14,
-            cursor: "pointer",
-          }}
-        >
-          {/* LOGO */}
-          <motion.div
-            initial={{ scale: 0.6, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 180, damping: 12 }}
-            whileHover={{ scale: 1.08 }}
-            style={{
-              width: 46,
-              height: 46,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: "12px",
-              background:
-                "linear-gradient(135deg, rgba(0,255,213,0.18), rgba(0,255,213,0.05))",
-              border: "1px solid rgba(0,255,213,0.35)",
-              boxShadow: "0 0 18px rgba(0,255,213,0.25)",
-              flexShrink: 0,
-            }}
+      <header className="no-print sticky top-0 z-50 border-b border-white/[0.08] bg-[#0a0a0a]/85 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+          {/* Brand HUD */}
+          <Link to="/" className="group flex items-center gap-3">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#E8470A] shadow-[0_0_12px_rgba(232,71,10,0.8)] transition group-hover:scale-125" />
+            <div className="flex flex-col leading-none">
+              <span className="font-mono-code text-xs font-semibold tracking-[0.22em] text-[#EAE4D5] uppercase transition group-hover:text-white sm:text-sm">
+                NARESH.DEV
+              </span>
+              <span className="font-mono-code mt-1 hidden text-[10px] tracking-[0.18em] text-[#EAE4D5]/50 uppercase sm:block">
+                {STATUS_CYCLE[statusIdx]}
+              </span>
+            </div>
+          </Link>
+
+          {/* Desktop Links */}
+          <nav
+            aria-label="Primary navigation"
+            className="hidden items-center gap-1 lg:flex"
           >
-            <img
-              src={logo}
-              alt="Naresh Sanjeev Logo"
-              style={{
-                width: 26,
-                height: 26,
-                objectFit: "contain",
-              }}
-            />
-          </motion.div>
-
-          {/* TEXT */}
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              lineHeight: 1.15,
-            }}
-          >
-            <h1
-              style={{
-                margin: 0,
-                fontSize: 15,
-                fontWeight: 600,
-                color: "#fff",
-                letterSpacing: "0.4px",
-              }}
-            >
-              Naresh Sanjeev
-            </h1>
-
-            <span
-              style={{
-                fontSize: 12,
-                color: "rgba(255,255,255,0.6)",
-                fontWeight: 500,
-                letterSpacing: "0.3px",
-              }}
-            >
-              MERN Stack Developer
-            </span>
-          </div>
-        </div>
-
-        {/* ================= DESKTOP LINKS ================= */}
-        <div
-          ref={linksRef}
-          style={{
-            display: showButton ? "none" : "flex",
-            gap: "2rem",
-            alignItems: "center",
-            flexGrow: 1,
-            justifyContent: "center",
-          }}
-        >
-          {links.map((l) => (
-            <NavLink
-              key={l.to}
-              to={l.to}
-              end
-              style={{
-                textDecoration: "none",
-                color: "white",
-                fontSize: "0.95rem",
-                fontWeight: 500,
-              }}
-            >
-              {({ isActive }) => (
-                <motion.div
-                  whileHover={{
-                    scale: 1.08,
-                    color: "var(--accent)",
-                  }}
-                  transition={{ duration: 0.25 }}
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                  }}
-                >
-                  <span
-                    style={{
-                      color: isActive ? "var(--accent)" : "white",
-                    }}
-                  >
-                    {l.label}
-                  </span>
-
-                  {isActive && (
-                    <motion.div
-                      layoutId="underline"
-                      style={{
-                        width: "70%",
-                        height: "2px",
-                        marginTop: "4px",
-                        background: "var(--accent)",
-                        borderRadius: "2px",
-                      }}
-                    />
-                  )}
-                </motion.div>
-              )}
-            </NavLink>
-          ))}
-        </div>
-
-        {/* ================= HAMBURGER ================= */}
-        {showButton && (
-          <button
-            onClick={() => setIsOpen(!isOpen)}
-            style={{
-              background: "none",
-              border: "none",
-              color: "#fff",
-              fontSize: "1.8rem",
-              cursor: "pointer",
-            }}
-          >
-            {isOpen ? "✕" : "☰"}
-          </button>
-        )}
-      </nav>
-
-      {/* ================= MOBILE MENU ================= */}
-      <AnimatePresence>
-        {isOpen && showButton && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            style={{
-              position: "fixed",
-              inset: 0,
-              background: "rgba(0,0,0,0.95)",
-              backdropFilter: "blur(12px)",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              paddingTop: "4rem",
-              zIndex: 9999,
-            }}
-          >
-            {links.map((l) => (
+            {NAV_LINKS.map((link) => (
               <NavLink
-                key={l.to}
-                to={l.to}
-                onClick={() => setIsOpen(false)}
-                style={{
-                  color: "#fff",
-                  textDecoration: "none",
-                  fontSize: "1.1rem",
-                  padding: "1rem 0",
-                }}
+                key={link.to}
+                to={link.to}
+                end={link.to === "/"}
+                className={({ isActive }) =>
+                  `font-mono-code relative px-3 py-1.5 text-[11px] font-medium tracking-[0.14em] uppercase transition ${
+                    isActive
+                      ? "text-[#EAE4D5]"
+                      : "text-[#EAE4D5]/55 hover:text-[#EAE4D5]"
+                  }`
+                }
               >
-                {l.label}
+                {({ isActive }) => (
+                  <>
+                    <span>{link.label}</span>
+                    {isActive && (
+                      <motion.span
+                        layoutId="nav-active-underline"
+                        transition={{
+                          type: "spring",
+                          stiffness: 380,
+                          damping: 30,
+                        }}
+                        className="absolute right-2 bottom-0 left-2 h-[2px] bg-[#E8470A]"
+                      />
+                    )}
+                  </>
+                )}
               </NavLink>
             ))}
+          </nav>
+
+          {/* Right Actions */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onOpenPalette}
+              aria-label="Open quick command palette"
+              className="font-mono-code inline-flex items-center gap-2 rounded border border-white/15 bg-white/[0.03] px-2.5 py-1.5 text-[11px] tracking-[0.14em] text-[#EAE4D5]/80 uppercase transition hover:border-[#E8470A]/60 hover:text-white"
+            >
+              <Search className="h-3.5 w-3.5 text-[#E8470A]" />
+              <span className="hidden sm:inline">Index</span>
+              <kbd className="hidden rounded border border-white/15 bg-black/60 px-1.5 py-0.5 text-[10px] text-[#EAE4D5]/60 sm:inline">
+                ⌘K
+              </kbd>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setOpenPath((prev) => (prev === pathname ? null : pathname))
+              }
+              aria-label={isOpen ? "Close menu" : "Open menu"}
+              aria-expanded={isOpen}
+              className="inline-flex items-center justify-center rounded border border-white/15 bg-white/[0.03] p-2 text-[#EAE4D5] transition hover:border-[#E8470A]/60 lg:hidden"
+            >
+              {isOpen ? (
+                <X className="h-5 w-5" />
+              ) : (
+                <Menu className="h-5 w-5" />
+              )}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Drawer */}
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-x-0 top-[57px] bottom-0 z-50 overflow-y-auto border-t border-white/10 bg-[#0a0a0a]/98 px-4 py-6 backdrop-blur-xl lg:hidden"
+          >
+            <nav
+              aria-label="Mobile navigation"
+              className="mx-auto flex max-w-md flex-col gap-2"
+            >
+              {NAV_LINKS.map((link, idx) => (
+                <NavLink
+                  key={link.to}
+                  to={link.to}
+                  end={link.to === "/"}
+                  onClick={() => setOpenPath(null)}
+                  className={({ isActive }) =>
+                    `flex items-center justify-between border px-4 py-3.5 transition ${
+                      isActive
+                        ? "border-[#E8470A]/60 bg-[#E8470A]/10 text-[#EAE4D5]"
+                        : "border-white/10 bg-white/[0.02] text-[#EAE4D5]/75 hover:border-white/25 hover:text-white"
+                    }`
+                  }
+                >
+                  <span className="font-display text-2xl font-bold tracking-tight">
+                    {link.label}
+                  </span>
+                  <span className="font-mono-code text-[11px] text-[#E8470A]">
+                    {String(idx).padStart(2, "0")}
+                  </span>
+                </NavLink>
+              ))}
+            </nav>
           </motion.div>
         )}
       </AnimatePresence>

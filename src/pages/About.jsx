@@ -1,184 +1,185 @@
-import React from "react";
-import { motion } from "framer-motion";
+import { useRef } from "react";
+import { motion, useScroll, useSpring } from "framer-motion";
 import { FaUniversity, FaSchool, FaGraduationCap } from "react-icons/fa";
-import "../CSS/About.css";
+import { Briefcase, Calendar, CheckCircle2, Layers } from "lucide-react";
+import EditorialPageHeader from "../components/motion/EditorialPageHeader";
+import PageMeta from "../components/layout/PageMeta";
+import { PROFILE } from "../data/profile";
+import { CORE_PILLARS, EDUCATION, EXPERIENCE } from "../data/experience";
 
-const AboutMe = () => {
-  return (
-    <div className="about-container">
-      {/* --- About Me + Education Section --- */}
-      <motion.div
-        className="about-card"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4, duration: 0.8 }}
-      >
-        {/* --- Header --- */}
-        <h2
-          style={{
-            fontSize: "1.9rem",
-            marginBottom: "1.2rem",
-            background: "linear-gradient(90deg, var(--accent), var(--accent-2))",
-            WebkitBackgroundClip: "text",
-            color: "transparent",
-          }}
-        >
-          About Me
-        </h2>
-
-        {/* --- About Content --- */}
-        <p
-          style={{
-            fontSize: "1.1rem",
-            color: "rgba(255,255,255,0.85)",
-            marginBottom: "1rem",
-          }}
-        >
-          Hi, I’m <strong>Sanjeevappa Gari Naresh</strong> — a passionate{" "}
-          <strong>Frontend / MERN Stack Developer</strong> with hands-on
-          experience building responsive, role-based web applications.
-        </p>
-
-        <p style={{ fontSize: "1.1rem", color: "rgba(255,255,255,0.8)" }}>
-          I primarily work with <strong>React, Redux Toolkit,</strong> and modern
-          JavaScript to build scalable UI architectures. I have practical
-          experience integrating <strong>REST APIs</strong>, implementing{" "}
-          <strong>JWT-based authentication</strong>, and handling{" "}
-          <strong>role-based access control</strong>.
-        </p>
-
-        <p style={{ fontSize: "1.05rem", color: "rgba(255,255,255,0.75)" }}>
-          I completed a frontend-focused full-stack internship where I worked on
-          real-world features, followed Git-based workflows, and collaborated on
-          modular, reusable components. As a motivated fresher, I’m eager to
-          contribute to development teams and grow as a MERN Stack Developer.
-        </p>
-
-        {/* --- Education Section --- */}
-        <motion.div
-          className="education-section"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.8, duration: 0.8 }}
-          style={{ marginTop: "3rem" }}
-        >
-          <h3
-            style={{
-              fontSize: "1.6rem",
-              marginBottom: "1.5rem",
-              background:
-                "linear-gradient(90deg, var(--accent), var(--accent-2))",
-              WebkitBackgroundClip: "text",
-              color: "transparent",
-            }}
-          >
-            Education
-          </h3>
-
-          <div className="education-cards">
-            {/* --- B.Tech --- */}
-            <motion.div
-              className="edu-card"
-              whileHover={{
-                scale: 1.02,
-                boxShadow: "0 0 25px rgba(0,255,200,0.15)",
-              }}
-              transition={{ duration: 0.3 }}
-            >
-              <FaUniversity size={40} color="var(--accent)" />
-              <div>
-                <h4
-                  style={{
-                    color: "var(--accent)",
-                    marginBottom: "0.4rem",
-                    fontSize: "1.25rem",
-                  }}
-                >
-                  Bachelor of Technology (B.Tech)
-                </h4>
-                <p style={{ color: "rgba(255,255,255,0.85)" }}>
-                  <strong>PVKK Institute of Technology (Autonomous)</strong> —
-                  Anantapuram, Andhra Pradesh
-                </p>
-                <p style={{ color: "rgba(255,255,255,0.7)" }}>
-                  JNTUA University | Percentage: <strong>72%</strong>
-                </p>
-                <p style={{ color: "rgba(255,255,255,0.7)" }}>
-                  Completed in 2024
-                </p>
-              </div>
-            </motion.div>
-
-            {/* --- Diploma --- */}
-            <motion.div
-              className="edu-card"
-              whileHover={{
-                scale: 1.02,
-                boxShadow: "0 0 25px rgba(0,255,200,0.15)",
-              }}
-              transition={{ duration: 0.3 }}
-            >
-              <FaGraduationCap size={38} color="var(--accent)" />
-              <div>
-                <h4
-                  style={{
-                    color: "var(--accent)",
-                    marginBottom: "0.4rem",
-                    fontSize: "1.25rem",
-                  }}
-                >
-                  Diploma (Polytechnic) – 2nd Shift
-                </h4>
-                <p style={{ color: "rgba(255,255,255,0.85)" }}>
-                  <strong>PVKK Institute of Technology</strong> — Anantapuram,
-                  Andhra Pradesh
-                </p>
-                <p style={{ color: "rgba(255,255,255,0.7)" }}>
-                  SBTET, Andhra Pradesh | Percentage: <strong>76%</strong>
-                </p>
-                <p style={{ color: "rgba(255,255,255,0.7)" }}>
-                  Completed in 2021
-                </p>
-              </div>
-            </motion.div>
-
-            {/* --- SSC --- */}
-            <motion.div
-              className="edu-card"
-              whileHover={{
-                scale: 1.02,
-                boxShadow: "0 0 25px rgba(0,255,200,0.15)",
-              }}
-              transition={{ duration: 0.3 }}
-            >
-              <FaSchool size={36} color="var(--accent)" />
-              <div>
-                <h4
-                  style={{
-                    color: "var(--accent)",
-                    marginBottom: "0.4rem",
-                    fontSize: "1.25rem",
-                  }}
-                >
-                  Secondary School Certificate (SSC)
-                </h4>
-                <p style={{ color: "rgba(255,255,255,0.85)" }}>
-                  <strong>ZPHS</strong> — Maddanakunta, Andhra Pradesh
-                </p>
-                <p style={{ color: "rgba(255,255,255,0.7)" }}>
-                  Board of Secondary Education, Andhra Pradesh | Percentage:{" "}
-                  <strong>80%</strong>
-                </p>
-                <p style={{ color: "rgba(255,255,255,0.7)" }}>
-                  Completed in 2018
-                </p>
-              </div>
-            </motion.div>
-          </div>
-        </motion.div>
-      </motion.div>
-    </div>
-  );
+const EDU_ICONS = {
+  university: FaUniversity,
+  graduation: FaGraduationCap,
+  school: FaSchool,
 };
 
-export default AboutMe;
+export default function About() {
+  const timelineRef = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: timelineRef,
+    offset: ["start 0.78", "end 0.6"],
+  });
+  const railScale = useSpring(scrollYProgress, { stiffness: 120, damping: 24 });
+
+  return (
+    <>
+      <PageMeta
+        title="About & Journey"
+        description="Background, AlterSquare Full-Stack internship experience, engineering principles, and education timeline of Sanjeevappa Gari Naresh."
+      />
+
+      <div className="mx-auto flex max-w-5xl flex-col gap-12 px-4 py-12 sm:px-8">
+        <EditorialPageHeader
+          eyebrow="BACKGROUND // EXPERIENCE // EDUCATION"
+          title="MY"
+          accentWord="JOURNEY"
+          subtitle="From engineering fundamentals in Anantapur to shipping production React & MERN workflows during my AlterSquare internship."
+          watermark="03"
+        />
+
+        {/* Intro Narrative + Core Pillars */}
+        <motion.section
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.45 }}
+          className="studio-panel p-6 sm:p-10"
+        >
+          <div className="space-y-4 border-l-2 border-[#E8470A] pl-5 text-sm leading-relaxed text-[#EAE4D5]/80 sm:text-base">
+            <p>
+              Hi, I’m{" "}
+              <strong className="text-white">{PROFILE.fullName}</strong> — a{" "}
+              <strong className="text-[#E8470A]">
+                Frontend / MERN Stack Developer
+              </strong>{" "}
+              focused on building clean, maintainable, role-based web
+              applications.
+            </p>
+            <p>
+              Beyond writing UI components, I enjoy thinking through the
+              complete user journey—how data flows through Redux Toolkit & RTK
+              Query, how JWT & RBAC protect sensitive operations, and how motion
+              can make interfaces feel effortless.
+            </p>
+          </div>
+
+          <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
+            {CORE_PILLARS.map((pillar, idx) => (
+              <motion.div
+                key={pillar.title}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ duration: 0.4, delay: idx * 0.08 }}
+                className="border border-white/10 bg-white/[0.02] p-5"
+              >
+                <Layers className="mb-2.5 h-5 w-5 text-[#E8470A]" />
+                <h2 className="font-display text-xl font-bold text-[#EAE4D5]">
+                  {pillar.title}
+                </h2>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#EAE4D5]/65">
+                  {pillar.description}
+                </p>
+              </motion.div>
+            ))}
+          </div>
+        </motion.section>
+
+        {/* Scroll-Scrubbed Career & Academic Timeline */}
+        <section ref={timelineRef} className="relative pl-6 sm:pl-10">
+          <div className="absolute top-2 bottom-2 left-1.5 w-[2px] bg-white/10 sm:left-3">
+            <motion.div
+              style={{ scaleY: railScale, transformOrigin: "50% 0%" }}
+              className="h-full w-full bg-[#E8470A]"
+            />
+          </div>
+
+          <div className="space-y-10">
+            {/* Experience Block */}
+            {EXPERIENCE.map((exp) => (
+              <motion.div
+                key={exp.id}
+                initial={{ opacity: 0, x: 24 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.45 }}
+                className="studio-panel relative p-6 sm:p-8"
+              >
+                <span className="absolute top-8 -left-[25px] h-3.5 w-3.5 rounded-full border-2 border-[#0a0a0a] bg-[#E8470A] sm:-left-[35px]" />
+
+                <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                  <div className="flex items-center gap-2.5">
+                    <Briefcase className="h-5 w-5 text-[#E8470A]" />
+                    <div>
+                      <h2 className="font-display text-2xl font-bold text-[#EAE4D5] sm:text-3xl">
+                        {exp.role}
+                      </h2>
+                      <p className="font-mono-code text-xs text-[#E8470A] uppercase">
+                        {exp.company} • {exp.type}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="font-mono-code inline-flex w-fit items-center gap-1.5 border border-white/15 bg-black/50 px-3 py-1 text-xs text-[#EAE4D5]/80">
+                    <Calendar className="h-3.5 w-3.5 text-[#E8470A]" />
+                    {exp.period}
+                  </span>
+                </div>
+
+                <ul className="mt-5 space-y-2">
+                  {exp.bullets.map((b) => (
+                    <li
+                      key={b}
+                      className="flex items-start gap-2.5 text-sm text-[#EAE4D5]/80"
+                    >
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#E8470A]" />
+                      <span>{b}</span>
+                    </li>
+                  ))}
+                </ul>
+              </motion.div>
+            ))}
+
+            {/* Education Timeline Cards */}
+            {EDUCATION.map((edu, idx) => {
+              const Icon = EDU_ICONS[edu.iconType] || FaGraduationCap;
+              return (
+                <motion.div
+                  key={edu.id}
+                  initial={{ opacity: 0, x: 24 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{ duration: 0.45, delay: idx * 0.05 }}
+                  className="studio-panel relative flex flex-col gap-4 p-6 transition hover:border-[#E8470A]/45 sm:flex-row sm:items-center sm:p-7"
+                >
+                  <span className="absolute top-8 -left-[25px] h-3.5 w-3.5 rounded-full border-2 border-[#0a0a0a] bg-[#EAE4D5] sm:-left-[35px]" />
+
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-[#E8470A]/30 bg-[#E8470A]/10 text-[#E8470A]">
+                    <Icon size={22} />
+                  </div>
+
+                  <div className="flex-1">
+                    <div className="flex flex-col justify-between gap-1 sm:flex-row sm:items-center">
+                      <h3 className="font-display text-2xl font-bold text-[#EAE4D5]">
+                        {edu.degree}
+                      </h3>
+                      <span className="font-mono-code w-fit border border-[#E8470A]/40 bg-[#E8470A]/10 px-3 py-0.5 text-xs font-semibold text-[#E8470A]">
+                        {edu.scoreValue}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm text-[#EAE4D5]/80">
+                      <strong className="text-white">{edu.institution}</strong>{" "}
+                      — {edu.location}
+                    </p>
+                    <p className="font-mono-code mt-0.5 text-xs text-[#EAE4D5]/50">
+                      {edu.board} • Completed {edu.year}
+                    </p>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+    </>
+  );
+}
