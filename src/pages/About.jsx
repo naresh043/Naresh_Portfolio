@@ -3,6 +3,7 @@ import { motion, useScroll, useSpring } from "framer-motion";
 import { FaUniversity, FaSchool, FaGraduationCap } from "react-icons/fa";
 import { Briefcase, Calendar, CheckCircle2, Layers } from "lucide-react";
 import EditorialPageHeader from "../components/motion/EditorialPageHeader";
+import { ScrollParallaxCard, ScrollReveal } from "../components/motion/ScrollEffects";
 import PageMeta from "../components/layout/PageMeta";
 import { PROFILE } from "../data/profile";
 import { CORE_PILLARS, EDUCATION, EXPERIENCE } from "../data/experience";
@@ -97,14 +98,9 @@ export default function About() {
           <div className="space-y-10">
             {/* Experience Block */}
             {EXPERIENCE.map((exp) => (
-              <motion.div
-                key={exp.id}
-                initial={{ opacity: 0, x: 24 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true, amount: 0.25 }}
-                transition={{ duration: 0.45 }}
-                className="studio-panel relative p-6 sm:p-8"
-              >
+              <ScrollParallaxCard key={exp.id} range={10}>
+                <ScrollReveal direction="right" className="w-full">
+                  <div className="studio-panel relative p-6 sm:p-8">
                 <span className="absolute top-8 -left-[25px] h-3.5 w-3.5 rounded-full border-2 border-[#0a0a0a] bg-[#E8470A] sm:-left-[35px]" />
 
                 <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
@@ -136,21 +132,22 @@ export default function About() {
                     </li>
                   ))}
                 </ul>
-              </motion.div>
+                  </div>
+                </ScrollReveal>
+              </ScrollParallaxCard>
             ))}
 
             {/* Education Timeline Cards */}
             {EDUCATION.map((edu, idx) => {
               const Icon = EDU_ICONS[edu.iconType] || FaGraduationCap;
               return (
-                <motion.div
-                  key={edu.id}
-                  initial={{ opacity: 0, x: 24 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true, amount: 0.25 }}
-                  transition={{ duration: 0.45, delay: idx * 0.05 }}
-                  className="studio-panel relative flex flex-col gap-4 p-6 transition hover:border-[#E8470A]/45 sm:flex-row sm:items-center sm:p-7"
-                >
+                <ScrollParallaxCard key={edu.id} range={8}>
+                  <ScrollReveal
+                    delay={idx * 0.04}
+                    direction="right"
+                    className="w-full"
+                  >
+                    <div className="studio-panel relative flex flex-col gap-4 p-6 transition hover:border-[#E8470A]/45 sm:flex-row sm:items-center sm:p-7">
                   <span className="absolute top-8 -left-[25px] h-3.5 w-3.5 rounded-full border-2 border-[#0a0a0a] bg-[#EAE4D5] sm:-left-[35px]" />
 
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-[#E8470A]/30 bg-[#E8470A]/10 text-[#E8470A]">
@@ -174,7 +171,9 @@ export default function About() {
                       {edu.board} • Completed {edu.year}
                     </p>
                   </div>
-                </motion.div>
+                    </div>
+                  </ScrollReveal>
+                </ScrollParallaxCard>
               );
             })}
           </div>

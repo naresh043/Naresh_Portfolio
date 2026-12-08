@@ -19,6 +19,10 @@ import {
 } from "lucide-react";
 import CurvedLoop from "../components/helpers/CurvedLoop";
 import ScrambleText from "../components/motion/ScrambleText";
+import {
+  ScrollParallaxImage,
+  ScrollReveal,
+} from "../components/motion/ScrollEffects";
 import ProjectPlaceholder from "../components/ui/ProjectPlaceholder";
 import PageMeta from "../components/layout/PageMeta";
 import { useLenis } from "../context/LenisContext";
@@ -36,12 +40,12 @@ const STACK_STAGES = [
     description:
       "Component-driven React interfaces with predictable Redux Toolkit state, RTK Query caching, and fluid Framer Motion choreography.",
     items: [
-      "React.js (Hooks & Context)",
-      "Redux Toolkit & RTK Query",
+      "React.js (Hooks)",
+      "Redux & RTK Query",
       "JavaScript (ES6+)",
-      "Tailwind CSS & PrimeReact",
+      "Tailwind & PrimeReact",
       "Framer Motion & Lenis",
-      "HTML5 / CSS3 / Responsive UI",
+      "Responsive HTML/CSS",
     ],
   },
   {
@@ -56,9 +60,9 @@ const STACK_STAGES = [
       "Node.js",
       "Express.js",
       "MongoDB",
-      "RESTful API Architecture",
-      "JWT Authentication",
-      "4-Role RBAC Middleware",
+      "RESTful APIs",
+      "JWT Auth",
+      "4-Role RBAC",
     ],
   },
   {
@@ -70,12 +74,12 @@ const STACK_STAGES = [
     description:
       "Disciplined Git branching, API contract verification in Postman, Vite bundling, and clean production deployments.",
     items: [
-      "Git & GitHub Workflows",
-      "Postman API Testing",
-      "Vite Build Tooling",
+      "Git & GitHub",
+      "Postman Testing",
+      "Vite Tooling",
       "ESLint & Prettier",
       "Netlify & Vercel",
-      "Agile Internship Collaboration",
+      "Agile Workflows",
     ],
   },
 ];
@@ -86,7 +90,7 @@ const PHILOSOPHY_WORDS =
 function ScrubWord({ word, index, total, progress }) {
   const start = index / total;
   const end = Math.min(start + 1.4 / total, 1);
-  const opacity = useTransform(progress, [start, end], [0.2, 1]);
+  const opacity = useTransform(progress, [start, end], [0.22, 1]);
   const y = useTransform(progress, [start, end], [10, 0]);
   const isAccent = word === "FEEL" || word === "SCALE.";
 
@@ -105,7 +109,17 @@ function ScrubWord({ word, index, total, progress }) {
 export default function Home() {
   const { scrollTo } = useLenis();
 
-  // Pinned Stack Breakdown scroll tracking (enhanced continuous transforms)
+  // Hero scroll-linked exit (works on both mobile and desktop)
+  const heroRef = useRef(null);
+  const { scrollYProgress: heroScroll } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  });
+  const heroScale = useTransform(heroScroll, [0, 1], [1, 0.94]);
+  const heroOpacity = useTransform(heroScroll, [0, 0.9], [1, 0.25]);
+  const heroContentY = useTransform(heroScroll, [0, 1], [0, -32]);
+
+  // Pinned Stack Breakdown scroll tracking (responsive on mobile & desktop)
   const stackSectionRef = useRef(null);
   const [activeStage, setActiveStage] = useState(0);
   const { scrollYProgress: rawStackProgress } = useScroll({
@@ -114,15 +128,15 @@ export default function Home() {
   });
 
   const smoothStackProgress = useSpring(rawStackProgress, {
-    stiffness: 120,
+    stiffness: 130,
     damping: 22,
     restDelta: 0.001,
   });
 
   const emblemRotate = useTransform(smoothStackProgress, [0, 1], [0, 360]);
   const outerRingRotate = useTransform(smoothStackProgress, [0, 1], [0, -180]);
-  const glowY = useTransform(smoothStackProgress, [0, 1], [-40, 80]);
-  const progressRailScale = useTransform(smoothStackProgress, [0, 1], [0.05, 1]);
+  const glowY = useTransform(smoothStackProgress, [0, 1], [-30, 70]);
+  const progressScale = useTransform(smoothStackProgress, [0, 1], [0.06, 1]);
 
   useMotionValueEvent(rawStackProgress, "change", (latest) => {
     if (latest < 0.34) setActiveStage(0);
@@ -134,10 +148,10 @@ export default function Home() {
   const statementRef = useRef(null);
   const { scrollYProgress: statementProgress } = useScroll({
     target: statementRef,
-    offset: ["start 0.85", "center 0.45"],
+    offset: ["start 0.88", "center 0.45"],
   });
 
-  const watermarkDrift = useTransform(statementProgress, [0, 1], [60, -40]);
+  const watermarkDrift = useTransform(statementProgress, [0, 1], [50, -35]);
 
   const featuredProjects = PROJECTS.filter((p) => p.featured);
   const currentStage = STACK_STAGES[activeStage];
@@ -169,11 +183,12 @@ export default function Home() {
         description="Sanjeevappa Gari Naresh — MERN Stack & Full-Stack Developer crafting responsive interfaces, JWT RBAC systems, and high-craft web applications."
       />
 
-      {/* ================= ACT 00 + ACT 01: STICKY HERO + CURTAIN OVERLAP ================= */}
+      {/* ================= ACT 00 + ACT 01: SCROLL-SCRUBBED HERO + CURTAIN OVERLAP ================= */}
       <div className="relative">
         <section
           id="hero"
-          className="dot-grid-bg relative z-0 flex min-h-[calc(100vh-57px)] flex-col justify-between overflow-hidden bg-[#0a0a0a] px-4 py-8 sm:px-8 lg:sticky lg:top-[57px] lg:py-10"
+          ref={heroRef}
+          className="dot-grid-bg relative z-0 flex min-h-[calc(100dvh-57px)] flex-col justify-between overflow-hidden bg-[#0a0a0a] px-4 py-6 sm:px-8 lg:sticky lg:top-[57px] lg:py-10"
         >
           {/* Corner Reticles */}
           <span
@@ -227,14 +242,17 @@ export default function Home() {
             </span>
           </div>
 
-          {/* Center Grid */}
-          <div className="relative z-10 mx-auto my-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 py-6 lg:grid-cols-12">
+          {/* Center Grid (scroll-linked on mobile & desktop) */}
+          <motion.div
+            style={{ scale: heroScale, opacity: heroOpacity, y: heroContentY }}
+            className="relative z-10 mx-auto my-auto grid w-full max-w-7xl grid-cols-1 items-center gap-8 py-4 lg:grid-cols-12 lg:gap-10 lg:py-6"
+          >
             <div className="flex flex-col items-center text-center lg:col-span-7 lg:items-start lg:text-left">
               <p className="font-mono-code text-[11px] tracking-[0.28em] text-[#E8470A] uppercase">
                 FULL-STACK / MERN ENGINEER
               </p>
 
-              <h1 className="font-display mt-3 text-[4.1rem] font-black tracking-tight sm:text-[6.2rem] xl:text-[7.4rem]">
+              <h1 className="font-display mt-3 text-[3.7rem] font-black tracking-tight sm:text-[6.2rem] xl:text-[7.4rem]">
                 <span className="block text-[#EAE4D5]">
                   <ScrambleText text="NARESH" duration={650} />
                 </span>
@@ -243,23 +261,23 @@ export default function Home() {
                 </span>
               </h1>
 
-              <div className="mt-5 flex max-w-xl items-center gap-3">
+              <div className="mt-4 flex max-w-xl items-center gap-3">
                 <span className="hidden h-px w-8 bg-gradient-to-r from-transparent to-[#E8470A] sm:block" />
-                <p className="font-mono-code text-xs tracking-[0.2em] text-[#EAE4D5]/75 italic uppercase">
+                <p className="font-mono-code text-[11px] tracking-[0.18em] text-[#EAE4D5]/75 italic uppercase sm:text-xs">
                   CRAFTING INTERFACES THAT FEEL INEVITABLE & SCALE CLEANLY
                 </p>
                 <span className="hidden h-px w-8 bg-gradient-to-l from-transparent to-[#E8470A] sm:block" />
               </div>
 
-              <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#EAE4D5]/65 sm:text-base">
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#EAE4D5]/65 sm:text-base">
                 {PROFILE.tagline} Experienced with React, Redux Toolkit, RTK
                 Query, Node.js, Express, MongoDB, and 4-role JWT RBAC.
               </p>
 
-              <div className="mt-7 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 lg:justify-start">
                 <Link
                   to="/projects"
-                  className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-5 py-3 text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#ff5719]"
+                  className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-4 py-2.5 text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#ff5719] sm:px-5 sm:py-3"
                 >
                   Explore Projects ({PROJECTS.length})
                   <ArrowRight className="h-4 w-4" />
@@ -269,7 +287,7 @@ export default function Home() {
                   href={PROFILE.resumeUrl}
                   download="Naresh_Sanjeev_Resume.pdf"
                   onClick={() => toast.success("Downloading Resume PDF...")}
-                  className="font-mono-code inline-flex items-center gap-2 border border-white/20 bg-white/[0.03] px-5 py-3 text-xs font-semibold tracking-[0.16em] text-[#EAE4D5] uppercase transition hover:border-[#E8470A] hover:text-white"
+                  className="font-mono-code inline-flex items-center gap-2 border border-white/20 bg-white/[0.03] px-4 py-2.5 text-xs font-semibold tracking-[0.16em] text-[#EAE4D5] uppercase transition hover:border-[#E8470A] hover:text-white sm:px-5 sm:py-3"
                 >
                   <Download className="h-4 w-4 text-[#E8470A]" />
                   Resume PDF
@@ -277,7 +295,7 @@ export default function Home() {
 
                 <Link
                   to="/contact"
-                  className="font-mono-code inline-flex items-center gap-2 border border-white/10 px-4 py-3 text-xs tracking-[0.16em] text-[#EAE4D5]/70 uppercase transition hover:border-white/30 hover:text-white"
+                  className="font-mono-code inline-flex items-center gap-2 border border-white/10 px-4 py-2.5 text-xs tracking-[0.16em] text-[#EAE4D5]/70 uppercase transition hover:border-white/30 hover:text-white sm:py-3"
                 >
                   Let’s Talk
                 </Link>
@@ -288,7 +306,7 @@ export default function Home() {
               initial={{ opacity: 0, scale: 0.92 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.7 }}
-              className="relative mx-auto flex h-[290px] w-[290px] items-center justify-center sm:h-[360px] sm:w-[360px] lg:col-span-5"
+              className="relative mx-auto flex h-[270px] w-[270px] items-center justify-center sm:h-[360px] sm:w-[360px] lg:col-span-5"
             >
               <CurvedLoop />
 
@@ -299,7 +317,7 @@ export default function Home() {
                   repeat: Infinity,
                   ease: "easeInOut",
                 }}
-                className="relative z-10 h-44 w-44 overflow-hidden rounded-2xl border border-[#E8470A]/60 bg-[#0a0a0a] shadow-[0_0_55px_rgba(232,71,10,0.22)] sm:h-52 sm:w-52"
+                className="relative z-10 h-40 w-40 overflow-hidden rounded-2xl border border-[#E8470A]/60 bg-[#0a0a0a] shadow-[0_0_55px_rgba(232,71,10,0.22)] sm:h-52 sm:w-52"
               >
                 <img
                   src={profileImg}
@@ -308,7 +326,7 @@ export default function Home() {
                 />
               </motion.div>
             </motion.div>
-          </div>
+          </motion.div>
 
           {/* Bottom HUD */}
           <div className="relative z-10 mx-auto flex w-full max-w-7xl items-end justify-between font-mono-code text-[10px] tracking-[0.22em] text-[#EAE4D5]/55 uppercase">
@@ -331,7 +349,7 @@ export default function Home() {
         {/* 01 / SELECTED WORK */}
         <section
           id="selected-work"
-          className="relative z-10 border-t border-white/10 bg-[#0a0a0a] px-4 py-20 shadow-[0_-30px_80px_rgba(0,0,0,0.9)] sm:px-8 lg:py-28"
+          className="relative z-10 border-t border-white/10 bg-[#0a0a0a] px-4 py-16 shadow-[0_-30px_80px_rgba(0,0,0,0.9)] sm:px-8 lg:py-28"
         >
           <div className="mx-auto max-w-7xl">
             <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-8 md:flex-row md:items-end">
@@ -356,170 +374,203 @@ export default function Home() {
 
             <div className="mt-12 space-y-16">
               {featuredProjects.map((project, idx) => (
-                <motion.article
-                  key={project.id}
-                  initial={{ opacity: 0, y: 32 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: 0.55, delay: idx * 0.05 }}
-                  className="grid grid-cols-1 items-center gap-8 border-b border-white/[0.07] pb-14 last:border-b-0 lg:grid-cols-12"
-                >
-                  <div className="lg:col-span-6">
-                    <div className="flex items-center gap-3 font-mono-code text-xs tracking-[0.2em] text-[#EAE4D5]/55 uppercase">
-                      <span className="text-[#E8470A]">{project.order}</span>
-                      <span>{"//"}</span>
-                      <span>{project.badge}</span>
-                      <span>•</span>
-                      <span>{project.period}</span>
+                <ScrollReveal key={project.id} delay={idx * 0.04}>
+                  <article className="grid grid-cols-1 items-center gap-8 border-b border-white/[0.07] pb-14 last:border-b-0 lg:grid-cols-12">
+                    <div className="lg:col-span-6">
+                      <div className="flex items-center gap-3 font-mono-code text-xs tracking-[0.2em] text-[#EAE4D5]/55 uppercase">
+                        <span className="text-[#E8470A]">{project.order}</span>
+                        <span>{"//"}</span>
+                        <span>{project.badge}</span>
+                        <span>•</span>
+                        <span>{project.period}</span>
+                      </div>
+
+                      <h3 className="font-display mt-3 text-3xl font-black text-[#EAE4D5] sm:text-5xl">
+                        {project.title}
+                      </h3>
+
+                      <p className="mt-4 text-sm leading-relaxed text-[#EAE4D5]/65 sm:text-base">
+                        {project.summary}
+                      </p>
+
+                      <div className="mt-5 flex flex-wrap gap-1.5">
+                        {project.tech.map((t) => (
+                          <span
+                            key={t}
+                            className="font-mono-code border border-white/10 bg-white/[0.02] px-2.5 py-1 text-[10px] tracking-wider text-[#EAE4D5]/75 uppercase"
+                          >
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+
+                      <div className="mt-7 flex flex-wrap items-center gap-3">
+                        <Link
+                          to={`/projects/${project.slug}`}
+                          className="font-mono-code inline-flex items-center gap-2 bg-[#EAE4D5] px-4 py-2.5 text-xs font-semibold tracking-[0.14em] text-[#0a0a0a] uppercase transition hover:bg-[#E8470A] hover:text-white"
+                        >
+                          View Case Study
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+
+                        {project.liveUrl && (
+                          <a
+                            href={project.liveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-mono-code inline-flex items-center gap-1.5 border border-white/15 px-3.5 py-2.5 text-xs tracking-[0.14em] text-[#EAE4D5]/80 uppercase transition hover:border-[#E8470A] hover:text-white"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5 text-[#E8470A]" />
+                            Live
+                          </a>
+                        )}
+
+                        {project.repoUrl && (
+                          <a
+                            href={project.repoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-mono-code inline-flex items-center gap-1.5 border border-white/15 px-3.5 py-2.5 text-xs tracking-[0.14em] text-[#EAE4D5]/80 uppercase transition hover:border-white/40 hover:text-white"
+                          >
+                            <Github className="h-3.5 w-3.5" />
+                            Code
+                          </a>
+                        )}
+                      </div>
                     </div>
 
-                    <h3 className="font-display mt-3 text-3xl font-black text-[#EAE4D5] sm:text-5xl">
-                      {project.title}
-                    </h3>
-
-                    <p className="mt-4 text-sm leading-relaxed text-[#EAE4D5]/65 sm:text-base">
-                      {project.summary}
-                    </p>
-
-                    <div className="mt-5 flex flex-wrap gap-1.5">
-                      {project.tech.map((t) => (
-                        <span
-                          key={t}
-                          className="font-mono-code border border-white/10 bg-white/[0.02] px-2.5 py-1 text-[10px] tracking-wider text-[#EAE4D5]/75 uppercase"
-                        >
-                          {t}
-                        </span>
-                      ))}
-                    </div>
-
-                    <div className="mt-7 flex flex-wrap items-center gap-3">
-                      <Link
-                        to={`/projects/${project.slug}`}
-                        className="font-mono-code inline-flex items-center gap-2 bg-[#EAE4D5] px-4 py-2.5 text-xs font-semibold tracking-[0.14em] text-[#0a0a0a] uppercase transition hover:bg-[#E8470A] hover:text-white"
-                      >
-                        View Case Study
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
-
-                      {project.liveUrl && (
-                        <a
-                          href={project.liveUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-mono-code inline-flex items-center gap-1.5 border border-white/15 px-3.5 py-2.5 text-xs tracking-[0.14em] text-[#EAE4D5]/80 uppercase transition hover:border-[#E8470A] hover:text-white"
-                        >
-                          <ExternalLink className="h-3.5 w-3.5 text-[#E8470A]" />
-                          Live
-                        </a>
+                    <Link
+                      to={`/projects/${project.slug}`}
+                      className="group relative block aspect-[16/10] overflow-hidden border border-white/10 bg-[#111] lg:col-span-6"
+                    >
+                      {project.image ? (
+                        <ScrollParallaxImage
+                          src={project.image}
+                          alt={project.title}
+                        />
+                      ) : (
+                        <ProjectPlaceholder
+                          title={project.shortTitle}
+                          order={project.order}
+                          badge={project.badge}
+                        />
                       )}
-
-                      {project.repoUrl && (
-                        <a
-                          href={project.repoUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-mono-code inline-flex items-center gap-1.5 border border-white/15 px-3.5 py-2.5 text-xs tracking-[0.14em] text-[#EAE4D5]/80 uppercase transition hover:border-white/40 hover:text-white"
-                        >
-                          <Github className="h-3.5 w-3.5" />
-                          Code
-                        </a>
-                      )}
-                    </div>
-                  </div>
-
-                  <Link
-                    to={`/projects/${project.slug}`}
-                    className="group relative block aspect-[16/10] overflow-hidden border border-white/10 bg-[#111] lg:col-span-6"
-                  >
-                    {project.image ? (
-                      <img
-                        src={project.image}
-                        alt={project.title}
-                        loading="lazy"
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
-                      />
-                    ) : (
-                      <ProjectPlaceholder
-                        title={project.shortTitle}
-                        order={project.order}
-                        badge={project.badge}
-                      />
-                    )}
-                    <div className="pointer-events-none absolute inset-0 border border-transparent transition group-hover:border-[#E8470A]/60" />
-                    <span className="font-mono-code absolute right-3 bottom-3 bg-black/85 px-2.5 py-1 text-[10px] tracking-[0.16em] text-[#EAE4D5] uppercase backdrop-blur-sm">
-                      {project.shortTitle} {"//"} Case Study ↗
-                    </span>
-                  </Link>
-                </motion.article>
+                      <div className="pointer-events-none absolute inset-0 border border-transparent transition group-hover:border-[#E8470A]/60" />
+                      <span className="font-mono-code absolute right-3 bottom-3 bg-black/85 px-2.5 py-1 text-[10px] tracking-[0.16em] text-[#EAE4D5] uppercase backdrop-blur-sm">
+                        {project.shortTitle} {"//"} Case Study ↗
+                      </span>
+                    </Link>
+                  </article>
+                </ScrollReveal>
               ))}
             </div>
           </div>
         </section>
       </div>
 
-      {/* ================= ACT 02: KINETIC STACK BREAKDOWN (1, 2, 3) ================= */}
+      {/* ================= ACT 02: UNIFIED RESPONSIVE PINNED STACK BREAKDOWN (MOBILE + DESKTOP) ================= */}
       <section
         ref={stackSectionRef}
-        className="relative z-10 border-t border-white/10 bg-[#0a0a0a] md:h-[290vh]"
+        className="relative z-10 h-[230vh] border-t border-white/10 bg-[#0a0a0a] md:h-[280vh]"
       >
-        <div className="mx-auto flex max-w-7xl flex-col justify-between overflow-hidden px-4 py-16 sm:px-8 md:sticky md:top-[57px] md:h-[calc(100vh-57px)] md:py-10">
-          {/* Top sticky header + stage selector pills */}
-          <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-5 sm:flex-row sm:items-end">
-            <div>
-              <p className="font-mono-code text-[11px] tracking-[0.26em] text-[#EAE4D5]/55 uppercase">
-                02 / STACK BREAKDOWN • SCROLL TO STEP
-              </p>
-              <h2 className="font-display mt-1 text-3xl font-black text-[#EAE4D5] sm:text-5xl">
-                {currentStage.index} — 03{" "}
-                <span style={{ color: currentStage.accent }}>
-                  {currentStage.discipline}
-                </span>
-              </h2>
+        <div className="sticky top-[57px] mx-auto flex h-[calc(100dvh-57px)] max-w-7xl flex-col justify-between overflow-hidden px-4 py-5 sm:px-8 md:py-10">
+          {/* Header + Interactive Pills + Mobile Horizontal Progress Bar */}
+          <div>
+            <div className="flex flex-col justify-between gap-3 border-b border-white/10 pb-4 sm:flex-row sm:items-end">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="font-mono-code text-[10px] tracking-[0.24em] text-[#EAE4D5]/55 uppercase sm:text-[11px]">
+                    02 / STACK BREAKDOWN • SCROLL TO STEP
+                  </p>
+                  <h2 className="font-display mt-1 text-3xl font-black text-[#EAE4D5] sm:text-5xl">
+                    {currentStage.index} — 03{" "}
+                    <span style={{ color: currentStage.accent }}>
+                      {currentStage.discipline}
+                    </span>
+                  </h2>
+                </div>
+
+                {/* Compact Rotating Reticle for Mobile */}
+                <div className="relative flex h-14 w-14 shrink-0 items-center justify-center md:hidden">
+                  <motion.div
+                    style={{
+                      rotate: outerRingRotate,
+                      borderColor: `${currentStage.accent}55`,
+                    }}
+                    className="absolute inset-0 rounded-full border border-dashed"
+                  />
+                  <motion.div
+                    style={{
+                      rotate: emblemRotate,
+                      borderColor: currentStage.accent,
+                      boxShadow: `0 0 24px ${currentStage.glow}`,
+                    }}
+                    className="h-10 w-10 rounded-lg border"
+                  />
+                  <span
+                    className="font-display absolute text-lg font-black"
+                    style={{ color: currentStage.accent }}
+                  >
+                    {currentStage.index}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                {STACK_STAGES.map((st, idx) => (
+                  <button
+                    key={st.index}
+                    type="button"
+                    onClick={() => jumpToStage(idx)}
+                    className={`font-mono-code border px-2.5 py-1 text-[10px] tracking-widest uppercase transition sm:px-3 ${
+                      activeStage === idx
+                        ? "text-white"
+                        : "border-white/10 bg-white/[0.02] text-[#EAE4D5]/55 hover:border-white/30"
+                    }`}
+                    style={
+                      activeStage === idx
+                        ? {
+                            borderColor: st.accent,
+                            backgroundColor: `${st.accent}22`,
+                          }
+                        : undefined
+                    }
+                  >
+                    {st.index} {st.discipline}
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {STACK_STAGES.map((st, idx) => (
-                <button
-                  key={st.index}
-                  type="button"
-                  onClick={() => jumpToStage(idx)}
-                  className={`font-mono-code border px-3 py-1 text-[10px] tracking-widest uppercase transition ${
-                    activeStage === idx
-                      ? "text-white"
-                      : "border-white/10 bg-white/[0.02] text-[#EAE4D5]/55 hover:border-white/30"
-                  }`}
-                  style={
-                    activeStage === idx
-                      ? {
-                          borderColor: st.accent,
-                          backgroundColor: `${st.accent}22`,
-                        }
-                      : undefined
-                  }
-                >
-                  {st.index} {st.discipline}
-                </button>
-              ))}
+            {/* Mobile Continuous Horizontal Progress Bar */}
+            <div className="mt-3 h-[2px] w-full overflow-hidden bg-white/10 md:hidden">
+              <motion.div
+                style={{
+                  scaleX: progressScale,
+                  transformOrigin: "0% 50%",
+                  backgroundColor: currentStage.accent,
+                }}
+                className="h-full w-full"
+              />
             </div>
           </div>
 
-          {/* Desktop Continuous Scroll Choreography */}
-          <div className="relative my-auto hidden items-center justify-between gap-10 py-6 md:flex">
-            {/* Scroll-linked floating glow */}
+          {/* Center Responsive Stage (Works identically on Mobile & Desktop!) */}
+          <div className="relative my-auto flex items-center justify-between gap-8 py-4">
             <motion.div
               aria-hidden="true"
               style={{ y: glowY, background: currentStage.glow }}
-              className="pointer-events-none absolute -top-10 -left-16 h-72 w-72 rounded-full blur-[110px] transition-colors duration-500"
+              className="pointer-events-none absolute -top-10 -left-16 h-56 w-56 rounded-full blur-[95px] transition-colors duration-500 sm:h-72 sm:w-72"
             />
 
-            <div className="relative max-w-2xl">
+            <div className="relative w-full max-w-2xl">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={currentStage.index}
-                  initial={{ opacity: 0, y: 24, filter: "blur(6px)" }}
+                  initial={{ opacity: 0, y: 20, filter: "blur(6px)" }}
                   animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                  exit={{ opacity: 0, y: -24, filter: "blur(6px)" }}
-                  transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                  exit={{ opacity: 0, y: -20, filter: "blur(6px)" }}
+                  transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
                 >
                   <span
                     className="font-mono-code inline-block border px-2.5 py-0.5 text-[10px] tracking-[0.22em] uppercase"
@@ -531,18 +582,18 @@ export default function Home() {
                     {currentStage.subtitle}
                   </span>
 
-                  <p className="mt-4 text-lg leading-relaxed text-[#EAE4D5]/85">
+                  <p className="mt-3 text-sm leading-relaxed text-[#EAE4D5]/85 sm:mt-4 sm:text-lg">
                     {currentStage.description}
                   </p>
 
-                  <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  <div className="mt-5 grid grid-cols-2 gap-2 sm:mt-7 sm:grid-cols-3 sm:gap-3">
                     {currentStage.items.map((tech, i) => (
                       <motion.div
                         key={tech}
-                        initial={{ opacity: 0, x: -12 }}
+                        initial={{ opacity: 0, x: -10 }}
                         animate={{ opacity: 1, x: 0 }}
-                        transition={{ duration: 0.28, delay: i * 0.04 }}
-                        className="border border-white/10 bg-white/[0.02] px-4 py-3 font-mono-code text-xs text-[#EAE4D5]"
+                        transition={{ duration: 0.25, delay: i * 0.035 }}
+                        className="border border-white/10 bg-white/[0.02] px-3 py-2.5 font-mono-code text-[11px] text-[#EAE4D5] sm:px-4 sm:py-3 sm:text-xs"
                         style={{
                           borderLeftColor: currentStage.accent,
                           borderLeftWidth: "2px",
@@ -556,8 +607,8 @@ export default function Home() {
               </AnimatePresence>
             </div>
 
-            {/* Right Rotating Geometric Reticle + Continuous Scroll Meter */}
-            <div className="flex items-center gap-8">
+            {/* Desktop Rotating Reticle + Continuous Vertical Scroll Meter */}
+            <div className="hidden items-center gap-8 md:flex">
               <div className="relative hidden h-48 w-48 items-center justify-center lg:flex">
                 <motion.div
                   style={{
@@ -582,19 +633,18 @@ export default function Home() {
                 </span>
               </div>
 
-              {/* Continuous Vertical Progress Rail */}
               <div className="flex items-center gap-3">
                 <div className="relative h-36 w-1 overflow-hidden bg-white/10">
                   <motion.div
                     style={{
-                      scaleY: progressRailScale,
+                      scaleY: progressScale,
                       transformOrigin: "50% 0%",
                       backgroundColor: currentStage.accent,
                     }}
                     className="h-full w-full"
                   />
                 </div>
-                <div className="flex flex-col justify-between h-36 font-mono-code text-[10px] text-[#EAE4D5]/55">
+                <div className="flex h-36 flex-col justify-between font-mono-code text-[10px] text-[#EAE4D5]/55">
                   {STACK_STAGES.map((st, idx) => (
                     <button
                       key={st.index}
@@ -613,42 +663,8 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Mobile Stacked Breakdown */}
-          <div className="mt-8 space-y-5 md:hidden">
-            {STACK_STAGES.map((st) => (
-              <motion.div
-                key={st.index}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.25 }}
-                transition={{ duration: 0.45 }}
-                className="border border-white/10 bg-white/[0.02] p-5"
-              >
-                <div className="flex items-center justify-between font-mono-code text-xs uppercase">
-                  <span style={{ color: st.accent }}>
-                    {st.index} {"//"} {st.discipline}
-                  </span>
-                  <span className="text-[#EAE4D5]/50">{st.subtitle}</span>
-                </div>
-                <p className="mt-2 text-sm text-[#EAE4D5]/75">
-                  {st.description}
-                </p>
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {st.items.map((tech) => (
-                    <span
-                      key={tech}
-                      className="font-mono-code border border-white/10 px-2.5 py-1 text-[10px] text-[#EAE4D5]/80"
-                    >
-                      {tech}
-                    </span>
-                  ))}
-                </div>
-              </motion.div>
-            ))}
-          </div>
-
-          <div className="mt-6 flex items-center justify-between border-t border-white/[0.07] pt-4 font-mono-code text-[10px] tracking-[0.2em] text-[#EAE4D5]/45 uppercase">
-            <span>END-TO-END MERN ARCHITECTURE</span>
+          <div className="flex items-center justify-between border-t border-white/[0.07] pt-3 font-mono-code text-[10px] tracking-[0.18em] text-[#EAE4D5]/45 uppercase">
+            <span className="hidden sm:inline">END-TO-END MERN ARCHITECTURE</span>
             <Link to="/skills" className="text-[#E8470A] hover:underline">
               EXPLORE SYSTEM ARCHITECTURE →
             </Link>
@@ -656,15 +672,15 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ================= ACT 03: ENGINEERING PHILOSOPHY (ZERO DUPLICATION) ================= */}
+      {/* ================= ACT 03: ENGINEERING PHILOSOPHY ================= */}
       <section
         ref={statementRef}
-        className="relative z-10 overflow-hidden border-t border-white/10 bg-[#0a0a0a] px-4 py-24 sm:px-8 lg:py-32"
+        className="relative z-10 overflow-hidden border-t border-white/10 bg-[#0a0a0a] px-4 py-20 sm:px-8 lg:py-32"
       >
         <motion.div
           aria-hidden="true"
           style={{ x: watermarkDrift }}
-          className="font-display text-outline-watermark pointer-events-none absolute top-6 right-6 text-[10rem] font-black select-none sm:text-[14rem]"
+          className="font-display text-outline-watermark pointer-events-none absolute top-6 right-6 text-[8rem] font-black select-none sm:text-[14rem]"
         >
           03
         </motion.div>
@@ -686,58 +702,62 @@ export default function Home() {
             ))}
           </h2>
 
-          <div className="mt-12 flex flex-col justify-between gap-8 border-l-2 border-[#E8470A] pl-6 md:flex-row md:items-end">
-            <p className="max-w-2xl text-base leading-relaxed text-[#EAE4D5]/80 sm:text-lg">
-              Great software respects both the person using the interface and
-              the system enforcing security behind it. Explore my full internship
-              journey in{" "}
-              <Link to="/about" className="text-[#E8470A] underline">
-                About
-              </Link>
-              , trace how layers connect in{" "}
-              <Link to="/skills" className="text-[#E8470A] underline">
-                Architecture
-              </Link>
-              , or read practical build notes in{" "}
-              <Link to="/blog" className="text-[#E8470A] underline">
-                Dev Log
-              </Link>
-              .
-            </p>
+          <ScrollReveal delay={0.08}>
+            <div className="mt-10 flex flex-col justify-between gap-8 border-l-2 border-[#E8470A] pl-5 md:mt-12 md:flex-row md:items-end md:pl-6">
+              <p className="max-w-2xl text-sm leading-relaxed text-[#EAE4D5]/80 sm:text-lg">
+                Great software respects both the person using the interface and
+                the system enforcing security behind it. Explore my full
+                internship journey in{" "}
+                <Link to="/about" className="text-[#E8470A] underline">
+                  About
+                </Link>
+                , trace how layers connect in{" "}
+                <Link to="/skills" className="text-[#E8470A] underline">
+                  Architecture
+                </Link>
+                , or read practical build notes in{" "}
+                <Link to="/blog" className="text-[#E8470A] underline">
+                  Dev Log
+                </Link>
+                .
+              </p>
 
-            <div className="flex flex-wrap gap-3">
-              <Link
-                to="/about"
-                className="font-mono-code inline-flex items-center gap-2 border border-white/15 px-4 py-2.5 text-xs tracking-[0.14em] text-[#EAE4D5] uppercase transition hover:border-[#E8470A]"
-              >
-                My Journey
-                <ArrowRight className="h-3.5 w-3.5 text-[#E8470A]" />
-              </Link>
-              <Link
-                to="/certificates"
-                className="font-mono-code inline-flex items-center gap-2 border border-white/15 px-4 py-2.5 text-xs tracking-[0.14em] text-[#EAE4D5]/75 uppercase transition hover:border-white/40 hover:text-white"
-              >
-                Credentials
-              </Link>
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  to="/about"
+                  className="font-mono-code inline-flex items-center gap-2 border border-white/15 px-4 py-2.5 text-xs tracking-[0.14em] text-[#EAE4D5] uppercase transition hover:border-[#E8470A]"
+                >
+                  My Journey
+                  <ArrowRight className="h-3.5 w-3.5 text-[#E8470A]" />
+                </Link>
+                <Link
+                  to="/certificates"
+                  className="font-mono-code inline-flex items-center gap-2 border border-white/15 px-4 py-2.5 text-xs tracking-[0.14em] text-[#EAE4D5]/75 uppercase transition hover:border-white/40 hover:text-white"
+                >
+                  Credentials
+                </Link>
+              </div>
             </div>
-          </div>
+          </ScrollReveal>
         </div>
       </section>
 
       {/* ================= ACT 04: INTERACTIVE CONTACT ROWS ================= */}
-      <section className="relative z-10 border-t border-white/10 bg-[#0a0a0a] px-4 py-24 sm:px-8">
+      <section className="relative z-10 border-t border-white/10 bg-[#0a0a0a] px-4 py-20 sm:px-8">
         <div className="mx-auto max-w-7xl">
-          <p className="font-mono-code text-[11px] tracking-[0.28em] text-[#E8470A] uppercase">
-            04 / CONTACT
-          </p>
+          <ScrollReveal>
+            <p className="font-mono-code text-[11px] tracking-[0.28em] text-[#E8470A] uppercase">
+              04 / CONTACT
+            </p>
 
-          <h2 className="font-display mt-3 text-4xl font-black text-[#EAE4D5] sm:text-6xl lg:text-7xl">
-            LET’S BUILD <span className="text-[#E8470A]">SOMETHING</span> THAT
-            MATTERS.
-          </h2>
-          <p className="mt-3 text-sm italic text-[#EAE4D5]/55 sm:text-base">
-            Open to Frontend & MERN Stack roles — or just say hello.
-          </p>
+            <h2 className="font-display mt-3 text-4xl font-black text-[#EAE4D5] sm:text-6xl lg:text-7xl">
+              LET’S BUILD <span className="text-[#E8470A]">SOMETHING</span> THAT
+              MATTERS.
+            </h2>
+            <p className="mt-3 text-sm italic text-[#EAE4D5]/55 sm:text-base">
+              Open to Frontend & MERN Stack roles — or just say hello.
+            </p>
+          </ScrollReveal>
 
           <div className="mt-10 divide-y divide-white/[0.08] border-y border-white/[0.08]">
             <button
@@ -745,15 +765,15 @@ export default function Home() {
               onClick={handleCopyEmail}
               className="group flex w-full items-center justify-between py-5 text-left transition"
             >
-              <div className="flex items-center gap-5 transition-transform duration-200 group-hover:translate-x-2">
+              <div className="flex items-center gap-4 transition-transform duration-200 group-hover:translate-x-2 sm:gap-5">
                 <span className="font-mono-code text-xs text-[#E8470A]">
                   01
                 </span>
-                <span className="font-display text-2xl font-bold text-[#EAE4D5]/80 transition group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
+                <span className="font-display text-xl font-bold text-[#EAE4D5]/80 transition group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
                   Email — {PROFILE.email}
                 </span>
               </div>
-              <span className="inline-flex items-center gap-2 font-mono-code text-xs text-[#EAE4D5]/50 uppercase group-hover:text-[#E8470A]">
+              <span className="inline-flex shrink-0 items-center gap-2 font-mono-code text-xs text-[#EAE4D5]/50 uppercase group-hover:text-[#E8470A]">
                 <Copy className="h-4 w-4" />
                 Copy
               </span>
@@ -765,15 +785,15 @@ export default function Home() {
               rel="noopener noreferrer"
               className="group flex w-full items-center justify-between py-5 transition"
             >
-              <div className="flex items-center gap-5 transition-transform duration-200 group-hover:translate-x-2">
+              <div className="flex items-center gap-4 transition-transform duration-200 group-hover:translate-x-2 sm:gap-5">
                 <span className="font-mono-code text-xs text-[#E8470A]">
                   02
                 </span>
-                <span className="font-display text-2xl font-bold text-[#EAE4D5]/80 transition group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
+                <span className="font-display text-xl font-bold text-[#EAE4D5]/80 transition group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
                   GitHub — @naresh043
                 </span>
               </div>
-              <ArrowUpRight className="h-5 w-5 text-[#EAE4D5]/40 transition group-hover:text-[#E8470A]" />
+              <ArrowUpRight className="h-5 w-5 shrink-0 text-[#EAE4D5]/40 transition group-hover:text-[#E8470A]" />
             </a>
 
             <a
@@ -782,30 +802,30 @@ export default function Home() {
               rel="noopener noreferrer"
               className="group flex w-full items-center justify-between py-5 transition"
             >
-              <div className="flex items-center gap-5 transition-transform duration-200 group-hover:translate-x-2">
+              <div className="flex items-center gap-4 transition-transform duration-200 group-hover:translate-x-2 sm:gap-5">
                 <span className="font-mono-code text-xs text-[#E8470A]">
                   03
                 </span>
-                <span className="font-display text-2xl font-bold text-[#EAE4D5]/80 transition group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
+                <span className="font-display text-xl font-bold text-[#EAE4D5]/80 transition group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
                   LinkedIn — /in/nareshsanjeev
                 </span>
               </div>
-              <ArrowUpRight className="h-5 w-5 text-[#EAE4D5]/40 transition group-hover:text-[#E8470A]" />
+              <ArrowUpRight className="h-5 w-5 shrink-0 text-[#EAE4D5]/40 transition group-hover:text-[#E8470A]" />
             </a>
 
             <Link
               to="/contact"
               className="group flex w-full items-center justify-between py-5 transition"
             >
-              <div className="flex items-center gap-5 transition-transform duration-200 group-hover:translate-x-2">
+              <div className="flex items-center gap-4 transition-transform duration-200 group-hover:translate-x-2 sm:gap-5">
                 <span className="font-mono-code text-xs text-[#E8470A]">
                   04
                 </span>
-                <span className="font-display text-2xl font-bold text-[#EAE4D5]/80 transition group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
+                <span className="font-display text-xl font-bold text-[#EAE4D5]/80 transition group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
                   Direct Message Form
                 </span>
               </div>
-              <ArrowRight className="h-5 w-5 text-[#EAE4D5]/40 transition group-hover:text-[#E8470A]" />
+              <ArrowRight className="h-5 w-5 shrink-0 text-[#EAE4D5]/40 transition group-hover:text-[#E8470A]" />
             </Link>
           </div>
         </div>

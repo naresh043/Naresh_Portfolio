@@ -20,6 +20,7 @@ import {
   SiTailwindcss,
 } from "react-icons/si";
 import EditorialPageHeader from "../components/motion/EditorialPageHeader";
+import { ScrollParallaxCard, ScrollReveal } from "../components/motion/ScrollEffects";
 import PageMeta from "../components/layout/PageMeta";
 import { ARCHITECTURE_FLOW, SKILL_ORBS } from "../data/skills";
 import { PROJECTS } from "../data/projects";
@@ -137,14 +138,13 @@ export default function Skills() {
 
             <div className="space-y-6">
               {ARCHITECTURE_FLOW.map((node, idx) => (
-                <motion.div
-                  key={node.step}
-                  initial={{ opacity: 0, x: 28 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true, amount: 0.3 }}
-                  transition={{ duration: 0.45, delay: idx * 0.05 }}
-                  className="studio-panel relative p-6 sm:p-8"
-                >
+                <ScrollParallaxCard key={node.step} range={10}>
+                  <ScrollReveal
+                    delay={idx * 0.04}
+                    direction="right"
+                    className="w-full"
+                  >
+                    <div className="studio-panel relative p-6 sm:p-8">
                   {/* Rail dot */}
                   <span
                     className="absolute top-8 -left-[25px] h-3.5 w-3.5 rounded-full border-2 border-[#0a0a0a] sm:-left-[35px]"
@@ -176,7 +176,9 @@ export default function Skills() {
                   <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#EAE4D5]/70 sm:text-base">
                     {node.description}
                   </p>
-                </motion.div>
+                    </div>
+                  </ScrollReveal>
+                </ScrollParallaxCard>
               ))}
             </div>
           </div>

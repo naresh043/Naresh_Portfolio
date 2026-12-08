@@ -27,11 +27,13 @@ export function LenisProvider({ paused = false, children }) {
     if (prefersReduced) return undefined;
 
     const instance = new Lenis({
-      duration: 1.2,
+      duration: 1.15,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
+      syncTouch: true,
+      syncTouchLerp: 0.085,
       wheelMultiplier: 0.95,
-      touchMultiplier: 1.5,
+      touchMultiplier: 1.25,
       autoResize: true,
     });
 

@@ -14,6 +14,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import EditorialPageHeader from "../components/motion/EditorialPageHeader";
+import { ScrollParallaxImage, ScrollReveal } from "../components/motion/ScrollEffects";
 import PageMeta from "../components/layout/PageMeta";
 import ProjectPlaceholder from "../components/ui/ProjectPlaceholder";
 import { PROJECT_CATEGORIES, PROJECTS } from "../data/projects";
@@ -167,32 +168,28 @@ export default function Projects() {
         ) : viewMode === "grid" ? (
           <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
             {filtered.map((project, idx) => (
-              <motion.article
+              <ScrollReveal
                 key={project.id}
-                initial={{ opacity: 0, y: 28 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.15 }}
-                transition={{ duration: 0.45, delay: (idx % 2) * 0.08 }}
-                className="studio-panel group flex flex-col overflow-hidden transition hover:border-[#E8470A]/50"
+                delay={(idx % 2) * 0.08}
+                className="flex"
               >
-                <Link
-                  to={`/projects/${project.slug}`}
-                  className="relative block aspect-[16/10] overflow-hidden bg-[#111]"
-                >
-                  {project.image ? (
-                    <img
-                      src={project.image}
-                      alt={project.title}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
-                    />
-                  ) : (
-                    <ProjectPlaceholder
-                      title={project.shortTitle}
-                      order={project.order}
-                      badge={project.badge}
-                    />
-                  )}
+                <article className="studio-panel group flex w-full flex-col overflow-hidden transition hover:border-[#E8470A]/50">
+                  <Link
+                    to={`/projects/${project.slug}`}
+                    className="relative block aspect-[16/10] overflow-hidden bg-[#111]"
+                  >
+                    {project.image ? (
+                      <ScrollParallaxImage
+                        src={project.image}
+                        alt={project.title}
+                      />
+                    ) : (
+                      <ProjectPlaceholder
+                        title={project.shortTitle}
+                        order={project.order}
+                        badge={project.badge}
+                      />
+                    )}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
                   <div className="absolute right-4 bottom-3 left-4 flex items-center justify-between font-mono-code text-[11px] uppercase">
                     <span className="border border-[#E8470A]/40 bg-black/80 px-2.5 py-1 text-[#E8470A]">
@@ -281,7 +278,8 @@ export default function Projects() {
                     </div>
                   </div>
                 </div>
-              </motion.article>
+                </article>
+              </ScrollReveal>
             ))}
           </div>
         ) : (

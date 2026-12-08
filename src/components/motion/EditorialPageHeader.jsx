@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useScroll, useSpring, useTransform } from "framer-motion";
 
 export default function EditorialPageHeader({
   eyebrow,
@@ -15,9 +15,14 @@ export default function EditorialPageHeader({
     offset: ["start start", "end start"],
   });
 
-  const watermarkX = useTransform(scrollYProgress, [0, 1], [0, -70]);
-  const watermarkOpacity = useTransform(scrollYProgress, [0, 1], [0.9, 0.15]);
-  const titleY = useTransform(scrollYProgress, [0, 1], [0, 26]);
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 140,
+    damping: 24,
+  });
+
+  const watermarkX = useTransform(smoothProgress, [0, 1], [0, -64]);
+  const watermarkOpacity = useTransform(smoothProgress, [0, 1], [0.9, 0.18]);
+  const titleY = useTransform(smoothProgress, [0, 1], [0, 22]);
 
   return (
     <div
@@ -27,7 +32,7 @@ export default function EditorialPageHeader({
       <motion.div
         aria-hidden="true"
         style={{ x: watermarkX, opacity: watermarkOpacity }}
-        className="font-display text-outline-watermark pointer-events-none absolute -top-4 right-0 text-[6rem] font-black select-none sm:text-[9.5rem]"
+        className="font-display text-outline-watermark pointer-events-none absolute -top-2 right-0 text-[5rem] font-black select-none sm:-top-4 sm:text-[9.5rem]"
       >
         {watermark}
       </motion.div>

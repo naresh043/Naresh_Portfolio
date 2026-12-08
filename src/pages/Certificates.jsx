@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, Eye, X, ChevronLeft, ChevronRight } from "lucide-react";
 import EditorialPageHeader from "../components/motion/EditorialPageHeader";
+import { ScrollParallaxCard, ScrollReveal } from "../components/motion/ScrollEffects";
 import PageMeta from "../components/layout/PageMeta";
 import { CERTIFICATE_TABS, CERTIFICATES } from "../data/certificates";
 
@@ -101,16 +102,9 @@ export default function Certificates() {
           <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             <AnimatePresence mode="popLayout">
               {filtered.map((cert, idx) => (
-                <motion.article
-                  key={cert.id}
-                  layout
-                  initial={{ opacity: 0, y: 24 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.15 }}
-                  exit={{ opacity: 0, scale: 0.96 }}
-                  transition={{ duration: 0.35, delay: (idx % 4) * 0.05 }}
-                  className="studio-panel group flex flex-col overflow-hidden transition hover:border-[#E8470A]/50"
-                >
+                <ScrollParallaxCard key={cert.id} range={8} className="flex">
+                  <ScrollReveal delay={(idx % 4) * 0.04} className="flex w-full">
+                    <article className="studio-panel group flex w-full flex-col overflow-hidden transition hover:border-[#E8470A]/50">
                   <button
                     type="button"
                     onClick={() => setSelectedIndex(idx)}
@@ -147,7 +141,9 @@ export default function Certificates() {
                       View Certificate
                     </button>
                   </div>
-                </motion.article>
+                    </article>
+                  </ScrollReveal>
+                </ScrollParallaxCard>
               ))}
             </AnimatePresence>
           </div>

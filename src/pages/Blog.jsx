@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Clock, ThumbsUp, ThumbsDown, X } from "lucide-react";
 import { toast } from "sonner";
 import EditorialPageHeader from "../components/motion/EditorialPageHeader";
+import { ScrollParallaxCard, ScrollReveal } from "../components/motion/ScrollEffects";
 import PageMeta from "../components/layout/PageMeta";
 import { DEV_LOG_POSTS } from "../data/posts";
 
@@ -124,14 +125,9 @@ export default function Blog() {
             const voted = userVotes[post.id];
 
             return (
-              <motion.article
-                key={post.id}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.4, delay: (idx % 2) * 0.06 }}
-                className="studio-panel flex flex-col justify-between p-6 transition hover:border-[#E8470A]/45"
-              >
+              <ScrollParallaxCard key={post.id} range={10} className="flex">
+                <ScrollReveal delay={(idx % 2) * 0.06} className="flex w-full">
+                  <article className="studio-panel flex w-full flex-col justify-between p-6 transition hover:border-[#E8470A]/45">
                 <div>
                   <div className="flex items-center justify-between font-mono-code text-[11px] text-[#EAE4D5]/55">
                     <span>{post.date}</span>
@@ -199,7 +195,9 @@ export default function Blog() {
                     </button>
                   </div>
                 </div>
-              </motion.article>
+                  </article>
+                </ScrollReveal>
+              </ScrollParallaxCard>
             );
           })}
         </div>

@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
 import { toast } from "sonner";
 import {
   Download,
@@ -13,6 +12,7 @@ import {
   MapPin,
 } from "lucide-react";
 import EditorialPageHeader from "../components/motion/EditorialPageHeader";
+import { ScrollParallaxCard, ScrollReveal } from "../components/motion/ScrollEffects";
 import PageMeta from "../components/layout/PageMeta";
 import { PROFILE } from "../data/profile";
 import { EDUCATION, EXPERIENCE } from "../data/experience";
@@ -83,13 +83,9 @@ export default function Resume() {
         </div>
 
         {/* Compact One-Page Executive Snapshot (no redundant essays) */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.45 }}
-          className="studio-panel print-card mt-8 space-y-6 p-6 sm:p-9"
-        >
+        <ScrollParallaxCard range={10}>
+          <ScrollReveal className="w-full">
+            <div className="studio-panel print-card mt-8 space-y-6 p-6 sm:p-9">
           {/* Contact Header */}
           <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-5 md:flex-row md:items-center">
             <div>
@@ -227,16 +223,12 @@ export default function Resume() {
               LinkedIn
             </a>
           </div>
-        </motion.div>
+            </div>
+          </ScrollReveal>
+        </ScrollParallaxCard>
 
         {/* PDF Preview */}
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.1 }}
-          transition={{ duration: 0.5 }}
-          className="no-print mt-8"
-        >
+        <ScrollReveal className="no-print mt-8">
           <div className="hidden overflow-hidden border border-white/15 bg-[#050505] md:block">
             <iframe
               src={PROFILE.resumeUrl}
@@ -270,7 +262,7 @@ export default function Resume() {
               </a>
             </div>
           </div>
-        </motion.div>
+        </ScrollReveal>
       </div>
     </>
   );
