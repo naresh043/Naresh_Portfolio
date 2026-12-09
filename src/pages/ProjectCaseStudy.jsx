@@ -1,22 +1,33 @@
 import { useRef } from "react";
 import { Link, useParams } from "react-router-dom";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useScroll, useSpring, useTransform } from "framer-motion";
 import { ArrowLeft, ArrowRight, ExternalLink, Github } from "lucide-react";
 import PageMeta from "../components/layout/PageMeta";
+import {
+  ScrollReveal,
+  ScrollScaleStage,
+  SpotlightCard,
+} from "../components/motion/ScrollEffects";
 import ProjectPlaceholder from "../components/ui/ProjectPlaceholder";
-import { PROJECTS } from "../data/projects";
+import { useProjectBySlug } from "../hooks/usePortfolioData";
 
 export default function ProjectCaseStudy() {
   const { slug } = useParams();
+  const articleRef = useRef(null);
   const previewRef = useRef(null);
-  const currentIndex = PROJECTS.findIndex((p) => p.slug === slug);
-  const project = currentIndex >= 0 ? PROJECTS[currentIndex] : null;
+  const { project, nextProject } = useProjectBySlug(slug);
 
   const { scrollYProgress: previewScroll } = useScroll({
     target: previewRef,
     offset: ["start end", "end start"],
   });
-  const imageY = useTransform(previewScroll, [0, 1], [-24, 24]);
+  const imageY = useTransform(previewScroll, [0, 1], [-28, 28]);
+
+  const { scrollYProgress: articleScroll } = useScroll({
+    target: articleRef,
+    offset: ["start start", "end end"],
+  });
+  const articleBar = useSpring(articleScroll, { stiffness: 160, damping: 24 });
 
   if (!project) {
     return (
@@ -38,25 +49,34 @@ export default function ProjectCaseStudy() {
     );
   }
 
-  const nextProject = PROJECTS[(currentIndex + 1) % PROJECTS.length];
-
   return (
     <>
       <PageMeta title={project.title} description={project.summary} />
 
-      <article className="mx-auto max-w-6xl px-4 py-10 sm:px-8 lg:py-14">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
-          <Link
-            to="/projects"
-            className="font-mono-code inline-flex items-center gap-2 text-xs tracking-[0.18em] text-[#EAE4D5]/70 uppercase transition hover:text-[#E8470A]"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Archive
-          </Link>
+      <article
+        ref={articleRef}
+        className="mx-auto max-w-6xl px-4 py-10 sm:px-8 lg:py-14"
+      >
+        <div className="sticky top-[68px] z-20 -mx-4 mb-2 border-b border-white/10 bg-[#0a0a0a]/90 px-4 py-3 backdrop-blur-md sm:-mx-8 sm:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <Link
+              to="/projects"
+              className="font-mono-code inline-flex items-center gap-2 text-xs tracking-[0.18em] text-[#EAE4D5]/70 uppercase transition hover:text-[#E8470A]"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back to Archive
+            </Link>
 
-          <span className="font-mono-code text-[11px] tracking-[0.22em] text-[#EAE4D5]/55 uppercase">
-            {project.shortTitle} / CASE STUDY
-          </span>
+            <span className="font-mono-code text-[11px] tracking-[0.22em] text-[#EAE4D5]/55 uppercase">
+              {project.shortTitle} / CASE STUDY
+            </span>
+          </div>
+          <div className="mt-2.5 h-[2px] w-full overflow-hidden bg-white/10">
+            <motion.div
+              style={{ scaleX: articleBar, transformOrigin: "0% 50%" }}
+              className="h-full w-full bg-[#E8470A]"
+            />
+          </div>
         </div>
 
         <motion.header
@@ -113,82 +133,79 @@ export default function ProjectCaseStudy() {
         </motion.header>
 
         {/* Scroll-Parallax Preview Frame */}
-        <div
-          ref={previewRef}
-          className="mt-10 aspect-[16/9] overflow-hidden border border-white/10 bg-[#111]"
-        >
-          {project.image ? (
-            <motion.img
-              style={{ y: imageY, scale: 1.06 }}
-              src={project.image}
-              alt={project.title}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <ProjectPlaceholder
-              title={project.title}
-              order={project.order}
-              badge={project.badge}
-            />
-          )}
-        </div>
+        <ScrollScaleStage yRange={24} minScale={0.95} className="mt-10">
+          <div
+            ref={previewRef}
+            className="aspect-[16/9] overflow-hidden border border-white/10 bg-[#111]"
+          >
+            {project.image ? (
+              <motion.img
+                style={{ y: imageY, scale: 1.08 }}
+                src={project.image}
+                alt={project.title}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <ProjectPlaceholder
+                title={project.title}
+                order={project.order}
+                badge={project.badge}
+              />
+            )}
+          </div>
+        </ScrollScaleStage>
 
         {/* Spec Table */}
-        <motion.section
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.45 }}
-          className="mt-12 grid grid-cols-1 divide-y divide-white/10 border-y border-white/10 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4"
-        >
-          {[
-            { label: "Role", value: project.specs.role },
-            { label: "Stack", value: project.specs.stack },
-            { label: "Architecture", value: project.specs.architecture },
-            { label: "Year", value: project.specs.year },
-          ].map((row) => (
-            <div key={row.label} className="p-5">
-              <p className="font-mono-code text-[10px] tracking-[0.22em] text-[#E8470A] uppercase">
-                {row.label}
-              </p>
-              <p className="mt-2 text-sm leading-relaxed text-[#EAE4D5]">
-                {row.value}
-              </p>
-            </div>
-          ))}
-        </motion.section>
+        <ScrollReveal>
+          <section className="mt-12 grid grid-cols-1 divide-y divide-white/10 border-y border-white/10 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+            {[
+              { label: "Role", value: project.specs.role },
+              { label: "Stack", value: project.specs.stack },
+              { label: "Architecture", value: project.specs.architecture },
+              { label: "Year", value: project.specs.year },
+            ].map((row) => (
+              <div key={row.label} className="p-5">
+                <p className="font-mono-code text-[10px] tracking-[0.22em] text-[#E8470A] uppercase">
+                  {row.label}
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-[#EAE4D5]">
+                  {row.value}
+                </p>
+              </div>
+            ))}
+          </section>
+        </ScrollReveal>
 
         {/* Challenge & Engineering Approach */}
         <section className="mt-14 grid grid-cols-1 gap-8 lg:grid-cols-2">
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, amount: 0.25 }}
-            transition={{ duration: 0.45 }}
-            className="border border-white/10 bg-white/[0.02] p-6 sm:p-8"
-          >
-            <p className="font-mono-code text-[11px] tracking-[0.22em] text-[#E8470A] uppercase">
-              01 {"//"} THE CHALLENGE
-            </p>
-            <p className="mt-3 text-sm leading-relaxed text-[#EAE4D5]/80 sm:text-base">
-              {project.problem}
-            </p>
-          </motion.div>
+          <ScrollScaleStage yRange={24} minScale={0.95}>
+            <ScrollReveal direction="right">
+              <SpotlightCard className="h-full border border-white/10 bg-white/[0.02] p-6 sm:p-8">
+                <p className="font-mono-code text-[11px] tracking-[0.22em] text-[#E8470A] uppercase">
+                  01 {"//"} THE CHALLENGE
+                </p>
+                <p className="mt-3 text-sm leading-relaxed text-[#EAE4D5]/80 sm:text-base">
+                  {project.problem}
+                </p>
+              </SpotlightCard>
+            </ScrollReveal>
+          </ScrollScaleStage>
 
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, amount: 0.25 }}
-            transition={{ duration: 0.45 }}
-            className="border border-white/10 bg-white/[0.02] p-6 sm:p-8"
-          >
-            <p className="font-mono-code text-[11px] tracking-[0.22em] text-emerald-400 uppercase">
-              02 {"//"} SYSTEM DESIGN & SOLUTION
-            </p>
-            <p className="mt-3 text-sm leading-relaxed text-[#EAE4D5]/80 sm:text-base">
-              {project.solution}
-            </p>
-          </motion.div>
+          <ScrollScaleStage yRange={32} minScale={0.95}>
+            <ScrollReveal direction="left">
+              <SpotlightCard
+                accent="#10B981"
+                className="h-full border border-white/10 bg-white/[0.02] p-6 sm:p-8"
+              >
+                <p className="font-mono-code text-[11px] tracking-[0.22em] text-emerald-400 uppercase">
+                  02 {"//"} SYSTEM DESIGN & SOLUTION
+                </p>
+                <p className="mt-3 text-sm leading-relaxed text-[#EAE4D5]/80 sm:text-base">
+                  {project.solution}
+                </p>
+              </SpotlightCard>
+            </ScrollReveal>
+          </ScrollScaleStage>
         </section>
 
         {/* Features Breakdown */}
@@ -202,24 +219,25 @@ export default function ProjectCaseStudy() {
 
           <div className="mt-7 grid grid-cols-1 gap-4 md:grid-cols-2">
             {project.features.map((feat, idx) => (
-              <motion.div
+              <ScrollScaleStage
                 key={feat.num}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.25 }}
-                transition={{ duration: 0.4, delay: idx * 0.05 }}
-                className="border border-white/10 bg-white/[0.02] p-6 transition hover:border-[#E8470A]/45"
+                yRange={idx % 2 === 0 ? 22 : 34}
+                minScale={0.94}
               >
-                <span className="font-mono-code text-xs text-[#E8470A]">
-                  {feat.num}
-                </span>
-                <h3 className="font-display mt-2 text-2xl font-bold text-[#EAE4D5]">
-                  {feat.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#EAE4D5]/70">
-                  {feat.detail}
-                </p>
-              </motion.div>
+                <ScrollReveal delay={(idx % 2) * 0.05} className="h-full">
+                  <SpotlightCard className="h-full border border-white/10 bg-white/[0.02] p-6 transition hover:border-[#E8470A]/45">
+                    <span className="font-mono-code text-xs text-[#E8470A]">
+                      {feat.num}
+                    </span>
+                    <h3 className="font-display mt-2 text-2xl font-bold text-[#EAE4D5]">
+                      {feat.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[#EAE4D5]/70">
+                      {feat.detail}
+                    </p>
+                  </SpotlightCard>
+                </ScrollReveal>
+              </ScrollScaleStage>
             ))}
           </div>
         </section>
@@ -235,12 +253,9 @@ export default function ProjectCaseStudy() {
 
           <div className="mt-7 divide-y divide-white/10 border-y border-white/10">
             {project.learnings.map((item, idx) => (
-              <motion.div
+              <ScrollReveal
                 key={item.num}
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.25 }}
-                transition={{ duration: 0.4, delay: idx * 0.04 }}
+                delay={idx * 0.04}
                 className="grid grid-cols-1 gap-3 py-5 sm:grid-cols-12 sm:items-baseline"
               >
                 <span className="font-mono-code text-xs text-[#E8470A] sm:col-span-1">
@@ -252,33 +267,37 @@ export default function ProjectCaseStudy() {
                 <p className="text-sm leading-relaxed text-[#EAE4D5]/70 sm:col-span-7">
                   {item.detail}
                 </p>
-              </motion.div>
+              </ScrollReveal>
             ))}
           </div>
         </section>
 
         {/* Next Project Transition */}
-        {PROJECTS.length > 1 && (
-          <section className="mt-20 border-t border-white/10 pt-10">
-            <Link
-              to={`/projects/${nextProject.slug}`}
-              className="group flex flex-col justify-between gap-4 border border-white/10 bg-white/[0.02] p-6 transition hover:border-[#E8470A] sm:flex-row sm:items-center sm:p-8"
-            >
-              <div>
-                <p className="font-mono-code text-[11px] tracking-[0.22em] text-[#E8470A] uppercase">
-                  NEXT PROJECT {"//"} {nextProject.order}
-                </p>
-                <h3 className="font-display mt-1 text-3xl font-black text-[#EAE4D5] transition group-hover:text-white sm:text-4xl">
-                  {nextProject.title}
-                </h3>
-              </div>
+        {nextProject && (
+          <ScrollScaleStage yRange={24} minScale={0.95} className="mt-20">
+            <section className="border-t border-white/10 pt-10">
+              <SpotlightCard className="border border-white/10 bg-white/[0.02] transition hover:border-[#E8470A]">
+                <Link
+                  to={`/projects/${nextProject.slug}`}
+                  className="group flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center sm:p-8"
+                >
+                  <div>
+                    <p className="font-mono-code text-[11px] tracking-[0.22em] text-[#E8470A] uppercase">
+                      NEXT PROJECT {"//"} {nextProject.order}
+                    </p>
+                    <h3 className="font-display mt-1 text-3xl font-black text-[#EAE4D5] transition group-hover:text-white sm:text-4xl">
+                      {nextProject.title}
+                    </h3>
+                  </div>
 
-              <span className="font-mono-code inline-flex items-center gap-2 text-xs tracking-[0.18em] text-[#EAE4D5] uppercase transition group-hover:translate-x-1 group-hover:text-[#E8470A]">
-                View Case Study
-                <ArrowRight className="h-4 w-4" />
-              </span>
-            </Link>
-          </section>
+                  <span className="font-mono-code inline-flex items-center gap-2 text-xs tracking-[0.18em] text-[#EAE4D5] uppercase transition group-hover:translate-x-1 group-hover:text-[#E8470A]">
+                    View Case Study
+                    <ArrowRight className="h-4 w-4" />
+                  </span>
+                </Link>
+              </SpotlightCard>
+            </section>
+          </ScrollScaleStage>
         )}
       </article>
     </>

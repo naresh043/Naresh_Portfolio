@@ -12,10 +12,16 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import EditorialPageHeader from "../components/motion/EditorialPageHeader";
+import {
+  ScrollReveal,
+  ScrollScaleStage,
+  SpotlightCard,
+} from "../components/motion/ScrollEffects";
 import PageMeta from "../components/layout/PageMeta";
-import { PROFILE } from "../data/profile";
+import { useProfile } from "../hooks/usePortfolioData";
 
 export default function Contact() {
+  const profile = useProfile();
   const [form, setForm] = useState({
     name: "",
     contact: "",
@@ -71,7 +77,7 @@ export default function Contact() {
     const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
 
     if (!serviceId || !templateId || !publicKey) {
-      const mailto = `mailto:${PROFILE.email}?subject=${encodeURIComponent(
+      const mailto = `mailto:${profile.email}?subject=${encodeURIComponent(
         form.subject
       )}&body=${encodeURIComponent(
         `From: ${form.name} (${form.contact})\n\n${form.message}`
@@ -134,25 +140,25 @@ export default function Contact() {
 
         <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Left: Direct Details */}
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.45 }}
+          <ScrollScaleStage
+            yRange={24}
+            minScale={0.95}
             className="flex flex-col gap-4 lg:col-span-5"
           >
-            <div className="studio-panel p-6">
+            <ScrollReveal direction="right" className="flex flex-col gap-4">
+              <SpotlightCard className="studio-panel p-6">
               <h2 className="font-display text-2xl font-bold text-[#EAE4D5]">
                 DIRECT DETAILS
               </h2>
               <p className="font-mono-code mt-1 text-xs text-emerald-400 uppercase">
-                {PROFILE.availability}
+                {profile.availability}
               </p>
 
               <div className="mt-5 space-y-3">
-                <button
+                <motion.button
                   type="button"
-                  onClick={() => copyValue(PROFILE.email, "Email")}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => copyValue(profile.email, "Email")}
                   className="flex w-full items-center justify-between border border-white/10 bg-white/[0.02] p-3.5 text-left transition hover:border-[#E8470A]"
                 >
                   <div className="flex items-center gap-3">
@@ -162,16 +168,17 @@ export default function Contact() {
                         Email
                       </p>
                       <p className="text-sm font-medium text-[#EAE4D5]">
-                        {PROFILE.email}
+                        {profile.email}
                       </p>
                     </div>
                   </div>
                   <Copy className="h-4 w-4 text-[#EAE4D5]/50" />
-                </button>
+                </motion.button>
 
-                <button
+                <motion.button
                   type="button"
-                  onClick={() => copyValue(PROFILE.phone, "Phone number")}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => copyValue(profile.phone, "Phone number")}
                   className="flex w-full items-center justify-between border border-white/10 bg-white/[0.02] p-3.5 text-left transition hover:border-[#E8470A]"
                 >
                   <div className="flex items-center gap-3">
@@ -181,12 +188,12 @@ export default function Contact() {
                         Phone / WhatsApp
                       </p>
                       <p className="text-sm font-medium text-[#EAE4D5]">
-                        {PROFILE.phone}
+                        {profile.phone}
                       </p>
                     </div>
                   </div>
                   <Copy className="h-4 w-4 text-[#EAE4D5]/50" />
-                </button>
+                </motion.button>
 
                 <div className="flex items-center gap-3 border border-white/10 bg-white/[0.02] p-3.5">
                   <MapPin className="h-4 w-4 text-[#E8470A]" />
@@ -195,25 +202,26 @@ export default function Contact() {
                       Location
                     </p>
                     <p className="text-sm font-medium text-[#EAE4D5]">
-                      {PROFILE.location}
+                      {profile.location}
                     </p>
                   </div>
                 </div>
               </div>
-            </div>
+              </SpotlightCard>
 
-            <div className="studio-panel p-6">
+              <SpotlightCard className="studio-panel p-6">
               <h2 className="font-mono-code text-xs font-bold tracking-[0.2em] text-[#EAE4D5]/70 uppercase">
                 SOCIAL PROFILES
               </h2>
               <div className="mt-4 flex flex-wrap gap-2.5">
-                {PROFILE.socialLinks.map((item) => (
+                {(profile.socialLinks || []).map((item) => (
                   <motion.a
                     key={item.id}
                     href={item.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     whileHover={{ scale: 1.05, y: -2 }}
+                    whileTap={{ scale: 0.96 }}
                     className="font-mono-code flex items-center gap-2 border border-white/10 bg-white/[0.02] px-3 py-2 text-xs text-[#EAE4D5] transition hover:border-[#E8470A]"
                   >
                     <img
@@ -225,18 +233,22 @@ export default function Contact() {
                   </motion.a>
                 ))}
               </div>
-            </div>
-          </motion.div>
+              </SpotlightCard>
+            </ScrollReveal>
+          </ScrollScaleStage>
 
           {/* Right: Form */}
-          <motion.form
-            onSubmit={handleSubmit}
-            initial={{ opacity: 0, x: 20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.45 }}
-            className="studio-panel flex flex-col gap-4 p-6 sm:p-8 lg:col-span-7"
+          <ScrollScaleStage
+            yRange={30}
+            minScale={0.95}
+            className="lg:col-span-7"
           >
+            <ScrollReveal direction="left">
+              <SpotlightCard className="studio-panel p-6 sm:p-8">
+                <form
+                  onSubmit={handleSubmit}
+                  className="flex flex-col gap-4"
+                >
             <h2 className="font-display text-2xl font-bold text-[#EAE4D5]">
               SEND A MESSAGE
             </h2>
@@ -362,7 +374,10 @@ export default function Contact() {
                 <span>{status.text}</span>
               </div>
             )}
-          </motion.form>
+                </form>
+              </SpotlightCard>
+            </ScrollReveal>
+          </ScrollScaleStage>
         </div>
       </div>
     </>

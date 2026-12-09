@@ -16,11 +16,17 @@ const LenisContext = createContext({
   resize: () => {},
 });
 
-export function LenisProvider({ paused = false, children }) {
+export function LenisProvider({
+  enabled = true,
+  paused = false,
+  children,
+}) {
   const lenisRef = useRef(null);
   const { pathname } = useLocation();
 
   useEffect(() => {
+    if (!enabled) return undefined;
+
     const prefersReduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
@@ -39,7 +45,6 @@ export function LenisProvider({ paused = false, children }) {
 
     lenisRef.current = instance;
 
-    // Keep Lenis scroll bounds accurate as lazy routes & accordions change height
     const ro = new ResizeObserver(() => {
       instance.resize();
     });
@@ -58,7 +63,7 @@ export function LenisProvider({ paused = false, children }) {
       instance.destroy();
       lenisRef.current = null;
     };
-  }, []);
+  }, [enabled]);
 
   useEffect(() => {
     const instance = lenisRef.current;

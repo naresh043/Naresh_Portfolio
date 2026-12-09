@@ -1,0 +1,147 @@
+import { useQuery } from "@tanstack/react-query";
+import { PROFILE } from "../data/profile";
+import { EXPERIENCE, EDUCATION } from "../data/experience";
+import { PROJECTS } from "../data/projects";
+import { CERTIFICATES } from "../data/certificates";
+import { ARCHITECTURE_FLOW, SKILL_ORBS } from "../data/skills";
+import { DEV_LOG_POSTS } from "../data/posts";
+import { fetchPortfolioSnapshot, isApiConfigured } from "../services/api";
+
+const BUNDLED_IMAGES_BY_SLUG = Object.fromEntries(
+  PROJECTS.map((p) => [p.slug, p.image])
+);
+
+export const STATIC_PORTFOLIO_SNAPSHOT = {
+  profile: PROFILE,
+  projects: PROJECTS,
+  certificates: CERTIFICATES,
+  skills: SKILL_ORBS,
+  architectureFlow: ARCHITECTURE_FLOW,
+  experience: EXPERIENCE,
+  education: EDUCATION,
+  posts: DEV_LOG_POSTS.map((p) => ({
+    ...p,
+    slug: p.id,
+    agreeCount: 0,
+    disagreeCount: 0,
+  })),
+};
+
+function normalizeSnapshot(raw) {
+  if (!raw) return STATIC_PORTFOLIO_SNAPSHOT;
+
+  const projects =
+    Array.isArray(raw.projects) && raw.projects.length > 0
+      ? raw.projects.map((p) => ({
+          ...p,
+          id: p._id || p.id || p.slug,
+          image: p.image || BUNDLED_IMAGES_BY_SLUG[p.slug] || null,
+        }))
+      : STATIC_PORTFOLIO_SNAPSHOT.projects;
+
+  const certificates =
+    Array.isArray(raw.certificates) && raw.certificates.length > 0
+      ? raw.certificates.map((c) => ({ ...c, id: c._id || c.id || c.title }))
+      : STATIC_PORTFOLIO_SNAPSHOT.certificates;
+
+  const posts =
+    Array.isArray(raw.posts) && raw.posts.length > 0
+      ? raw.posts.map((p) => ({
+          ...p,
+          id: p._id || p.id || p.slug,
+        }))
+      : STATIC_PORTFOLIO_SNAPSHOT.posts;
+
+  return {
+    profile: raw.profile || STATIC_PORTFOLIO_SNAPSHOT.profile,
+    projects,
+    certificates,
+    skills:
+      Array.isArray(raw.skills) && raw.skills.length > 0
+        ? raw.skills
+        : STATIC_PORTFOLIO_SNAPSHOT.skills,
+    architectureFlow:
+      Array.isArray(raw.architectureFlow) && raw.architectureFlow.length > 0
+        ? raw.architectureFlow
+        : STATIC_PORTFOLIO_SNAPSHOT.architectureFlow,
+    experience:
+      Array.isArray(raw.experience) && raw.experience.length > 0
+        ? raw.experience
+        : STATIC_PORTFOLIO_SNAPSHOT.experience,
+    education:
+      Array.isArray(raw.education) && raw.education.length > 0
+        ? raw.education
+        : STATIC_PORTFOLIO_SNAPSHOT.education,
+    posts,
+  };
+}
+
+export function usePortfolioQuery() {
+  return useQuery({
+    queryKey: ["portfolio-snapshot"],
+    queryFn: async () => {
+      if (!isApiConfigured()) {
+        return STATIC_PORTFOLIO_SNAPSHOT;
+      }
+      try {
+        const data = await fetchPortfolioSnapshot();
+        return normalizeSnapshot(data);
+      } catch {
+        // Graceful fallback so visitors never see broken/empty screens if API is asleep or offline
+        return STATIC_PORTFOLIO_SNAPSHOT;
+      }
+    },
+    initialData: STATIC_PORTFOLIO_SNAPSHOT,
+    staleTime: 60 * 1000,
+    retry: 1,
+  });
+}
+
+export function useProfile() {
+  const { data } = usePortfolioQuery();
+  return data.profile;
+}
+
+export function useProjects() {
+  const { data } = usePortfolioQuery();
+  return data.projects;
+}
+
+export function useProjectBySlug(slug) {
+  const projects = useProjects();
+  const idx = projects.findIndex((p) => p.slug === slug);
+  return {
+    project: idx >= 0 ? projects[idx] : null,
+    nextProject:
+      projects.length > 1 && idx >= 0
+        ? projects[(idx + 1) % projects.length]
+        : null,
+  };
+}
+
+export function useCertificates() {
+  const { data } = usePortfolioQuery();
+  return data.certificates;
+}
+
+export function useSkillsData() {
+  const { data } = usePortfolioQuery();
+  return {
+    skills: data.skills,
+    architectureFlow: data.architectureFlow,
+  };
+}
+
+export function useAboutData() {
+  const { data } = usePortfolioQuery();
+  return {
+    profile: data.profile,
+    experience: data.experience,
+    education: data.education,
+  };
+}
+
+export function usePosts() {
+  const { data } = usePortfolioQuery();
+  return data.posts;
+}

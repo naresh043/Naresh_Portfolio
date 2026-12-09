@@ -1,0 +1,62 @@
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import { ENV } from "./config/env.js";
+import { connectDB } from "./config/db.js";
+import { isCloudinaryConfigured } from "./config/cloudinary.js";
+import { errorHandler, notFound } from "./middleware/errorHandler.js";
+
+import authRoutes from "./routes/auth.js";
+import portfolioRoutes from "./routes/portfolio.js";
+import projectRoutes from "./routes/projects.js";
+import certificateRoutes from "./routes/certificates.js";
+import postRoutes from "./routes/posts.js";
+import careerRoutes from "./routes/career.js";
+import uploadRoutes from "./routes/upload.js";
+
+const app = express();
+
+app.use(helmet());
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || ENV.CLIENT_ORIGINS.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error(`CORS blocked for origin: ${origin}`));
+    },
+    credentials: true,
+  })
+);
+app.use(express.json({ limit: "2mb" }));
+
+app.get("/api/health", (_req, res) => {
+  res.json({
+    ok: true,
+    service: "naresh-portfolio-api",
+    cloudinaryConfigured: isCloudinaryConfigured(),
+    timestamp: new Date().toISOString(),
+  });
+});
+
+app.use("/api/auth", authRoutes);
+app.use("/api/portfolio", portfolioRoutes);
+app.use("/api/projects", projectRoutes);
+app.use("/api/certificates", certificateRoutes);
+app.use("/api/posts", postRoutes);
+app.use("/api/career", careerRoutes);
+app.use("/api/upload", uploadRoutes);
+
+app.use(notFound);
+app.use(errorHandler);
+
+connectDB()
+  .then(() => {
+    app.listen(ENV.PORT, () => {
+      console.log(`Portfolio API running on http://localhost:${ENV.PORT}`);
+    });
+  })
+  .catch((err) => {
+    console.error("Failed to start server:", err.message);
+    process.exit(1);
+  });

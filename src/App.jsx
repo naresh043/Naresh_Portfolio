@@ -1,5 +1,5 @@
 import { Suspense, lazy, useState } from "react";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, useLocation } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Footer from "./components/layout/Footer";
 import ErrorBoundary from "./components/layout/ErrorBoundary";
@@ -19,6 +19,8 @@ const About = lazy(() => import("./pages/About"));
 const Blog = lazy(() => import("./pages/Blog"));
 const Contact = lazy(() => import("./pages/Contact"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
 
 function PageLoader() {
   return (
@@ -35,15 +37,21 @@ function PageLoader() {
 
 export default function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const { pathname } = useLocation();
+  const isAdminRoute = pathname.startsWith("/admin");
 
   return (
-    <LenisProvider paused={paletteOpen}>
+    <LenisProvider enabled={!isAdminRoute} paused={paletteOpen}>
       <div className="flex min-h-screen flex-col bg-[#0a0a0a] text-[#EAE4D5]">
-        <ScrollProgressBar />
-        <BootPreloader />
-        <CustomCursor />
-        <Navbar onOpenPalette={() => setPaletteOpen(true)} />
-        <CommandPalette open={paletteOpen} setOpen={setPaletteOpen} />
+        {!isAdminRoute && (
+          <>
+            <ScrollProgressBar />
+            <BootPreloader />
+            <CustomCursor />
+            <Navbar onOpenPalette={() => setPaletteOpen(true)} />
+            <CommandPalette open={paletteOpen} setOpen={setPaletteOpen} />
+          </>
+        )}
 
         <main className="flex-1">
           <ErrorBoundary>
@@ -59,13 +67,17 @@ export default function App() {
                 <Route path="/about" element={<About />} />
                 <Route path="/blog" element={<Blog />} />
                 <Route path="/contact" element={<Contact />} />
+                <Route path="/admin/login" element={<AdminLogin />} />
+                <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>
           </ErrorBoundary>
         </main>
 
-        <Footer onOpenPalette={() => setPaletteOpen(true)} />
+        {!isAdminRoute && (
+          <Footer onOpenPalette={() => setPaletteOpen(true)} />
+        )}
       </div>
     </LenisProvider>
   );

@@ -12,20 +12,25 @@ import {
   MapPin,
 } from "lucide-react";
 import EditorialPageHeader from "../components/motion/EditorialPageHeader";
-import { ScrollParallaxCard, ScrollReveal } from "../components/motion/ScrollEffects";
+import {
+  ScrollParallaxCard,
+  ScrollReveal,
+  ScrollScaleStage,
+  SpotlightCard,
+} from "../components/motion/ScrollEffects";
 import PageMeta from "../components/layout/PageMeta";
-import { PROFILE } from "../data/profile";
-import { EDUCATION, EXPERIENCE } from "../data/experience";
-import { PROJECTS } from "../data/projects";
 import { RESUME_SKILLS } from "../data/skills";
+import { useAboutData, useProjects } from "../hooks/usePortfolioData";
 
 export default function Resume() {
-  const btech = EDUCATION[0];
-  const internship = EXPERIENCE[0];
+  const { profile, experience, education } = useAboutData();
+  const projects = useProjects();
+  const btech = education[0];
+  const internship = experience[0];
 
   const handleCopyEmail = async () => {
     try {
-      await navigator.clipboard.writeText(PROFILE.email);
+      await navigator.clipboard.writeText(profile.email);
       toast.success("Email copied to clipboard");
     } catch {
       toast.error("Failed to copy email");
@@ -50,7 +55,7 @@ export default function Resume() {
             rightSlot={
               <div className="flex flex-wrap gap-2">
                 <a
-                  href={PROFILE.resumeUrl}
+                  href={profile.resumeUrl}
                   download="Naresh_Sanjeev_Resume.pdf"
                   onClick={() => toast.success("Downloading Resume PDF...")}
                   className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-4 py-2.5 text-xs font-semibold tracking-wider text-white uppercase transition hover:bg-[#ff5719]"
@@ -60,7 +65,7 @@ export default function Resume() {
                 </a>
 
                 <a
-                  href={PROFILE.resumeUrl}
+                  href={profile.resumeUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-mono-code inline-flex items-center gap-2 border border-white/15 bg-white/[0.03] px-3.5 py-2.5 text-xs tracking-wider text-[#EAE4D5] uppercase transition hover:border-[#E8470A]"
@@ -83,24 +88,25 @@ export default function Resume() {
         </div>
 
         {/* Compact One-Page Executive Snapshot (no redundant essays) */}
-        <ScrollParallaxCard range={10}>
-          <ScrollReveal className="w-full">
-            <div className="studio-panel print-card mt-8 space-y-6 p-6 sm:p-9">
+        <ScrollScaleStage yRange={28} minScale={0.94} className="mt-8">
+          <ScrollParallaxCard range={12}>
+            <ScrollReveal className="w-full">
+              <SpotlightCard className="studio-panel print-card space-y-6 p-6 sm:p-9">
           {/* Contact Header */}
           <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-5 md:flex-row md:items-center">
             <div>
               <h2 className="font-display text-3xl font-black text-[#EAE4D5] sm:text-4xl">
-                {PROFILE.fullName}
+                {profile.fullName}
               </h2>
               <p className="font-mono-code mt-1 text-xs font-semibold tracking-[0.2em] text-[#E8470A] uppercase">
-                FRONTEND / {PROFILE.role}
+                FRONTEND / {profile.role}
               </p>
             </div>
 
             <div className="flex flex-col gap-1 font-mono-code text-xs text-[#EAE4D5]/75">
               <span className="inline-flex items-center gap-2">
                 <MapPin className="h-3.5 w-3.5 text-[#E8470A]" />
-                {PROFILE.location}
+                {profile.location}
               </span>
               <button
                 type="button"
@@ -108,17 +114,18 @@ export default function Resume() {
                 className="no-print inline-flex items-center gap-2 text-left transition hover:text-[#E8470A]"
               >
                 <Mail className="h-3.5 w-3.5 text-[#E8470A]" />
-                {PROFILE.email}
+                {profile.email}
                 <Copy className="h-3 w-3 opacity-60" />
               </button>
               <span className="inline-flex items-center gap-2">
                 <Phone className="h-3.5 w-3.5 text-[#E8470A]" />
-                {PROFILE.phone}
+                {profile.phone}
               </span>
             </div>
           </div>
 
           {/* Snapshot Grid: Experience + Education + Core Keywords */}
+          {internship && btech && (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="border border-white/10 bg-white/[0.02] p-4">
               <p className="font-mono-code text-[10px] tracking-[0.2em] text-[#E8470A] uppercase">
@@ -144,14 +151,15 @@ export default function Resume() {
               </p>
             </div>
           </div>
+          )}
 
           {/* Compact Projects Index */}
           <div>
             <p className="font-mono-code mb-2 text-[10px] tracking-[0.2em] text-[#E8470A] uppercase">
-              SHIPPED PROJECTS ({PROJECTS.length})
+              SHIPPED PROJECTS ({projects.length})
             </p>
             <div className="divide-y divide-white/[0.07] border-y border-white/[0.07]">
-              {PROJECTS.map((proj) => (
+              {projects.map((proj) => (
                 <div
                   key={proj.id}
                   className="flex flex-col justify-between gap-2 py-2.5 sm:flex-row sm:items-center"
@@ -223,15 +231,17 @@ export default function Resume() {
               LinkedIn
             </a>
           </div>
-            </div>
-          </ScrollReveal>
-        </ScrollParallaxCard>
+              </SpotlightCard>
+            </ScrollReveal>
+          </ScrollParallaxCard>
+        </ScrollScaleStage>
 
         {/* PDF Preview */}
-        <ScrollReveal className="no-print mt-8">
-          <div className="hidden overflow-hidden border border-white/15 bg-[#050505] md:block">
+        <ScrollScaleStage yRange={26} minScale={0.94} className="no-print mt-8">
+          <ScrollReveal>
+            <div className="hidden overflow-hidden border border-white/15 bg-[#050505] md:block">
             <iframe
-              src={PROFILE.resumeUrl}
+              src={profile.resumeUrl}
               title="Naresh Sanjeev Resume PDF"
               className="h-[82vh] w-full border-0"
             />
@@ -244,7 +254,7 @@ export default function Resume() {
             </p>
             <div className="mt-4 flex flex-col gap-2">
               <a
-                href={PROFILE.resumeUrl}
+                href={profile.resumeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-mono-code inline-flex items-center justify-center gap-2 bg-[#E8470A] px-4 py-2.5 text-xs font-semibold text-white uppercase"
@@ -253,7 +263,7 @@ export default function Resume() {
                 Open PDF in Browser
               </a>
               <a
-                href={PROFILE.resumeUrl}
+                href={profile.resumeUrl}
                 download="Naresh_Sanjeev_Resume.pdf"
                 className="font-mono-code inline-flex items-center justify-center gap-2 border border-white/15 bg-white/[0.03] px-4 py-2.5 text-xs text-[#EAE4D5] uppercase"
               >
@@ -261,8 +271,9 @@ export default function Resume() {
                 Download PDF
               </a>
             </div>
-          </div>
-        </ScrollReveal>
+            </div>
+          </ScrollReveal>
+        </ScrollScaleStage>
       </div>
     </>
   );

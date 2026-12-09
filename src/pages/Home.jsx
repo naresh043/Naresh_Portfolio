@@ -27,8 +27,7 @@ import ProjectPlaceholder from "../components/ui/ProjectPlaceholder";
 import PageMeta from "../components/layout/PageMeta";
 import { useLenis } from "../context/LenisContext";
 import profileImg from "../../assets/photos/NareshPhoto.jpg";
-import { PROFILE } from "../data/profile";
-import { PROJECTS } from "../data/projects";
+import { useProfile, useProjects } from "../hooks/usePortfolioData";
 
 const STACK_STAGES = [
   {
@@ -108,6 +107,8 @@ function ScrubWord({ word, index, total, progress }) {
 
 export default function Home() {
   const { scrollTo } = useLenis();
+  const profile = useProfile();
+  const projects = useProjects();
 
   // Hero scroll-linked exit (works on both mobile and desktop)
   const heroRef = useRef(null);
@@ -153,16 +154,16 @@ export default function Home() {
 
   const watermarkDrift = useTransform(statementProgress, [0, 1], [50, -35]);
 
-  const featuredProjects = PROJECTS.filter((p) => p.featured);
+  const featuredProjects = projects.filter((p) => p.featured);
   const currentStage = STACK_STAGES[activeStage];
 
   const handleCopyEmail = async (e) => {
     e.preventDefault();
     try {
-      await navigator.clipboard.writeText(PROFILE.email);
+      await navigator.clipboard.writeText(profile.email);
       toast.success("Email copied to clipboard");
     } catch {
-      window.location.href = `mailto:${PROFILE.email}`;
+      window.location.href = `mailto:${profile.email}`;
     }
   };
 
@@ -235,7 +236,7 @@ export default function Home() {
           <div className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between font-mono-code text-[10px] tracking-[0.22em] text-[#EAE4D5]/55 uppercase">
             <span className="inline-flex items-center gap-2">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              {PROFILE.availability}
+              {profile.availability}
             </span>
             <span className="hidden sm:inline">
               14.6819° N • 77.6006° E {"//"} INDIA
@@ -270,7 +271,7 @@ export default function Home() {
               </div>
 
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#EAE4D5]/65 sm:text-base">
-                {PROFILE.tagline} Experienced with React, Redux Toolkit, RTK
+                {profile.tagline} Experienced with React, Redux Toolkit, RTK
                 Query, Node.js, Express, MongoDB, and 4-role JWT RBAC.
               </p>
 
@@ -279,12 +280,12 @@ export default function Home() {
                   to="/projects"
                   className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-4 py-2.5 text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#ff5719] sm:px-5 sm:py-3"
                 >
-                  Explore Projects ({PROJECTS.length})
+                  Explore Projects ({projects.length})
                   <ArrowRight className="h-4 w-4" />
                 </Link>
 
                 <a
-                  href={PROFILE.resumeUrl}
+                  href={profile.resumeUrl}
                   download="Naresh_Sanjeev_Resume.pdf"
                   onClick={() => toast.success("Downloading Resume PDF...")}
                   className="font-mono-code inline-flex items-center gap-2 border border-white/20 bg-white/[0.03] px-4 py-2.5 text-xs font-semibold tracking-[0.16em] text-[#EAE4D5] uppercase transition hover:border-[#E8470A] hover:text-white sm:px-5 sm:py-3"
@@ -320,8 +321,8 @@ export default function Home() {
                 className="relative z-10 h-40 w-40 overflow-hidden rounded-2xl border border-[#E8470A]/60 bg-[#0a0a0a] shadow-[0_0_55px_rgba(232,71,10,0.22)] sm:h-52 sm:w-52"
               >
                 <img
-                  src={profileImg}
-                  alt={PROFILE.fullName}
+                  src={profile.avatarUrl || profileImg}
+                  alt={profile.fullName}
                   className="h-full w-full object-cover"
                 />
               </motion.div>
@@ -356,7 +357,7 @@ export default function Home() {
               <div>
                 <p className="font-mono-code text-[11px] tracking-[0.26em] text-[#E8470A] uppercase">
                   01 / STUDIO ARCHIVE • FEATURED ({featuredProjects.length} OF{" "}
-                  {PROJECTS.length})
+                  {projects.length})
                 </p>
                 <h2 className="font-display mt-2 text-4xl font-black text-[#EAE4D5] sm:text-6xl">
                   THINGS I SHIPPED, NOT JUST BUILT.
@@ -367,7 +368,7 @@ export default function Home() {
                 to="/projects"
                 className="font-mono-code inline-flex w-fit items-center gap-2 border border-white/15 px-4 py-2 text-xs tracking-[0.16em] text-[#EAE4D5] uppercase transition hover:border-[#E8470A] hover:text-[#E8470A]"
               >
-                All {PROJECTS.length} Projects
+                All {projects.length} Projects
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -770,7 +771,7 @@ export default function Home() {
                   01
                 </span>
                 <span className="font-display text-xl font-bold text-[#EAE4D5]/80 transition group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
-                  Email — {PROFILE.email}
+                  Email — {profile.email}
                 </span>
               </div>
               <span className="inline-flex shrink-0 items-center gap-2 font-mono-code text-xs text-[#EAE4D5]/50 uppercase group-hover:text-[#E8470A]">

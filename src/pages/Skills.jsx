@@ -20,10 +20,14 @@ import {
   SiTailwindcss,
 } from "react-icons/si";
 import EditorialPageHeader from "../components/motion/EditorialPageHeader";
-import { ScrollParallaxCard, ScrollReveal } from "../components/motion/ScrollEffects";
+import {
+  ScrollParallaxCard,
+  ScrollReveal,
+  ScrollScaleStage,
+  SpotlightCard,
+} from "../components/motion/ScrollEffects";
 import PageMeta from "../components/layout/PageMeta";
-import { ARCHITECTURE_FLOW, SKILL_ORBS } from "../data/skills";
-import { PROJECTS } from "../data/projects";
+import { useProjects, useSkillsData } from "../hooks/usePortfolioData";
 
 const SKILL_ICONS = {
   javascript: SiJavascript,
@@ -47,6 +51,8 @@ export default function Skills() {
   const stageRef = useRef(null);
   const flowRef = useRef(null);
   const [selectedSkill, setSelectedSkill] = useState(null);
+  const { skills, architectureFlow } = useSkillsData();
+  const projects = useProjects();
 
   const { scrollYProgress: flowProgress } = useScroll({
     target: flowRef,
@@ -94,10 +100,14 @@ export default function Skills() {
     layoutOrbs();
     window.addEventListener("resize", layoutOrbs);
     return () => window.removeEventListener("resize", layoutOrbs);
-  }, []);
+  }, [skills.length]);
 
   const linkedProjects = selectedSkill
-    ? PROJECTS.filter((p) => selectedSkill.usedIn.includes(p.id))
+    ? projects.filter(
+        (p) =>
+          selectedSkill.usedIn.includes(p.slug) ||
+          selectedSkill.usedIn.includes(p.id)
+      )
     : [];
 
   return (
@@ -109,7 +119,7 @@ export default function Skills() {
 
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-8">
         <EditorialPageHeader
-          eyebrow={`SYSTEM BLUEPRINT // ${SKILL_ORBS.length} TECHNOLOGIES`}
+          eyebrow={`SYSTEM BLUEPRINT // ${skills.length} TECHNOLOGIES`}
           title="SYSTEM"
           accentWord="ARCHITECTURE"
           subtitle="How I structure full-stack MERN applications from UI interactions down to JWT-protected Express APIs and MongoDB schemas."
@@ -137,21 +147,32 @@ export default function Skills() {
             </div>
 
             <div className="space-y-6">
-              {ARCHITECTURE_FLOW.map((node, idx) => (
-                <ScrollParallaxCard key={node.step} range={10}>
-                  <ScrollReveal
-                    delay={idx * 0.04}
-                    direction="right"
-                    className="w-full"
-                  >
-                    <div className="studio-panel relative p-6 sm:p-8">
-                  {/* Rail dot */}
-                  <span
-                    className="absolute top-8 -left-[25px] h-3.5 w-3.5 rounded-full border-2 border-[#0a0a0a] sm:-left-[35px]"
+              {architectureFlow.map((node, idx) => (
+                <div key={node.step} className="relative">
+                  {/* Pulsing Rail dot anchored directly to timeline rail */}
+                  <motion.span
+                    initial={{ scale: 0.7 }}
+                    whileInView={{
+                      scale: 1,
+                      boxShadow: `0 0 18px ${node.accent}`,
+                    }}
+                    viewport={{ amount: 0.5 }}
+                    className="pointer-events-none absolute top-8 -left-6 z-20 h-3.5 w-3.5 rounded-full border-2 border-[#0a0a0a] sm:-left-[34px]"
                     style={{ backgroundColor: node.accent }}
                   />
 
-                  <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                  <ScrollScaleStage yRange={28} minScale={0.94}>
+                    <ScrollParallaxCard range={12}>
+                      <ScrollReveal
+                        delay={idx * 0.04}
+                        direction="right"
+                        className="w-full"
+                      >
+                        <SpotlightCard
+                          accent={node.accent}
+                          className="studio-panel relative p-6 sm:p-8"
+                        >
+                          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                     <span
                       className="font-mono-code text-[11px] font-semibold tracking-[0.22em] uppercase"
                       style={{ color: node.accent }}
@@ -176,9 +197,11 @@ export default function Skills() {
                   <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#EAE4D5]/70 sm:text-base">
                     {node.description}
                   </p>
-                    </div>
-                  </ScrollReveal>
-                </ScrollParallaxCard>
+                      </SpotlightCard>
+                    </ScrollReveal>
+                  </ScrollParallaxCard>
+                </ScrollScaleStage>
+                </div>
               ))}
             </div>
           </div>
@@ -195,45 +218,48 @@ export default function Skills() {
             </h2>
           </div>
 
-          <div
-            ref={stageRef}
-            className="dot-grid-bg relative grid grid-cols-3 gap-3 border border-white/10 bg-[#0d0d0d] p-4 sm:grid-cols-5 md:block md:h-[440px] md:overflow-hidden md:p-0"
-          >
-            {SKILL_ORBS.map((skill, idx) => {
-              const isSelected = selectedSkill?.name === skill.name;
-              const Icon = SKILL_ICONS[skill.iconKey] || Cpu;
-              return (
-                <motion.button
-                  key={skill.name}
-                  type="button"
-                  onClick={() => setSelectedSkill(isSelected ? null : skill)}
-                  animate={{
-                    y: [0, idx % 2 === 0 ? -8 : 8, 0],
-                  }}
-                  transition={{
-                    duration: 4 + (idx % 3),
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                  }}
-                  whileHover={{ scale: 1.12 }}
-                  className={`skill-orb flex flex-col items-center justify-center border p-3 transition md:absolute md:h-24 md:w-24 md:rounded-full ${
-                    isSelected
-                      ? "border-[#E8470A] bg-[#E8470A]/15 shadow-[0_0_28px_rgba(232,71,10,0.45)]"
-                      : "border-white/15 bg-[#111]/90 hover:border-[#E8470A]/70"
-                  }`}
-                >
-                  <Icon
-                    className="h-7 w-7 md:h-8 md:w-8"
-                    style={{ color: skill.color }}
-                    aria-hidden="true"
-                  />
-                  <span className="font-mono-code mt-1.5 text-center text-[10px] font-medium text-[#EAE4D5]">
-                    {skill.name}
-                  </span>
-                </motion.button>
-              );
-            })}
-          </div>
+          <ScrollScaleStage yRange={24} minScale={0.95}>
+            <div
+              ref={stageRef}
+              className="dot-grid-bg relative grid grid-cols-3 gap-3 border border-white/10 bg-[#0d0d0d] p-4 sm:grid-cols-5 md:block md:h-[440px] md:overflow-hidden md:p-0"
+            >
+              {skills.map((skill, idx) => {
+                const isSelected = selectedSkill?.name === skill.name;
+                const Icon = SKILL_ICONS[skill.iconKey] || Cpu;
+                return (
+                  <motion.button
+                    key={skill.name}
+                    type="button"
+                    onClick={() => setSelectedSkill(isSelected ? null : skill)}
+                    animate={{
+                      y: [0, idx % 2 === 0 ? -8 : 8, 0],
+                    }}
+                    transition={{
+                      duration: 4 + (idx % 3),
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
+                    whileHover={{ scale: 1.12 }}
+                    whileTap={{ scale: 0.94 }}
+                    className={`skill-orb flex flex-col items-center justify-center border p-3 transition md:absolute md:h-24 md:w-24 md:rounded-full ${
+                      isSelected
+                        ? "border-[#E8470A] bg-[#E8470A]/15 shadow-[0_0_28px_rgba(232,71,10,0.45)]"
+                        : "border-white/15 bg-[#111]/90 hover:border-[#E8470A]/70"
+                    }`}
+                  >
+                    <Icon
+                      className="h-7 w-7 md:h-8 md:w-8"
+                      style={{ color: skill.color }}
+                      aria-hidden="true"
+                    />
+                    <span className="font-mono-code mt-1.5 text-center text-[10px] font-medium text-[#EAE4D5]">
+                      {skill.name}
+                    </span>
+                  </motion.button>
+                );
+              })}
+            </div>
+          </ScrollScaleStage>
 
           {selectedSkill && (
             <motion.div

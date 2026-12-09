@@ -1,11 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { motion, AnimatePresence, useScroll, useSpring } from "framer-motion";
+import { useQueryClient } from "@tanstack/react-query";
 import { Clock, ThumbsUp, ThumbsDown, X } from "lucide-react";
 import { toast } from "sonner";
 import EditorialPageHeader from "../components/motion/EditorialPageHeader";
-import { ScrollParallaxCard, ScrollReveal } from "../components/motion/ScrollEffects";
+import {
+  ScrollParallaxCard,
+  ScrollReveal,
+  ScrollScaleStage,
+  SpotlightCard,
+} from "../components/motion/ScrollEffects";
 import PageMeta from "../components/layout/PageMeta";
-import { DEV_LOG_POSTS } from "../data/posts";
+import { usePosts } from "../hooks/usePortfolioData";
+import { isApiConfigured, voteOnPost } from "../services/api";
 
 const VOTES_KEY = "naresh_devlog_votes";
 const USER_VOTED_KEY = "naresh_devlog_voted";
@@ -34,10 +41,88 @@ function renderInlineCode(text) {
   );
 }
 
+function DevLogReaderModal({ post, onClose }) {
+  const scrollContainerRef = useRef(null);
+  const { scrollYProgress } = useScroll({ container: scrollContainerRef });
+  const barScale = useSpring(scrollYProgress, { stiffness: 180, damping: 26 });
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
+    >
+      <motion.article
+        ref={scrollContainerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="devlog-modal-title"
+        initial={{ scale: 0.94, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0.94, opacity: 0 }}
+        onClick={(e) => e.stopPropagation()}
+        className="relative max-h-[88vh] w-full max-w-2xl overflow-y-auto border border-white/15 bg-[#101010] p-6 sm:p-8"
+      >
+        <div className="sticky -top-6 z-10 -mx-6 mb-4 bg-[#101010]/95 px-6 pt-3 pb-2 backdrop-blur sm:-top-8 sm:-mx-8 sm:px-8">
+          <div className="h-[2px] w-full overflow-hidden bg-white/10">
+            <motion.div
+              style={{ scaleX: barScale, transformOrigin: "0% 50%" }}
+              className="h-full w-full bg-[#E8470A]"
+            />
+          </div>
+        </div>
+
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <span className="font-mono-code text-xs text-[#E8470A]">
+              {post.date} • {post.readTime}
+            </span>
+            <h2
+              id="devlog-modal-title"
+              className="font-display mt-1 text-3xl font-black text-[#EAE4D5]"
+            >
+              {post.title}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close article"
+            className="border border-white/15 bg-white/[0.03] p-2 text-[#EAE4D5] hover:border-[#E8470A]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-1.5">
+          {(post.tags || []).map((t) => (
+            <span
+              key={t}
+              className="font-mono-code border border-white/10 bg-black/50 px-2.5 py-0.5 text-[11px] text-[#EAE4D5]/80 uppercase"
+            >
+              {t}
+            </span>
+          ))}
+        </div>
+
+        <div className="mt-6 space-y-4 text-sm leading-relaxed text-[#EAE4D5]/80 sm:text-base">
+          {(post.sections || []).map((para, i) => (
+            <p key={i}>{renderInlineCode(para)}</p>
+          ))}
+        </div>
+      </motion.article>
+    </motion.div>
+  );
+}
+
 export default function Blog() {
+  const queryClient = useQueryClient();
+  const posts = usePosts();
   const [selectedTag, setSelectedTag] = useState("All");
   const [activePost, setActivePost] = useState(null);
-  const [votes, setVotes] = useState(() => readStorageMap(VOTES_KEY));
+  const [localVotes, setLocalVotes] = useState(() => readStorageMap(VOTES_KEY));
   const [userVotes, setUserVotes] = useState(() =>
     readStorageMap(USER_VOTED_KEY)
   );
@@ -53,35 +138,49 @@ export default function Blog() {
 
   const allTags = useMemo(() => {
     const set = new Set(["All"]);
-    DEV_LOG_POSTS.forEach((p) => p.tags.forEach((t) => set.add(t)));
+    posts.forEach((p) => (p.tags || []).forEach((t) => set.add(t)));
     return Array.from(set);
-  }, []);
+  }, [posts]);
 
   const filteredPosts = useMemo(() => {
-    if (selectedTag === "All") return DEV_LOG_POSTS;
-    return DEV_LOG_POSTS.filter((p) => p.tags.includes(selectedTag));
-  }, [selectedTag]);
+    if (selectedTag === "All") return posts;
+    return posts.filter((p) => (p.tags || []).includes(selectedTag));
+  }, [selectedTag, posts]);
 
-  const handleVote = (postId, type) => {
-    if (userVotes[postId]) {
+  const handleVote = async (post, type) => {
+    const postKey = post.id || post._id;
+    if (userVotes[postKey]) {
       toast.info("You already reacted to this note.");
       return;
     }
 
-    const current = votes[postId] || { agree: 0, disagree: 0 };
+    const nextUserVotes = { ...userVotes, [postKey]: type };
+    setUserVotes(nextUserVotes);
+    localStorage.setItem(USER_VOTED_KEY, JSON.stringify(nextUserVotes));
+
+    if (isApiConfigured() && post._id) {
+      try {
+        await voteOnPost(post._id, type);
+        await queryClient.invalidateQueries({
+          queryKey: ["portfolio-snapshot"],
+        });
+        toast.success("Reaction saved");
+        return;
+      } catch {
+        // fallback to local persistence below
+      }
+    }
+
+    const current = localVotes[postKey] || { agree: 0, disagree: 0 };
     const nextVotes = {
-      ...votes,
-      [postId]: {
+      ...localVotes,
+      [postKey]: {
         ...current,
         [type]: (current[type] || 0) + 1,
       },
     };
-    const nextUserVotes = { ...userVotes, [postId]: type };
-
-    setVotes(nextVotes);
-    setUserVotes(nextUserVotes);
+    setLocalVotes(nextVotes);
     localStorage.setItem(VOTES_KEY, JSON.stringify(nextVotes));
-    localStorage.setItem(USER_VOTED_KEY, JSON.stringify(nextUserVotes));
   };
 
   return (
@@ -93,7 +192,7 @@ export default function Blog() {
 
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-8">
         <EditorialPageHeader
-          eyebrow={`ENGINEERING NOTES // ${DEV_LOG_POSTS.length} ENTRIES`}
+          eyebrow={`ENGINEERING NOTES // ${posts.length} ENTRIES`}
           title="DEVELOPER"
           accentWord="DEV LOG"
           subtitle="Practical notes from building MERN stack applications, RBAC APIs, and shipping frontend features during my internship."
@@ -121,83 +220,96 @@ export default function Blog() {
         {/* Posts Grid */}
         <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
           {filteredPosts.map((post, idx) => {
-            const postVotes = votes[post.id] || { agree: 0, disagree: 0 };
-            const voted = userVotes[post.id];
+            const postKey = post.id || post._id;
+            const local = localVotes[postKey] || { agree: 0, disagree: 0 };
+            const agreeTotal = (post.agreeCount || 0) + (local.agree || 0);
+            const disagreeTotal =
+              (post.disagreeCount || 0) + (local.disagree || 0);
+            const voted = userVotes[postKey];
 
             return (
-              <ScrollParallaxCard key={post.id} range={10} className="flex">
-                <ScrollReveal delay={(idx % 2) * 0.06} className="flex w-full">
-                  <article className="studio-panel flex w-full flex-col justify-between p-6 transition hover:border-[#E8470A]/45">
-                <div>
-                  <div className="flex items-center justify-between font-mono-code text-[11px] text-[#EAE4D5]/55">
-                    <span>{post.date}</span>
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5 text-[#E8470A]" />
-                      {post.readTime}
-                    </span>
-                  </div>
+              <ScrollScaleStage
+                key={postKey}
+                yRange={24 + (idx % 2) * 16}
+                minScale={0.94}
+                className="flex"
+              >
+                <ScrollParallaxCard range={10} className="flex w-full">
+                  <ScrollReveal delay={(idx % 2) * 0.06} className="flex w-full">
+                    <SpotlightCard className="studio-panel flex w-full flex-col transition hover:border-[#E8470A]/45">
+                      <article className="flex h-full w-full flex-col justify-between p-6">
+                    <div>
+                      <div className="flex items-center justify-between font-mono-code text-[11px] text-[#EAE4D5]/55">
+                        <span>{post.date}</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3.5 w-3.5 text-[#E8470A]" />
+                          {post.readTime}
+                        </span>
+                      </div>
 
-                  <h2 className="font-display mt-2 text-2xl font-bold text-[#EAE4D5]">
-                    {post.title}
-                  </h2>
-                  <p className="mt-2 text-sm leading-relaxed text-[#EAE4D5]/70">
-                    {renderInlineCode(post.excerpt)}
-                  </p>
+                      <h2 className="font-display mt-2 text-2xl font-bold text-[#EAE4D5]">
+                        {post.title}
+                      </h2>
+                      <p className="mt-2 text-sm leading-relaxed text-[#EAE4D5]/70">
+                        {renderInlineCode(post.excerpt)}
+                      </p>
 
-                  <div className="mt-4 flex flex-wrap gap-1.5">
-                    {post.tags.map((t) => (
-                      <span
-                        key={t}
-                        className="font-mono-code border border-white/10 bg-white/[0.02] px-2.5 py-0.5 text-[10px] text-[#EAE4D5]/75 uppercase"
+                      <div className="mt-4 flex flex-wrap gap-1.5">
+                        {(post.tags || []).map((t) => (
+                          <span
+                            key={t}
+                            className="font-mono-code border border-white/10 bg-white/[0.02] px-2.5 py-0.5 text-[10px] text-[#EAE4D5]/75 uppercase"
+                          >
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4">
+                      <button
+                        type="button"
+                        onClick={() => setActivePost(post)}
+                        className="font-mono-code text-xs font-semibold tracking-wider text-[#E8470A] uppercase transition hover:underline"
                       >
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-                </div>
+                        Read Full Note →
+                      </button>
 
-                <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4">
-                  <button
-                    type="button"
-                    onClick={() => setActivePost(post)}
-                    className="font-mono-code text-xs font-semibold tracking-wider text-[#E8470A] uppercase transition hover:underline"
-                  >
-                    Read Full Note →
-                  </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleVote(post, "agree")}
+                          aria-label="Helpful"
+                          className={`font-mono-code inline-flex items-center gap-1 border px-2.5 py-1 text-xs transition ${
+                            voted === "agree"
+                              ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
+                              : "border-white/10 bg-white/[0.02] text-[#EAE4D5]/60 hover:text-emerald-300"
+                          }`}
+                        >
+                          <ThumbsUp className="h-3.5 w-3.5" />
+                          {agreeTotal}
+                        </button>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleVote(post.id, "agree")}
-                      aria-label="Helpful"
-                      className={`font-mono-code inline-flex items-center gap-1 border px-2.5 py-1 text-xs transition ${
-                        voted === "agree"
-                          ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
-                          : "border-white/10 bg-white/[0.02] text-[#EAE4D5]/60 hover:text-emerald-300"
-                      }`}
-                    >
-                      <ThumbsUp className="h-3.5 w-3.5" />
-                      {postVotes.agree}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleVote(post.id, "disagree")}
-                      aria-label="Not helpful"
-                      className={`font-mono-code inline-flex items-center gap-1 border px-2.5 py-1 text-xs transition ${
-                        voted === "disagree"
-                          ? "border-rose-500/50 bg-rose-500/15 text-rose-300"
-                          : "border-white/10 bg-white/[0.02] text-[#EAE4D5]/60 hover:text-rose-300"
-                      }`}
-                    >
-                      <ThumbsDown className="h-3.5 w-3.5" />
-                      {postVotes.disagree}
-                    </button>
-                  </div>
-                </div>
-                  </article>
-                </ScrollReveal>
-              </ScrollParallaxCard>
+                        <button
+                          type="button"
+                          onClick={() => handleVote(post, "disagree")}
+                          aria-label="Not helpful"
+                          className={`font-mono-code inline-flex items-center gap-1 border px-2.5 py-1 text-xs transition ${
+                            voted === "disagree"
+                              ? "border-rose-500/50 bg-rose-500/15 text-rose-300"
+                              : "border-white/10 bg-white/[0.02] text-[#EAE4D5]/60 hover:text-rose-300"
+                          }`}
+                        >
+                          <ThumbsDown className="h-3.5 w-3.5" />
+                          {disagreeTotal}
+                        </button>
+                      </div>
+                    </div>
+                      </article>
+                    </SpotlightCard>
+                  </ScrollReveal>
+                </ScrollParallaxCard>
+              </ScrollScaleStage>
             );
           })}
         </div>
@@ -206,63 +318,10 @@ export default function Blog() {
       {/* Article Reader Modal */}
       <AnimatePresence>
         {activePost && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setActivePost(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
-          >
-            <motion.article
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="devlog-modal-title"
-              initial={{ scale: 0.94, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.94, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              className="max-h-[88vh] w-full max-w-2xl overflow-y-auto border border-white/15 bg-[#101010] p-6 sm:p-8"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <span className="font-mono-code text-xs text-[#E8470A]">
-                    {activePost.date} • {activePost.readTime}
-                  </span>
-                  <h2
-                    id="devlog-modal-title"
-                    className="font-display mt-1 text-3xl font-black text-[#EAE4D5]"
-                  >
-                    {activePost.title}
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActivePost(null)}
-                  aria-label="Close article"
-                  className="border border-white/15 bg-white/[0.03] p-2 text-[#EAE4D5] hover:border-[#E8470A]"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              <div className="mt-4 flex flex-wrap gap-1.5">
-                {activePost.tags.map((t) => (
-                  <span
-                    key={t}
-                    className="font-mono-code border border-white/10 bg-black/50 px-2.5 py-0.5 text-[11px] text-[#EAE4D5]/80 uppercase"
-                  >
-                    {t}
-                  </span>
-                ))}
-              </div>
-
-              <div className="mt-6 space-y-4 text-sm leading-relaxed text-[#EAE4D5]/80 sm:text-base">
-                {activePost.sections.map((para, i) => (
-                  <p key={i}>{renderInlineCode(para)}</p>
-                ))}
-              </div>
-            </motion.article>
-          </motion.div>
+          <DevLogReaderModal
+            post={activePost}
+            onClose={() => setActivePost(null)}
+          />
         )}
       </AnimatePresence>
     </>

@@ -1,0 +1,290 @@
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Plus, Pencil, Trash2, Loader2 } from "lucide-react";
+import { adminApi } from "../../services/api";
+import MediaDropzone from "./MediaDropzone";
+import SelectOrCustom from "./SelectOrCustom";
+
+const CERT_TAG_OPTIONS = [
+  "Internship",
+  "Full-Stack",
+  "JavaScript",
+  "UI/UX",
+  "Cloud & DevOps",
+  "CS Foundations",
+  "Programming",
+  "Engineering",
+  "Design",
+];
+
+const EMPTY_CERT = {
+  title: "",
+  org: "",
+  date: "2026",
+  category: "tech",
+  tag: "Full-Stack",
+  description: "",
+  img: "",
+  imagePublicId: "",
+  credentialUrl: "",
+  published: true,
+  sortOrder: 1,
+};
+
+export default function CertificatesManager() {
+  const queryClient = useQueryClient();
+  const [editingId, setEditingId] = useState(null);
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState(EMPTY_CERT);
+  const [saving, setSaving] = useState(false);
+
+  const { data: certs = [], isLoading } = useQuery({
+    queryKey: ["admin-certificates"],
+    queryFn: adminApi.getAllCertificates,
+  });
+
+  const refreshAll = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["admin-certificates"] }),
+      queryClient.invalidateQueries({ queryKey: ["portfolio-snapshot"] }),
+    ]);
+  };
+
+  const openCreate = () => {
+    setEditingId(null);
+    setForm({ ...EMPTY_CERT, sortOrder: certs.length + 1 });
+    setShowForm(true);
+  };
+
+  const openEdit = (c) => {
+    setEditingId(c._id);
+    setForm({
+      title: c.title || "",
+      org: c.org || "",
+      date: c.date || "2026",
+      category: c.category || "tech",
+      tag: c.tag || "",
+      description: c.description || "",
+      img: c.img || "",
+      imagePublicId: c.imagePublicId || "",
+      credentialUrl: c.credentialUrl || "",
+      published: c.published !== false,
+      sortOrder: c.sortOrder ?? 0,
+    });
+    setShowForm(true);
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    if (!form.img) {
+      toast.error("Please upload a certificate image or provide an image path.");
+      return;
+    }
+    setSaving(true);
+    try {
+      const payload = { ...form, sortOrder: Number(form.sortOrder) || 0 };
+      if (editingId) {
+        await adminApi.updateCertificate(editingId, payload);
+        toast.success("Certificate updated");
+      } else {
+        await adminApi.createCertificate(payload);
+        toast.success("Certificate added");
+      }
+      setShowForm(false);
+      await refreshAll();
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to save certificate");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (id, title) => {
+    if (!window.confirm(`Delete certificate "${title}"?`)) return;
+    try {
+      await adminApi.deleteCertificate(id);
+      toast.success("Certificate deleted");
+      await refreshAll();
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Delete failed");
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-3xl font-black text-[#EAE4D5]">
+            CERTIFICATES MANAGER
+          </h2>
+          <p className="text-xs text-[#EAE4D5]/60">
+            Upload new certificates directly to Cloudinary without redeploying.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={openCreate}
+          className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#ff5719]"
+        >
+          <Plus className="h-4 w-4" /> Add Certificate
+        </button>
+      </div>
+
+      {showForm && (
+        <form onSubmit={handleSave} className="studio-panel space-y-4 p-6">
+          <div className="flex items-center justify-between border-b border-white/10 pb-3">
+            <h3 className="font-display text-2xl font-bold text-[#EAE4D5]">
+              {editingId ? "Edit Certificate" : "New Certificate"}
+            </h3>
+            <button
+              type="button"
+              onClick={() => setShowForm(false)}
+              className="font-mono-code text-xs text-[#EAE4D5]/60 uppercase hover:text-white"
+            >
+              Cancel
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <input
+              required
+              placeholder="Certificate Title"
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              className="border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+            />
+            <input
+              required
+              placeholder="Issuer / Organization"
+              value={form.org}
+              onChange={(e) => setForm({ ...form, org: e.target.value })}
+              className="border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label className="font-mono-code mb-1.5 block text-[11px] uppercase tracking-wider text-[#EAE4D5]/60">
+                Year
+              </label>
+              <input
+                required
+                placeholder="Year (e.g. 2026)"
+                value={form.date}
+                onChange={(e) => setForm({ ...form, date: e.target.value })}
+                className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+              />
+            </div>
+            <div>
+              <label className="font-mono-code mb-1.5 block text-[11px] uppercase tracking-wider text-[#EAE4D5]/60">
+                Category
+              </label>
+              <select
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value })}
+                className="w-full border border-white/15 bg-[#0e0f12] px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+              >
+                <option value="tech" className="bg-[#0e0f12]">
+                  Technical & Software
+                </option>
+                <option value="other" className="bg-[#0e0f12]">
+                  Core Engineering
+                </option>
+              </select>
+            </div>
+            <SelectOrCustom
+              label="Tag"
+              value={form.tag}
+              onChange={(val) => setForm({ ...form, tag: val })}
+              options={CERT_TAG_OPTIONS}
+              placeholder="Custom tag..."
+            />
+          </div>
+
+          <textarea
+            rows={2}
+            placeholder="Brief description"
+            value={form.description}
+            onChange={(e) => setForm({ ...form, description: e.target.value })}
+            className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+          />
+
+          <MediaDropzone
+            folder="certificates"
+            acceptType="image"
+            label="Certificate Image"
+            value={form.img}
+            onUploaded={({ url, publicId }) =>
+              setForm((prev) => ({
+                ...prev,
+                img: url,
+                imagePublicId: publicId,
+              }))
+            }
+            onClear={() =>
+              setForm((prev) => ({ ...prev, img: "", imagePublicId: "" }))
+            }
+          />
+
+          <input
+            placeholder="Or paste existing image URL / path"
+            value={form.img}
+            onChange={(e) => setForm({ ...form, img: e.target.value })}
+            className="w-full border border-white/15 bg-black/40 px-3 py-2 text-xs text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+          />
+
+          <button
+            type="submit"
+            disabled={saving}
+            className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-5 py-2.5 text-xs font-semibold text-white uppercase hover:bg-[#ff5719] disabled:opacity-50"
+          >
+            {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+            {editingId ? "Save Changes" : "Add Certificate"}
+          </button>
+        </form>
+      )}
+
+      {isLoading ? (
+        <div className="py-10 text-center text-sm text-[#EAE4D5]/60">
+          Loading certificates...
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {certs.map((c) => (
+            <div key={c._id} className="studio-panel flex flex-col p-4">
+              <img
+                src={c.img}
+                alt={c.title}
+                className="h-32 w-full bg-black object-contain p-1"
+              />
+              <h3 className="font-display mt-3 text-xl font-bold text-[#EAE4D5]">
+                {c.title}
+              </h3>
+              <p className="font-mono-code text-[11px] text-[#E8470A]">
+                {c.org} • {c.date}
+              </p>
+              <div className="mt-4 flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => openEdit(c)}
+                  className="font-mono-code inline-flex flex-1 items-center justify-center gap-1 border border-white/15 py-1.5 text-xs text-[#EAE4D5] hover:border-[#E8470A]"
+                >
+                  <Pencil className="h-3.5 w-3.5" /> Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(c._id, c.title)}
+                  className="font-mono-code inline-flex flex-1 items-center justify-center gap-1 border border-rose-500/30 py-1.5 text-xs text-rose-400 hover:bg-rose-500/10"
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> Delete
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

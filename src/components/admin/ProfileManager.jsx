@@ -1,0 +1,196 @@
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Loader2, Save } from "lucide-react";
+import { adminApi } from "../../services/api";
+import { useProfile } from "../../hooks/usePortfolioData";
+import MediaDropzone from "./MediaDropzone";
+
+export default function ProfileManager() {
+  const queryClient = useQueryClient();
+  const currentProfile = useProfile();
+
+  const [form, setForm] = useState({
+    fullName: currentProfile.fullName || "",
+    brandName: currentProfile.brandName || "",
+    role: currentProfile.role || "",
+    availability: currentProfile.availability || "",
+    location: currentProfile.location || "",
+    expertise: currentProfile.expertise || "",
+    email: currentProfile.email || "",
+    phone: currentProfile.phone || "",
+    tagline: currentProfile.tagline || "",
+    summary: currentProfile.summary || "",
+    resumeUrl: currentProfile.resumeUrl || "/nareshresume.pdf",
+    resumePublicId: currentProfile.resumePublicId || "",
+    avatarUrl: currentProfile.avatarUrl || "",
+    avatarPublicId: currentProfile.avatarPublicId || "",
+  });
+  const [saving, setSaving] = useState(false);
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await adminApi.updateProfile({
+        ...currentProfile,
+        ...form,
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["portfolio-snapshot"],
+      });
+      toast.success("Profile & Resume settings updated");
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to save profile");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSave} className="space-y-6">
+      <div>
+        <h2 className="font-display text-3xl font-black text-[#EAE4D5]">
+          PROFILE & RESUME CV
+        </h2>
+        <p className="text-xs text-[#EAE4D5]/60">
+          Update availability status, contact info, avatar photo, and Resume PDF
+          live across the portfolio.
+        </p>
+      </div>
+
+      <div className="studio-panel space-y-4 p-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+              Full Name
+            </label>
+            <input
+              required
+              value={form.fullName}
+              onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+              className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+            />
+          </div>
+          <div>
+            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+              Availability Status
+            </label>
+            <input
+              required
+              value={form.availability}
+              onChange={(e) =>
+                setForm({ ...form, availability: e.target.value })
+              }
+              className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+            />
+          </div>
+          <div>
+            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+              Email
+            </label>
+            <input
+              required
+              type="email"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+            />
+          </div>
+          <div>
+            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+              Phone
+            </label>
+            <input
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+            Hero Tagline
+          </label>
+          <input
+            required
+            value={form.tagline}
+            onChange={(e) => setForm({ ...form, tagline: e.target.value })}
+            className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+          />
+        </div>
+
+        <div>
+          <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+            Executive Summary
+          </label>
+          <textarea
+            required
+            rows={3}
+            value={form.summary}
+            onChange={(e) => setForm({ ...form, summary: e.target.value })}
+            className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <MediaDropzone
+            folder="resume"
+            acceptType="pdf"
+            label="Resume PDF (Cloudinary)"
+            value={form.resumeUrl}
+            onUploaded={({ url, publicId }) =>
+              setForm((prev) => ({
+                ...prev,
+                resumeUrl: url,
+                resumePublicId: publicId,
+              }))
+            }
+            onClear={() =>
+              setForm((prev) => ({
+                ...prev,
+                resumeUrl: "/nareshresume.pdf",
+                resumePublicId: "",
+              }))
+            }
+          />
+
+          <MediaDropzone
+            folder="avatar"
+            acceptType="image"
+            label="Portrait Photo (optional override)"
+            value={form.avatarUrl}
+            onUploaded={({ url, publicId }) =>
+              setForm((prev) => ({
+                ...prev,
+                avatarUrl: url,
+                avatarPublicId: publicId,
+              }))
+            }
+            onClear={() =>
+              setForm((prev) => ({
+                ...prev,
+                avatarUrl: "",
+                avatarPublicId: "",
+              }))
+            }
+          />
+        </div>
+
+        <button
+          type="submit"
+          disabled={saving}
+          className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-5 py-2.5 text-xs font-semibold text-white uppercase hover:bg-[#ff5719] disabled:opacity-50"
+        >
+          {saving ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Save className="h-4 w-4" />
+          )}
+          Save Profile & CV
+        </button>
+      </div>
+    </form>
+  );
+}

@@ -2,18 +2,25 @@ import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, Eye, X, ChevronLeft, ChevronRight } from "lucide-react";
 import EditorialPageHeader from "../components/motion/EditorialPageHeader";
-import { ScrollParallaxCard, ScrollReveal } from "../components/motion/ScrollEffects";
+import {
+  ScrollParallaxCard,
+  ScrollReveal,
+  ScrollScaleStage,
+  SpotlightCard,
+} from "../components/motion/ScrollEffects";
 import PageMeta from "../components/layout/PageMeta";
-import { CERTIFICATE_TABS, CERTIFICATES } from "../data/certificates";
+import { CERTIFICATE_TABS } from "../data/certificates";
+import { useCertificates } from "../hooks/usePortfolioData";
 
 export default function Certificates() {
   const [tab, setTab] = useState("all");
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(null);
+  const certificates = useCertificates();
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return CERTIFICATES.filter((c) => {
+    return certificates.filter((c) => {
       const matchesTab = tab === "all" || c.category === tab;
       const matchesQuery =
         !q ||
@@ -22,7 +29,7 @@ export default function Certificates() {
         c.tag.toLowerCase().includes(q);
       return matchesTab && matchesQuery;
     });
-  }, [tab, query]);
+  }, [tab, query, certificates]);
 
   const selectedCert =
     selectedIndex !== null ? filtered[selectedIndex] ?? null : null;
@@ -51,7 +58,7 @@ export default function Certificates() {
 
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-8">
         <EditorialPageHeader
-          eyebrow={`VERIFIED CREDENTIALS // ${CERTIFICATES.length} TOTAL`}
+          eyebrow={`VERIFIED CREDENTIALS // ${certificates.length} TOTAL`}
           title="CERTIFICATES &"
           accentWord="TRAINING"
           subtitle="Internships, full-stack programs, JavaScript/Python foundations, and engineering credentials."
@@ -102,9 +109,16 @@ export default function Certificates() {
           <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             <AnimatePresence mode="popLayout">
               {filtered.map((cert, idx) => (
-                <ScrollParallaxCard key={cert.id} range={8} className="flex">
-                  <ScrollReveal delay={(idx % 4) * 0.04} className="flex w-full">
-                    <article className="studio-panel group flex w-full flex-col overflow-hidden transition hover:border-[#E8470A]/50">
+                <ScrollScaleStage
+                  key={cert.id}
+                  yRange={24 + (idx % 2) * 14}
+                  minScale={0.93}
+                  className="flex"
+                >
+                  <ScrollParallaxCard range={10} className="flex w-full">
+                    <ScrollReveal delay={(idx % 4) * 0.04} className="flex w-full">
+                      <SpotlightCard className="studio-panel group flex w-full flex-col transition hover:border-[#E8470A]/50">
+                        <article className="flex h-full w-full flex-col">
                   <button
                     type="button"
                     onClick={() => setSelectedIndex(idx)}
@@ -141,9 +155,11 @@ export default function Certificates() {
                       View Certificate
                     </button>
                   </div>
-                    </article>
-                  </ScrollReveal>
-                </ScrollParallaxCard>
+                        </article>
+                      </SpotlightCard>
+                    </ScrollReveal>
+                  </ScrollParallaxCard>
+                </ScrollScaleStage>
               ))}
             </AnimatePresence>
           </div>

@@ -1,0 +1,94 @@
+import { Router } from "express";
+import { Project } from "../models/Project.js";
+import { verifyAdmin } from "../middleware/auth.js";
+import { asyncHandler } from "../middleware/errorHandler.js";
+import { validateBody } from "../middleware/validate.js";
+import { projectSchema } from "../validators/schemas.js";
+import { deleteFromCloudinary } from "../utils/cloudinaryUpload.js";
+
+const router = Router();
+
+router.get(
+  "/",
+  asyncHandler(async (_req, res) => {
+    const projects = await Project.find({ published: true })
+      .sort({ sortOrder: 1, order: 1 })
+      .lean();
+    res.json({ projects });
+  })
+);
+
+router.get(
+  "/admin/all",
+  verifyAdmin,
+  asyncHandler(async (_req, res) => {
+    const projects = await Project.find()
+      .sort({ sortOrder: 1, order: 1 })
+      .lean();
+    res.json({ projects });
+  })
+);
+
+router.get(
+  "/:slug",
+  asyncHandler(async (req, res) => {
+    const project = await Project.findOne({
+      slug: req.params.slug,
+      published: true,
+    }).lean();
+    if (!project) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+    return res.json({ project });
+  })
+);
+
+router.post(
+  "/",
+  verifyAdmin,
+  validateBody(projectSchema),
+  asyncHandler(async (req, res) => {
+    const project = await Project.create(req.validated);
+    res.status(201).json({ project });
+  })
+);
+
+router.put(
+  "/:id",
+  verifyAdmin,
+  validateBody(projectSchema),
+  asyncHandler(async (req, res) => {
+    const existing = await Project.findById(req.params.id);
+    if (!existing) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+
+    if (
+      existing.imagePublicId &&
+      req.validated.imagePublicId !== existing.imagePublicId
+    ) {
+      await deleteFromCloudinary(existing.imagePublicId, "image");
+    }
+
+    Object.assign(existing, req.validated);
+    await existing.save();
+    return res.json({ project: existing });
+  })
+);
+
+router.delete(
+  "/:id",
+  verifyAdmin,
+  asyncHandler(async (req, res) => {
+    const project = await Project.findByIdAndDelete(req.params.id);
+    if (!project) {
+      return res.status(404).json({ message: "Project not found" });
+    }
+    if (project.imagePublicId) {
+      await deleteFromCloudinary(project.imagePublicId, "image");
+    }
+    return res.json({ deleted: true, id: req.params.id });
+  })
+);
+
+export default router;

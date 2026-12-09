@@ -1,8 +1,8 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { motion, useScroll, useSpring, useTransform } from "framer-motion";
 
 /**
- * Scroll-driven reveal & subtle scale elevation tuned for both mobile and desktop.
+ * Editorial blur-to-focus reveal tuned for mobile, laptop, and desktop viewports.
  */
 export function ScrollReveal({
   children,
@@ -11,21 +11,34 @@ export function ScrollReveal({
   direction = "up",
 }) {
   const offset =
-    direction === "left"
-      ? { x: -24, y: 0 }
-      : direction === "right"
-        ? { x: 24, y: 0 }
-        : { x: 0, y: 32 };
+    direction === "up"
+      ? { y: 32, x: 0 }
+      : direction === "down"
+        ? { y: -32, x: 0 }
+        : direction === "left"
+          ? { x: 32, y: 0 }
+          : { x: -32, y: 0 };
 
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.97, ...offset }}
-      whileInView={{ opacity: 1, scale: 1, x: 0, y: 0 }}
-      viewport={{ once: true, amount: 0.12 }}
+      initial={{
+        opacity: 0,
+        scale: 0.965,
+        filter: "blur(6px)",
+        ...offset,
+      }}
+      whileInView={{
+        opacity: 1,
+        scale: 1,
+        filter: "blur(0px)",
+        x: 0,
+        y: 0,
+      }}
+      viewport={{ once: true, amount: 0.08 }}
       transition={{
-        duration: 0.55,
+        duration: 0.65,
         delay,
-        ease: [0.22, 1, 0.36, 1],
+        ease: [0.16, 1, 0.3, 1],
       }}
       className={className}
     >
@@ -35,10 +48,43 @@ export function ScrollReveal({
 }
 
 /**
- * Continuous scroll-scrubbed parallax container that responds smoothly
- * as the element travels across the viewport on both mobile and desktop.
+ * Continuous scroll-driven depth stage: rises, un-tilts, and zooms into focus
+ * smoothly across touch screens and desktop wheel/Lenis scrolling.
  */
-export function ScrollParallaxCard({ children, className = "", range = 22 }) {
+export function ScrollScaleStage({
+  children,
+  className = "",
+  yRange = 36,
+  minScale = 0.94,
+}) {
+  const ref = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start end", "end start"],
+  });
+  const smooth = useSpring(scrollYProgress, {
+    stiffness: 160,
+    damping: 24,
+    mass: 0.25,
+  });
+
+  const y = useTransform(smooth, [0, 0.35, 0.75, 1], [yRange, 0, 0, -yRange * 0.5]);
+  const scale = useTransform(smooth, [0, 0.28, 0.75, 1], [minScale, 1, 1, 0.975]);
+  const opacity = useTransform(smooth, [0, 0.16, 0.88, 1], [0.5, 1, 1, 0.72]);
+
+  return (
+    <div ref={ref} className={`relative ${className}`}>
+      <motion.div style={{ y, scale, opacity }} className="h-full w-full">
+        {children}
+      </motion.div>
+    </div>
+  );
+}
+
+/**
+ * Scroll-scrubbed parallax container for showcase cards.
+ */
+export function ScrollParallaxCard({ children, className = "", range = 26 }) {
   const ref = useRef(null);
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -46,13 +92,17 @@ export function ScrollParallaxCard({ children, className = "", range = 22 }) {
   });
 
   const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 140,
-    damping: 24,
-    restDelta: 0.001,
+    stiffness: 150,
+    damping: 22,
+    mass: 0.2,
   });
 
   const y = useTransform(smoothProgress, [0, 1], [range, -range]);
-  const scale = useTransform(smoothProgress, [0, 0.5, 1], [0.97, 1, 0.985]);
+  const scale = useTransform(
+    smoothProgress,
+    [0, 0.35, 0.65, 1],
+    [0.95, 1, 1, 0.97]
+  );
 
   return (
     <div ref={ref} className={`relative ${className}`}>
@@ -64,7 +114,7 @@ export function ScrollParallaxCard({ children, className = "", range = 22 }) {
 }
 
 /**
- * Continuous parallax wrapper specifically for images inside overflow-hidden frames.
+ * Parallax image wrapper that keeps smooth zoom-out motion inside cards.
  */
 export function ScrollParallaxImage({
   src,
@@ -78,17 +128,55 @@ export function ScrollParallaxImage({
     offset: ["start end", "end start"],
   });
 
-  const y = useTransform(scrollYProgress, [0, 1], ["-6%", "6%"]);
+  const y = useTransform(scrollYProgress, [0, 1], ["-7%", "7%"]);
+  const scale = useTransform(scrollYProgress, [0, 0.5, 1], [1.14, 1.04, 1.1]);
 
   return (
-    <div ref={ref} className="h-full w-full overflow-hidden">
+    <div ref={ref} className={`relative overflow-hidden ${className}`}>
       <motion.img
-        style={{ y, scale: 1.12 }}
         src={src}
         alt={alt}
         loading={loading}
-        className={`h-full w-full object-cover ${className}`}
+        style={{ y, scale }}
+        className="h-full w-full object-cover will-change-transform"
       />
     </div>
+  );
+}
+
+/**
+ * Interactive cursor-spotlight panel on desktop and crisp tap-elevation on touch devices.
+ */
+export function SpotlightCard({ children, className = "", accent = "#E8470A" }) {
+  const cardRef = useRef(null);
+  const [spot, setSpot] = useState({ x: 50, y: 50, active: false });
+
+  const handlePointerMove = (e) => {
+    if (e.pointerType !== "mouse" || !cardRef.current) return;
+    const rect = cardRef.current.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    setSpot({ x, y, active: true });
+  };
+
+  return (
+    <motion.div
+      ref={cardRef}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={() => setSpot((prev) => ({ ...prev, active: false }))}
+      whileTap={{ scale: 0.988 }}
+      transition={{ duration: 0.18 }}
+      className={`relative overflow-hidden ${className}`}
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+        style={{
+          opacity: spot.active ? 1 : 0,
+          background: `radial-gradient(420px circle at ${spot.x}% ${spot.y}%, ${accent}1F, transparent 65%)`,
+        }}
+      />
+      <div className="relative z-10 h-full">{children}</div>
+    </motion.div>
   );
 }

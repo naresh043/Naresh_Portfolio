@@ -16,8 +16,7 @@ import {
   ExternalLink,
   Search,
 } from "lucide-react";
-import { PROFILE } from "../../data/profile";
-import { PROJECTS } from "../../data/projects";
+import { useProfile, useProjects } from "../../hooks/usePortfolioData";
 
 const NAV_COMMANDS = [
   { label: "Home", to: "/", icon: Home },
@@ -33,6 +32,8 @@ const NAV_COMMANDS = [
 export default function CommandPalette({ open, setOpen }) {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
+  const profile = useProfile();
+  const projects = useProjects();
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -103,7 +104,7 @@ export default function CommandPalette({ open, setOpen }) {
         </Command.Group>
 
         <Command.Group heading="Case Studies">
-          {PROJECTS.map((project) => (
+          {projects.map((project) => (
             <Command.Item
               key={project.id}
               value={`project ${project.title} ${project.tech.join(" ")}`}
@@ -126,12 +127,12 @@ export default function CommandPalette({ open, setOpen }) {
           <Command.Item
             value="copy email naresh732003@gmail.com"
             onSelect={() =>
-              runAction(() => copyText(PROFILE.email, "Email address"))
+              runAction(() => copyText(profile.email, "Email address"))
             }
           >
             <span className="flex items-center gap-2.5">
               <Copy className="h-4 w-4 text-emerald-400" />
-              <span>Copy Email ({PROFILE.email})</span>
+              <span>Copy Email ({profile.email})</span>
             </span>
           </Command.Item>
 
@@ -140,7 +141,7 @@ export default function CommandPalette({ open, setOpen }) {
             onSelect={() =>
               runAction(() => {
                 const a = document.createElement("a");
-                a.href = PROFILE.resumeUrl;
+                a.href = profile.resumeUrl;
                 a.download = "Naresh_Sanjeev_Resume.pdf";
                 a.click();
                 toast.success("Downloading Resume PDF...");
@@ -153,7 +154,7 @@ export default function CommandPalette({ open, setOpen }) {
             </span>
           </Command.Item>
 
-          {PROFILE.socialLinks.slice(0, 2).map((s) => (
+          {(profile.socialLinks || []).slice(0, 2).map((s) => (
             <Command.Item
               key={s.id}
               value={`open ${s.title} ${s.handle}`}

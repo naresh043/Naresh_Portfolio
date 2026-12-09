@@ -14,10 +14,16 @@ import {
   ArrowRight,
 } from "lucide-react";
 import EditorialPageHeader from "../components/motion/EditorialPageHeader";
-import { ScrollParallaxImage, ScrollReveal } from "../components/motion/ScrollEffects";
+import {
+  ScrollParallaxImage,
+  ScrollReveal,
+  ScrollScaleStage,
+  SpotlightCard,
+} from "../components/motion/ScrollEffects";
 import PageMeta from "../components/layout/PageMeta";
 import ProjectPlaceholder from "../components/ui/ProjectPlaceholder";
-import { PROJECT_CATEGORIES, PROJECTS } from "../data/projects";
+import { PROJECT_CATEGORIES } from "../data/projects";
+import { useProjects } from "../hooks/usePortfolioData";
 
 export default function Projects() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -25,11 +31,14 @@ export default function Projects() {
   const [query, setQuery] = useState("");
   const [viewMode, setViewMode] = useState("grid");
   const [spotlightIndex, setSpotlightIndex] = useState(0);
+  const projects = useProjects();
 
   const activeProjectId = searchParams.get("project");
   const activeProject = useMemo(
-    () => PROJECTS.find((p) => p.id === activeProjectId) || null,
-    [activeProjectId]
+    () =>
+      projects.find((p) => p.id === activeProjectId || p.slug === activeProjectId) ||
+      null,
+    [activeProjectId, projects]
   );
 
   const openQuickModal = (project) => {
@@ -51,7 +60,7 @@ export default function Projects() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return PROJECTS.filter((p) => {
+    return projects.filter((p) => {
       const matchesCat =
         category === "All" ||
         p.category === category ||
@@ -63,7 +72,7 @@ export default function Projects() {
         p.tech.some((t) => t.toLowerCase().includes(q));
       return matchesCat && matchesQuery;
     });
-  }, [category, query]);
+  }, [category, query, projects]);
 
   const currentSpotlight =
     filtered[spotlightIndex % Math.max(filtered.length, 1)];
@@ -77,11 +86,11 @@ export default function Projects() {
 
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-8">
         <EditorialPageHeader
-          eyebrow={`STUDIO ARCHIVE // ${PROJECTS.length} SHIPPED`}
+          eyebrow={`STUDIO ARCHIVE // ${projects.length} SHIPPED`}
           title="FEATURED"
           accentWord="PROJECTS"
           subtitle="Complete engineering archive — explore live deployments, architectures, and case studies."
-          watermark={String(PROJECTS.length).padStart(2, "0")}
+          watermark={String(projects.length).padStart(2, "0")}
           rightSlot={
             <div className="inline-flex w-fit border border-white/15 bg-white/[0.02] p-1">
               <button
@@ -168,12 +177,18 @@ export default function Projects() {
         ) : viewMode === "grid" ? (
           <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
             {filtered.map((project, idx) => (
-              <ScrollReveal
+              <ScrollScaleStage
                 key={project.id}
-                delay={(idx % 2) * 0.08}
+                yRange={idx % 2 === 0 ? 28 : 44}
+                minScale={0.935}
                 className="flex"
               >
-                <article className="studio-panel group flex w-full flex-col overflow-hidden transition hover:border-[#E8470A]/50">
+                <ScrollReveal
+                  delay={(idx % 2) * 0.08}
+                  className="flex w-full"
+                >
+                  <SpotlightCard className="studio-panel group flex w-full flex-col transition hover:border-[#E8470A]/50">
+                    <article className="flex h-full w-full flex-col">
                   <Link
                     to={`/projects/${project.slug}`}
                     className="relative block aspect-[16/10] overflow-hidden bg-[#111]"
@@ -278,8 +293,10 @@ export default function Projects() {
                     </div>
                   </div>
                 </div>
-                </article>
-              </ScrollReveal>
+                    </article>
+                  </SpotlightCard>
+                </ScrollReveal>
+              </ScrollScaleStage>
             ))}
           </div>
         ) : (
