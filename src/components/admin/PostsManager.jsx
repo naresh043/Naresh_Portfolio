@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Plus, Pencil, Trash2, Loader2 } from "lucide-react";
-import { adminApi } from "../../services/api";
+import { adminApi, formatApiError } from "../../services/api";
 import SelectOrCustom from "./SelectOrCustom";
 
 const READ_TIME_OPTIONS = [
@@ -89,7 +89,8 @@ export default function PostsManager() {
       slug: form.slug
         .trim()
         .toLowerCase()
-        .replace(/[^a-z0-9-]+/g, "-"),
+        .replace(/[^a-z0-9-]+/g, "-")
+        .replace(/^-+|-+$/g, ""),
       title: form.title.trim(),
       date: form.date.trim(),
       readTime: form.readTime.trim() || "3 min read",
@@ -117,7 +118,7 @@ export default function PostsManager() {
       setShowForm(false);
       await refreshAll();
     } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to save post");
+      toast.error(formatApiError(err, "Failed to save post"));
     } finally {
       setSaving(false);
     }

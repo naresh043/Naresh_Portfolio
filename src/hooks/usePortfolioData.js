@@ -92,7 +92,9 @@ export function usePortfolioQuery() {
       }
     },
     initialData: STATIC_PORTFOLIO_SNAPSHOT,
-    staleTime: 60 * 1000,
+    initialDataUpdatedAt: 0,
+    refetchOnMount: "always",
+    staleTime: 15 * 1000,
     retry: 1,
   });
 }

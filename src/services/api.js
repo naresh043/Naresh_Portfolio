@@ -26,6 +26,32 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+api.interceptors.response.use(
+  (response) => {
+    if (
+      typeof response.data === "string" &&
+      /<!doctype html|<html/i.test(response.data)
+    ) {
+      return Promise.reject(
+        new Error(
+          "API endpoint returned HTML instead of JSON. Check VITE_API_URL in .env and ensure the Express backend is running."
+        )
+      );
+    }
+    return response;
+  },
+  (error) => Promise.reject(error)
+);
+
+export function formatApiError(err, fallback = "Request failed") {
+  const data = err?.response?.data;
+  if (Array.isArray(data?.errors) && data.errors.length > 0) {
+    const first = data.errors[0];
+    return first.path ? `${first.path}: ${first.message}` : first.message;
+  }
+  return data?.message || err?.message || fallback;
+}
+
 // Public read endpoints
 export async function fetchPortfolioSnapshot() {
   const { data } = await api.get("/portfolio");
@@ -91,20 +117,26 @@ export const adminApi = {
   deletePost: (id) => api.delete(`/posts/${id}`).then((r) => r.data),
 
   // Career & Skills & Profile
+  getProfile: () => api.get("/career/profile").then((r) => r.data.profile),
   updateProfile: (payload) =>
     api.put("/career/profile", payload).then((r) => r.data.profile),
+  getExperience: () =>
+    api.get("/career/experience").then((r) => r.data.experience || []),
   createExperience: (payload) =>
     api.post("/career/experience", payload).then((r) => r.data.experience),
   updateExperience: (id, payload) =>
     api.put(`/career/experience/${id}`, payload).then((r) => r.data.experience),
   deleteExperience: (id) =>
     api.delete(`/career/experience/${id}`).then((r) => r.data),
+  getEducation: () =>
+    api.get("/career/education").then((r) => r.data.education || []),
   createEducation: (payload) =>
     api.post("/career/education", payload).then((r) => r.data.education),
   updateEducation: (id, payload) =>
     api.put(`/career/education/${id}`, payload).then((r) => r.data.education),
   deleteEducation: (id) =>
     api.delete(`/career/education/${id}`).then((r) => r.data),
+  getSkills: () => api.get("/career/skills").then((r) => r.data.skills || []),
   createSkill: (payload) =>
     api.post("/career/skills", payload).then((r) => r.data.skill),
   deleteSkill: (id) => api.delete(`/career/skills/${id}`).then((r) => r.data),

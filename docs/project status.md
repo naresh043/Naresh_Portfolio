@@ -1,7 +1,7 @@
 # Project Status — Naresh_Portfolio
 
 **Last Updated:** December 9, 2026  
-**Active Version:** `v4.1` (`PRD3` Dynamic MERN + Cloudinary + `/admin` CMS UX + Cross-Tab Responsive Scroll Effects)  
+**Active Version:** `v4.3` (`PRD3` Dynamic MERN + Cloudinary + `/admin` CMS Fixes + Responsive Scroll & SEO)  
 **Documentation:** [PRD v1](./PRD.md) | [PRD v2 (`PRD2`)](./PRD2.md) | [PRD v3 (`PRD3`)](./PRD3.md) | [More Projects Input](./moreProjects.md)
 
 ---
@@ -18,6 +18,7 @@
 | **`v4.1` Admin CMS Scroll Fix & Structured Dropdowns** | Done | Fixed `/admin` native scrolling by disabling Lenis on `/admin*` routes (`LenisProvider enabled={!isAdminRoute}` in `App.jsx` & `LenisContext.jsx`). Created `SelectOrCustom` (`src/components/admin/SelectOrCustom.jsx`) and upgraded Skill Orbs (`Category`, `Icon Preset`, project multi-toggle pills), Projects (`Badge`, `Category`, `Architecture`, clickable `Tech Stack`/`Filter Tags`, auto-incremented serial `order`), Certificates (`Category`, `Tag`), Experience (`Type`), and Dev Log (`Read Time`, tag pills). |
 | **`v4.1` Cross-Tab Responsive Scroll & Spotlight Motion** | Done | Upgraded `ScrollEffects.jsx` (`ScrollReveal` blur-to-focus, `ScrollScaleStage` scroll-scrubbed depth/scale, `SpotlightCard` radial mouse spotlight + mobile tap feedback) and `ScrollProgressBar.jsx` (floating `%` HUD + Back-to-Top button). Applied across **Projects**, **Case Studies** (sticky reading progress bar), **Architecture** (pulsing rail dots), **Certificates**, **Resume**, **About** (pulsing timeline nodes), **Dev Log** (modal article scroll progress), and **Contact** for mobile, laptop, and desktop. |
 | **`v4.2` Google Search Engine Optimization (SEO)** | Done | Migrated canonical domain across `index.html`, `public/robots.txt`, `public/sitemap.xml`, `src/data/profile.js`, and `PageMeta.jsx` to `https://nareshsanjeev.netlify.app/`. Fixed `/favicon.png`, upgraded `Person` & `WebSite` JSON-LD with resume details (`Bengaluru, India`, `AWS (EC2)`, `PVKK Institute of Technology`), added per-route canonical/OG/Twitter/robots management (`noindex` on `/admin*` and `404`), and injected dynamic `SoftwareApplication` + `SoftwareSourceCode` + `BreadcrumbList` JSON-LD schemas on individual project case studies. |
+| **`v4.3` CMS Persistence, Cursor & Case-Study Audit Fixes** | Done | Fixed the root cause of newly added Skills/Career/Profile entries disappearing for 60s on refresh (`usePortfolioQuery` in `src/hooks/usePortfolioData.js` now sets `initialDataUpdatedAt: 0` + `refetchOnMount: "always"` so live MongoDB data loads immediately on every refresh). Added direct admin queries (`getProfile`, `getExperience`, `getEducation`, `getSkills`) + HTML-fallback guard + `formatApiError` in `src/services/api.js`, fixed `ProfileManager.jsx` state syncing via keyed form, preserved `features`/`learnings` on Project edits in `ProjectsManager.jsx`, and added pointer cursors (`cursor: pointer` / `cursor: not-allowed`) across all CMS buttons, tabs, selects, pills, and checkboxes in `src/index.css`. |
 | **Environment Setup** | Ready for User Keys | Created root `.env.example` (`VITE_API_URL`, EmailJS) and `server/.env.example` (dummy `MONGODB_URI`, `JWT_SECRET`, `ADMIN_EMAIL`/`ADMIN_PASSWORD`, `CLOUDINARY_*`). |
 
 ---
