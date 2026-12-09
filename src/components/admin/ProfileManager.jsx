@@ -10,7 +10,7 @@ function ProfileForm({ currentProfile, onSaved }) {
   const existingSocials = currentProfile.socialLinks || [];
   const getSocialUrl = (id, fallback) => {
     const found = existingSocials.find((s) => s.id === id)?.url;
-    if (!found || (id === "instagram" && found.includes("nareshsanjeev07")) || (id === "x" && found.includes("nareshsanjeev07"))) {
+    if (!found || (id === "instagram" && /_mr\.naresh/i.test(found))) {
       return fallback;
     }
     return found;

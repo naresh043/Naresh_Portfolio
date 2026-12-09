@@ -36,7 +36,9 @@ function normalizeSocialLinks(rawLinks) {
   const normalized = rawLinks.map((item) => {
     if (
       item?.id === "instagram" &&
-      (!item.url || item.url.includes("nareshsanjeev07"))
+      (!item.url ||
+        /_mr\.naresh/i.test(item.url) ||
+        /_mr\.naresh/i.test(item.handle || ""))
     ) {
       return {
         ...item,
