@@ -11,6 +11,7 @@ import {
   Loader2,
   CheckCircle2,
 } from "lucide-react";
+import { SiInstagram, SiX } from "react-icons/si";
 import EditorialPageHeader from "../components/motion/EditorialPageHeader";
 import {
   ScrollReveal,
@@ -232,11 +233,17 @@ export default function Contact() {
                     whileTap={{ scale: 0.96 }}
                     className="font-mono-code flex items-center gap-2 border border-white/10 bg-white/[0.02] px-3 py-2 text-xs text-[#EAE4D5] transition hover:border-[#E8470A]"
                   >
-                    <img
-                      src={item.img}
-                      alt={item.title}
-                      className="h-4 w-4 rounded-full object-cover"
-                    />
+                    {item.id === "x" ? (
+                      <SiX className="h-3.5 w-3.5 text-[#EAE4D5]" aria-hidden="true" />
+                    ) : item.id === "instagram" && !item.img ? (
+                      <SiInstagram className="h-4 w-4 text-[#E4405F]" aria-hidden="true" />
+                    ) : item.img ? (
+                      <img
+                        src={item.img}
+                        alt={item.title}
+                        className="h-4 w-4 rounded-full object-cover"
+                      />
+                    ) : null}
                     <span>{item.title}</span>
                   </motion.a>
                 ))}

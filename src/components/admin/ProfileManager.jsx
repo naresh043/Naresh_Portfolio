@@ -7,6 +7,15 @@ import { useProfile } from "../../hooks/usePortfolioData";
 import MediaDropzone from "./MediaDropzone";
 
 function ProfileForm({ currentProfile, onSaved }) {
+  const existingSocials = currentProfile.socialLinks || [];
+  const getSocialUrl = (id, fallback) => {
+    const found = existingSocials.find((s) => s.id === id)?.url;
+    if (!found || (id === "instagram" && found.includes("nareshsanjeev07")) || (id === "x" && found.includes("nareshsanjeev07"))) {
+      return fallback;
+    }
+    return found;
+  };
+
   const [form, setForm] = useState({
     fullName: currentProfile.fullName || "",
     brandName: currentProfile.brandName || "Naresh Sanjeev",
@@ -22,6 +31,11 @@ function ProfileForm({ currentProfile, onSaved }) {
     resumePublicId: currentProfile.resumePublicId || "",
     avatarUrl: currentProfile.avatarUrl || "",
     avatarPublicId: currentProfile.avatarPublicId || "",
+    instagramUrl: getSocialUrl(
+      "instagram",
+      "https://www.instagram.com/nareshsanjeev07"
+    ),
+    xUrl: getSocialUrl("x", "https://x.com/nareshsanjeev07"),
   });
   const [saving, setSaving] = useState(false);
 
@@ -29,9 +43,33 @@ function ProfileForm({ currentProfile, onSaved }) {
     e.preventDefault();
     setSaving(true);
     try {
+      const mergedSocials = [...existingSocials.filter((s) => s.id !== "instagram" && s.id !== "x")];
+      if (form.instagramUrl.trim()) {
+        mergedSocials.push({
+          id: "instagram",
+          title: "Instagram",
+          handle: "@nareshsanjeev07",
+          url: form.instagramUrl.trim(),
+          img: "/insta.png",
+        });
+      }
+      if (form.xUrl.trim()) {
+        mergedSocials.push({
+          id: "x",
+          title: "X",
+          handle: "@nareshsanjeev07",
+          url: form.xUrl.trim(),
+          img: "",
+        });
+      }
+
+      const profileFields = { ...form };
+      delete profileFields.instagramUrl;
+      delete profileFields.xUrl;
       const updated = await adminApi.updateProfile({
         ...currentProfile,
-        ...form,
+        ...profileFields,
+        socialLinks: mergedSocials,
       });
       if (!updated?._id) {
         throw new Error("Profile was not saved by backend API.");
@@ -151,6 +189,35 @@ function ProfileForm({ currentProfile, onSaved }) {
             onChange={(e) => setForm({ ...form, summary: e.target.value })}
             className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
           />
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+              Instagram URL
+            </label>
+            <input
+              type="url"
+              placeholder="https://www.instagram.com/nareshsanjeev07"
+              value={form.instagramUrl}
+              onChange={(e) =>
+                setForm({ ...form, instagramUrl: e.target.value })
+              }
+              className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+            />
+          </div>
+          <div>
+            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+              X (Twitter) URL
+            </label>
+            <input
+              type="url"
+              placeholder="https://x.com/nareshsanjeev07"
+              value={form.xUrl}
+              onChange={(e) => setForm({ ...form, xUrl: e.target.value })}
+              className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+            />
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">

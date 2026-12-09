@@ -12,11 +12,15 @@ import { toast } from "sonner";
 import {
   ArrowRight,
   ArrowUpRight,
+  Check,
   Download,
   Github,
   ExternalLink,
   Copy,
+  MessageSquare,
 } from "lucide-react";
+import { SiGmail, SiInstagram, SiX } from "react-icons/si";
+import { FaGithub, FaLinkedinIn } from "react-icons/fa";
 import CurvedLoop from "../components/helpers/CurvedLoop";
 import ScrambleText from "../components/motion/ScrambleText";
 import {
@@ -156,14 +160,26 @@ export default function Home() {
 
   const featuredProjects = projects.filter((p) => p.featured);
   const currentStage = STACK_STAGES[activeStage];
+  const [copiedEmail, setCopiedEmail] = useState(false);
+
+  const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+    profile.email
+  )}`;
+  const instagramSocial = (profile.socialLinks || []).find(
+    (s) => s.id === "instagram"
+  );
+  const xSocial = (profile.socialLinks || []).find((s) => s.id === "x");
 
   const handleCopyEmail = async (e) => {
     e.preventDefault();
+    e.stopPropagation();
     try {
       await navigator.clipboard.writeText(profile.email);
+      setCopiedEmail(true);
       toast.success("Email copied to clipboard");
+      setTimeout(() => setCopiedEmail(false), 1800);
     } catch {
-      window.location.href = `mailto:${profile.email}`;
+      toast.error("Unable to copy email");
     }
   };
 
@@ -761,36 +777,69 @@ export default function Home() {
           </ScrollReveal>
 
           <div className="mt-10 divide-y divide-white/[0.08] border-y border-white/[0.08]">
-            <button
-              type="button"
-              onClick={handleCopyEmail}
-              className="group flex w-full items-center justify-between py-5 text-left transition"
-            >
-              <div className="flex items-center gap-4 transition-transform duration-200 group-hover:translate-x-2 sm:gap-5">
-                <span className="font-mono-code text-xs text-[#E8470A]">
-                  01
+            <div className="flex w-full items-center justify-between gap-3 py-5">
+              <a
+                href={gmailComposeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Open Gmail to compose email to ${profile.email}`}
+                className="group flex min-w-0 flex-1 items-center gap-3 text-left transition sm:gap-5"
+              >
+                <span className="inline-flex shrink-0 items-center gap-2.5 sm:gap-3">
+                  <span className="font-mono-code text-xs text-[#E8470A]">
+                    01
+                  </span>
+                  <span className="flex h-8 w-8 items-center justify-center border border-white/10 bg-white/[0.03] transition group-hover:border-[#EA4335]/50 group-hover:bg-[#EA4335]/10 sm:h-10 sm:w-10">
+                    <SiGmail
+                      className="h-4 w-4 text-[#EA4335] sm:h-5 sm:w-5"
+                      aria-hidden="true"
+                    />
+                  </span>
                 </span>
-                <span className="font-display text-xl font-bold text-[#EAE4D5]/80 transition group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
-                  Email — {profile.email}
+                <span className="truncate font-display text-xl font-bold text-[#EAE4D5]/80 transition group-hover:translate-x-1.5 group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
+                  Gmail — {profile.email}
                 </span>
-              </div>
-              <span className="inline-flex shrink-0 items-center gap-2 font-mono-code text-xs text-[#EAE4D5]/50 uppercase group-hover:text-[#E8470A]">
-                <Copy className="h-4 w-4" />
-                Copy
-              </span>
-            </button>
+              </a>
+
+              <button
+                type="button"
+                onClick={handleCopyEmail}
+                aria-label={`Copy ${profile.email}`}
+                className="inline-flex shrink-0 items-center gap-2 border border-white/15 bg-white/[0.03] px-3 py-2 font-mono-code text-xs text-[#EAE4D5]/75 uppercase transition hover:border-[#E8470A] hover:text-[#E8470A]"
+              >
+                {copiedEmail ? (
+                  <>
+                    <Check className="h-4 w-4 text-emerald-400" />
+                    <span className="text-emerald-300">Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-4 w-4" />
+                    <span>Copy</span>
+                  </>
+                )}
+              </button>
+            </div>
 
             <a
               href="https://github.com/naresh043"
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex w-full items-center justify-between py-5 transition"
+              className="group flex w-full items-center justify-between gap-3 py-5 transition"
             >
-              <div className="flex items-center gap-4 transition-transform duration-200 group-hover:translate-x-2 sm:gap-5">
-                <span className="font-mono-code text-xs text-[#E8470A]">
-                  02
+              <div className="flex min-w-0 items-center gap-3 transition-transform duration-200 group-hover:translate-x-2 sm:gap-5">
+                <span className="inline-flex shrink-0 items-center gap-2.5 sm:gap-3">
+                  <span className="font-mono-code text-xs text-[#E8470A]">
+                    02
+                  </span>
+                  <span className="flex h-8 w-8 items-center justify-center border border-white/10 bg-white/[0.03] transition group-hover:border-white/40 group-hover:bg-white/[0.08] sm:h-10 sm:w-10">
+                    <FaGithub
+                      className="h-4 w-4 text-[#EAE4D5] sm:h-5 sm:w-5"
+                      aria-hidden="true"
+                    />
+                  </span>
                 </span>
-                <span className="font-display text-xl font-bold text-[#EAE4D5]/80 transition group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
+                <span className="truncate font-display text-xl font-bold text-[#EAE4D5]/80 transition group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
                   GitHub — @naresh043
                 </span>
               </div>
@@ -801,14 +850,75 @@ export default function Home() {
               href="https://www.linkedin.com/in/nareshsanjeev"
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex w-full items-center justify-between py-5 transition"
+              className="group flex w-full items-center justify-between gap-3 py-5 transition"
             >
-              <div className="flex items-center gap-4 transition-transform duration-200 group-hover:translate-x-2 sm:gap-5">
-                <span className="font-mono-code text-xs text-[#E8470A]">
-                  03
+              <div className="flex min-w-0 items-center gap-3 transition-transform duration-200 group-hover:translate-x-2 sm:gap-5">
+                <span className="inline-flex shrink-0 items-center gap-2.5 sm:gap-3">
+                  <span className="font-mono-code text-xs text-[#E8470A]">
+                    03
+                  </span>
+                  <span className="flex h-8 w-8 items-center justify-center border border-white/10 bg-white/[0.03] transition group-hover:border-[#0A66C2]/60 group-hover:bg-[#0A66C2]/15 sm:h-10 sm:w-10">
+                    <FaLinkedinIn
+                      className="h-4 w-4 text-[#0A66C2] sm:h-5 sm:w-5"
+                      aria-hidden="true"
+                    />
+                  </span>
                 </span>
-                <span className="font-display text-xl font-bold text-[#EAE4D5]/80 transition group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
+                <span className="truncate font-display text-xl font-bold text-[#EAE4D5]/80 transition group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
                   LinkedIn — /in/nareshsanjeev
+                </span>
+              </div>
+              <ArrowUpRight className="h-5 w-5 shrink-0 text-[#EAE4D5]/40 transition group-hover:text-[#E8470A]" />
+            </a>
+
+            <a
+              href={
+                instagramSocial?.url ||
+                "https://www.instagram.com/nareshsanjeev07"
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex w-full items-center justify-between gap-3 py-5 transition"
+            >
+              <div className="flex min-w-0 items-center gap-3 transition-transform duration-200 group-hover:translate-x-2 sm:gap-5">
+                <span className="inline-flex shrink-0 items-center gap-2.5 sm:gap-3">
+                  <span className="font-mono-code text-xs text-[#E8470A]">
+                    04
+                  </span>
+                  <span className="flex h-8 w-8 items-center justify-center border border-white/10 bg-white/[0.03] transition group-hover:border-[#E4405F]/60 group-hover:bg-[#E4405F]/15 sm:h-10 sm:w-10">
+                    <SiInstagram
+                      className="h-4 w-4 text-[#E4405F] sm:h-5 sm:w-5"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </span>
+                <span className="truncate font-display text-xl font-bold text-[#EAE4D5]/80 transition group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
+                  Instagram — {instagramSocial?.handle || "@nareshsanjeev07"}
+                </span>
+              </div>
+              <ArrowUpRight className="h-5 w-5 shrink-0 text-[#EAE4D5]/40 transition group-hover:text-[#E8470A]" />
+            </a>
+
+            <a
+              href={xSocial?.url || "https://x.com/nareshsanjeev07"}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex w-full items-center justify-between gap-3 py-5 transition"
+            >
+              <div className="flex min-w-0 items-center gap-3 transition-transform duration-200 group-hover:translate-x-2 sm:gap-5">
+                <span className="inline-flex shrink-0 items-center gap-2.5 sm:gap-3">
+                  <span className="font-mono-code text-xs text-[#E8470A]">
+                    05
+                  </span>
+                  <span className="flex h-8 w-8 items-center justify-center border border-white/10 bg-white/[0.03] transition group-hover:border-white/40 group-hover:bg-white/[0.08] sm:h-10 sm:w-10">
+                    <SiX
+                      className="h-4 w-4 text-[#EAE4D5] sm:h-5 sm:w-5"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </span>
+                <span className="truncate font-display text-xl font-bold text-[#EAE4D5]/80 transition group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
+                  X — {xSocial?.handle || "@nareshsanjeev07"}
                 </span>
               </div>
               <ArrowUpRight className="h-5 w-5 shrink-0 text-[#EAE4D5]/40 transition group-hover:text-[#E8470A]" />
@@ -816,13 +926,21 @@ export default function Home() {
 
             <Link
               to="/contact"
-              className="group flex w-full items-center justify-between py-5 transition"
+              className="group flex w-full items-center justify-between gap-3 py-5 transition"
             >
-              <div className="flex items-center gap-4 transition-transform duration-200 group-hover:translate-x-2 sm:gap-5">
-                <span className="font-mono-code text-xs text-[#E8470A]">
-                  04
+              <div className="flex min-w-0 items-center gap-3 transition-transform duration-200 group-hover:translate-x-2 sm:gap-5">
+                <span className="inline-flex shrink-0 items-center gap-2.5 sm:gap-3">
+                  <span className="font-mono-code text-xs text-[#E8470A]">
+                    06
+                  </span>
+                  <span className="flex h-8 w-8 items-center justify-center border border-white/10 bg-white/[0.03] transition group-hover:border-[#E8470A]/50 group-hover:bg-[#E8470A]/15 sm:h-10 sm:w-10">
+                    <MessageSquare
+                      className="h-4 w-4 text-[#E8470A] sm:h-5 sm:w-5"
+                      aria-hidden="true"
+                    />
+                  </span>
                 </span>
-                <span className="font-display text-xl font-bold text-[#EAE4D5]/80 transition group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
+                <span className="truncate font-display text-xl font-bold text-[#EAE4D5]/80 transition group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
                   Direct Message Form
                 </span>
               </div>

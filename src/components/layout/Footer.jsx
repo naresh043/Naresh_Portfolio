@@ -34,7 +34,7 @@ export default function Footer({ onOpenPalette }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {(profile.socialLinks || []).slice(0, 4).map((item) => (
+            {(profile.socialLinks || []).map((item) => (
               <a
                 key={item.id}
                 href={item.url}
