@@ -70,7 +70,7 @@ export default function AdminDashboard() {
 
   return (
     <>
-      <PageMeta title="Admin CMS" />
+      <PageMeta title="Admin CMS" path="/admin" noindex />
       <div className="min-h-screen bg-[#0a0a0a] text-[#EAE4D5]">
         {/* Admin Top Header */}
         <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0a0a0a]/95 px-4 py-3 backdrop-blur-md sm:px-8">

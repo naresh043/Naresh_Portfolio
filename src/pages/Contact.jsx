@@ -17,7 +17,7 @@ import {
   ScrollScaleStage,
   SpotlightCard,
 } from "../components/motion/ScrollEffects";
-import PageMeta from "../components/layout/PageMeta";
+import PageMeta, { SITE_URL } from "../components/layout/PageMeta";
 import { useProfile } from "../hooks/usePortfolioData";
 
 export default function Contact() {
@@ -125,8 +125,16 @@ export default function Contact() {
   return (
     <>
       <PageMeta
-        title="Contact"
-        description="Get in touch with Naresh Sanjeev for MERN Stack Developer roles, frontend engineering, or project collaboration."
+        title="Contact & Hire — Bengaluru, India"
+        description="Contact Naresh Sanjeev (naresh732003@gmail.com | Bengaluru, India) for MERN Stack Developer, React.js, or Full-Stack Developer roles."
+        path="/contact"
+        keywords="Hire Naresh Sanjeev, Contact Naresh Sanjeev, MERN Stack Developer Bengaluru, React Developer Hire"
+        schema={{
+          "@context": "https://schema.org",
+          "@type": "ContactPage",
+          name: "Contact Naresh Sanjeev",
+          url: `${SITE_URL}/contact`,
+        }}
       />
 
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-8">

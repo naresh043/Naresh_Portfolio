@@ -20,7 +20,7 @@ import {
   ScrollScaleStage,
   SpotlightCard,
 } from "../components/motion/ScrollEffects";
-import PageMeta from "../components/layout/PageMeta";
+import PageMeta, { SITE_URL } from "../components/layout/PageMeta";
 import ProjectPlaceholder from "../components/ui/ProjectPlaceholder";
 import { PROJECT_CATEGORIES } from "../data/projects";
 import { useProjects } from "../hooks/usePortfolioData";
@@ -80,8 +80,25 @@ export default function Projects() {
   return (
     <>
       <PageMeta
-        title="Projects"
-        description="Full-stack MERN and React projects archive with editorial case studies by Naresh Sanjeev."
+        title="MERN Stack & React Projects"
+        description="Full-stack MERN, React.js, Redux Toolkit, and JWT RBAC projects built by Naresh Sanjeev including Inventory & Order Management System and E-Tech E-Learning Platform."
+        path="/projects"
+        keywords="Naresh Sanjeev Projects, Inventory & Order Management System, E-Tech E-Learning Platform, MERN Stack Projects, React Portfolio Projects"
+        schema={{
+          "@context": "https://schema.org",
+          "@type": "CollectionPage",
+          name: "Featured Projects by Naresh Sanjeev",
+          url: `${SITE_URL}/projects`,
+          mainEntity: {
+            "@type": "ItemList",
+            itemListElement: projects.map((p, idx) => ({
+              "@type": "ListItem",
+              position: idx + 1,
+              name: p.title,
+              url: `${SITE_URL}/projects/${p.slug}`,
+            })),
+          },
+        }}
       />
 
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-8">
@@ -196,7 +213,7 @@ export default function Projects() {
                     {project.image ? (
                       <ScrollParallaxImage
                         src={project.image}
-                        alt={project.title}
+                        alt={`${project.title} — ${project.badge} (${project.tech.slice(0, 3).join(", ")}) by Naresh Sanjeev`}
                       />
                     ) : (
                       <ProjectPlaceholder

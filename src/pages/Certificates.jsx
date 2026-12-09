@@ -8,7 +8,7 @@ import {
   ScrollScaleStage,
   SpotlightCard,
 } from "../components/motion/ScrollEffects";
-import PageMeta from "../components/layout/PageMeta";
+import PageMeta, { SITE_URL } from "../components/layout/PageMeta";
 import { CERTIFICATE_TABS } from "../data/certificates";
 import { useCertificates } from "../hooks/usePortfolioData";
 
@@ -52,8 +52,18 @@ export default function Certificates() {
   return (
     <>
       <PageMeta
-        title="Certificates"
-        description="Verified technical, full-stack, and engineering certifications earned by Sanjeevappa Gari Naresh."
+        title="Certifications & Full-Stack Training"
+        description="Verified technical, AlterSquare internship, JavaScript, Figma, and engineering certifications earned by Naresh Sanjeev (Sanjeevappa Gari Naresh)."
+        path="/certificates"
+        keywords="Naresh Sanjeev Certificates, AlterSquare Internship Certificate, Full-Stack Developer Certifications"
+        schema={{
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+            { "@type": "ListItem", position: 2, name: "Certificates", item: `${SITE_URL}/certificates` },
+          ],
+        }}
       />
 
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-8">

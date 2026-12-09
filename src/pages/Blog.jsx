@@ -10,7 +10,7 @@ import {
   ScrollScaleStage,
   SpotlightCard,
 } from "../components/motion/ScrollEffects";
-import PageMeta from "../components/layout/PageMeta";
+import PageMeta, { SITE_URL } from "../components/layout/PageMeta";
 import { usePosts } from "../hooks/usePortfolioData";
 import { isApiConfigured, voteOnPost } from "../services/api";
 
@@ -186,8 +186,21 @@ export default function Blog() {
   return (
     <>
       <PageMeta
-        title="Dev Log"
-        description="Engineering notes on MERN stack architecture, RBAC with JWT, RTK Query, and production frontend workflows by Naresh Sanjeev."
+        title="Engineering Dev Log & MERN Notes"
+        description="Engineering notes on MERN stack architecture, 4-role RBAC with JWT, RTK Query caching, and production React workflows by Naresh Sanjeev."
+        path="/blog"
+        keywords="Naresh Sanjeev Dev Log, MERN Engineering Notes, JWT RBAC Guide, RTK Query Best Practices"
+        schema={{
+          "@context": "https://schema.org",
+          "@type": "Blog",
+          name: "Naresh Sanjeev Developer Dev Log",
+          url: `${SITE_URL}/blog`,
+          author: {
+            "@type": "Person",
+            name: "Naresh Sanjeev",
+            url: SITE_URL,
+          },
+        }}
       />
 
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-8">

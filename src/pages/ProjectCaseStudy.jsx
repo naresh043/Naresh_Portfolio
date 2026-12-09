@@ -1,8 +1,8 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { Link, useParams } from "react-router-dom";
 import { motion, useScroll, useSpring, useTransform } from "framer-motion";
 import { ArrowLeft, ArrowRight, ExternalLink, Github } from "lucide-react";
-import PageMeta from "../components/layout/PageMeta";
+import PageMeta, { SITE_URL } from "../components/layout/PageMeta";
 import {
   ScrollReveal,
   ScrollScaleStage,
@@ -29,29 +29,109 @@ export default function ProjectCaseStudy() {
   });
   const articleBar = useSpring(articleScroll, { stiffness: 160, damping: 24 });
 
+  const projectSchema = useMemo(() => {
+    if (!project) return null;
+    const canonical = `${SITE_URL}/projects/${project.slug}`;
+    return {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "SoftwareApplication",
+          name: project.title,
+          description: project.summary,
+          url: canonical,
+          applicationCategory: "DeveloperApplication",
+          operatingSystem: "Web",
+          keywords: (project.tech || []).join(", "),
+          author: {
+            "@type": "Person",
+            name: "Naresh Sanjeev",
+            alternateName: "Sanjeevappa Gari Naresh",
+            url: SITE_URL,
+          },
+          ...(project.liveUrl ? { sameAs: project.liveUrl } : {}),
+        },
+        ...(project.repoUrl
+          ? [
+              {
+                "@type": "SoftwareSourceCode",
+                name: project.title,
+                description: project.summary,
+                codeRepository: project.repoUrl,
+                programmingLanguage: project.tech || [],
+                author: {
+                  "@type": "Person",
+                  name: "Naresh Sanjeev",
+                  url: SITE_URL,
+                },
+              },
+            ]
+          : []),
+        {
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            {
+              "@type": "ListItem",
+              position: 1,
+              name: "Home",
+              item: `${SITE_URL}/`,
+            },
+            {
+              "@type": "ListItem",
+              position: 2,
+              name: "Projects",
+              item: `${SITE_URL}/projects`,
+            },
+            {
+              "@type": "ListItem",
+              position: 3,
+              name: project.title,
+              item: canonical,
+            },
+          ],
+        },
+      ],
+    };
+  }, [project]);
+
   if (!project) {
     return (
-      <div className="mx-auto flex min-h-[65vh] max-w-2xl flex-col items-center justify-center px-4 text-center">
-        <p className="font-mono-code text-xs tracking-[0.25em] text-[#E8470A] uppercase">
-          404 {"//"} CASE STUDY NOT FOUND
-        </p>
-        <h1 className="font-display mt-3 text-5xl font-black text-[#EAE4D5]">
-          Project Not Found
-        </h1>
-        <Link
-          to="/projects"
-          className="font-mono-code mt-6 inline-flex items-center gap-2 bg-[#E8470A] px-5 py-2.5 text-xs font-semibold tracking-[0.16em] text-white uppercase"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Projects
-        </Link>
-      </div>
+      <>
+        <PageMeta
+          title="Project Not Found"
+          path={`/projects/${slug || ""}`}
+          noindex
+        />
+        <div className="mx-auto flex min-h-[65vh] max-w-2xl flex-col items-center justify-center px-4 text-center">
+          <p className="font-mono-code text-xs tracking-[0.25em] text-[#E8470A] uppercase">
+            404 {"//"} CASE STUDY NOT FOUND
+          </p>
+          <h1 className="font-display mt-3 text-5xl font-black text-[#EAE4D5]">
+            Project Not Found
+          </h1>
+          <Link
+            to="/projects"
+            className="font-mono-code mt-6 inline-flex items-center gap-2 bg-[#E8470A] px-5 py-2.5 text-xs font-semibold tracking-[0.16em] text-white uppercase"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to Projects
+          </Link>
+        </div>
+      </>
     );
   }
 
   return (
     <>
-      <PageMeta title={project.title} description={project.summary} />
+      <PageMeta
+        title={`${project.title} — ${project.badge} Case Study`}
+        description={`${project.summary} Built by Naresh Sanjeev using ${project.tech.join(", ")} (${project.specs.architecture}).`}
+        path={`/projects/${project.slug}`}
+        image={project.image}
+        type="article"
+        keywords={`${project.title}, ${project.tech.join(", ")}, Naresh Sanjeev, MERN Stack Project`}
+        schema={projectSchema}
+      />
 
       <article
         ref={articleRef}
@@ -142,7 +222,7 @@ export default function ProjectCaseStudy() {
               <motion.img
                 style={{ y: imageY, scale: 1.08 }}
                 src={project.image}
-                alt={project.title}
+                alt={`${project.title} — ${project.badge} built with ${project.tech.slice(0, 4).join(", ")} by Naresh Sanjeev`}
                 className="h-full w-full object-cover"
               />
             ) : (

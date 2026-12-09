@@ -5,7 +5,7 @@ import PageMeta from "../components/layout/PageMeta";
 export default function NotFound() {
   return (
     <>
-      <PageMeta title="404 Not Found" />
+      <PageMeta title="404 Not Found" noindex />
       <div className="mx-auto flex min-h-[65vh] max-w-xl flex-col items-center justify-center px-4 text-center">
         <span className="font-mono-code border border-[#E8470A]/40 bg-[#E8470A]/10 px-3 py-1 text-xs font-semibold tracking-widest text-[#E8470A] uppercase">
           404 // ROUTE NOT FOUND

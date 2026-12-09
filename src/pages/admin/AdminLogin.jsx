@@ -46,7 +46,7 @@ export default function AdminLogin() {
 
   return (
     <>
-      <PageMeta title="Admin Login" />
+      <PageMeta title="Admin Login" path="/admin/login" noindex />
       <div className="dot-grid-bg flex min-h-screen items-center justify-center bg-[#0a0a0a] px-4 py-12">
         <div className="studio-panel w-full max-w-md p-7 sm:p-9">
           <div className="flex items-center justify-between border-b border-white/10 pb-4">

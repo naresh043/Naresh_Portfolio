@@ -9,7 +9,7 @@ import {
   ScrollScaleStage,
   SpotlightCard,
 } from "../components/motion/ScrollEffects";
-import PageMeta from "../components/layout/PageMeta";
+import PageMeta, { SITE_URL } from "../components/layout/PageMeta";
 import { CORE_PILLARS } from "../data/experience";
 import { useAboutData } from "../hooks/usePortfolioData";
 
@@ -31,8 +31,23 @@ export default function About() {
   return (
     <>
       <PageMeta
-        title="About & Journey"
-        description="Background, AlterSquare Full-Stack internship experience, engineering principles, and education timeline of Sanjeevappa Gari Naresh."
+        title="About & Experience — AlterSquare Intern & B.Tech"
+        description="Background, AlterSquare Full-Stack Developer internship, PVKK Institute of Technology (7.95 CGPA), and engineering journey of Naresh Sanjeev."
+        path="/about"
+        keywords="About Naresh Sanjeev, AlterSquare Internship, PVKK Institute of Technology, Sanjeevappa Gari Naresh Experience"
+        schema={{
+          "@context": "https://schema.org",
+          "@type": "AboutPage",
+          name: "About Naresh Sanjeev",
+          url: `${SITE_URL}/about`,
+          mainEntity: {
+            "@type": "Person",
+            name: "Naresh Sanjeev",
+            alternateName: "Sanjeevappa Gari Naresh",
+            alumniOf: "PVKK Institute of Technology",
+            jobTitle: "MERN Stack Developer",
+          },
+        }}
       />
 
       <div className="mx-auto flex max-w-5xl flex-col gap-12 px-4 py-12 sm:px-8">

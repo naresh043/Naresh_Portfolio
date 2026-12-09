@@ -7,12 +7,12 @@ export const PROFILE = {
   summary:
     "Frontend / MERN Stack Developer with hands-on experience building responsive, role-based web applications using React, Redux Toolkit, and REST APIs. Strong foundation in JavaScript, component-based architecture, and state management. Experienced in integrating backend APIs, implementing JWT-based authentication, and handling role-based access control.",
   availability: "Open to Full-Stack / Frontend Roles",
-  location: "India",
+  location: "Bengaluru, India",
   expertise: "MERN & Role-Based Apps",
   email: "naresh732003@gmail.com",
   phone: "+91 9703328790",
   resumeUrl: "/nareshresume.pdf",
-  portfolioUrl: "https://nareshsanjeeevportfolio.netlify.app/",
+  portfolioUrl: "https://nareshsanjeev.netlify.app/",
   professions: [
     "MERN Stack Developer",
     "Frontend Developer",

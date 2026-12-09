@@ -18,7 +18,7 @@ import {
   ScrollScaleStage,
   SpotlightCard,
 } from "../components/motion/ScrollEffects";
-import PageMeta from "../components/layout/PageMeta";
+import PageMeta, { SITE_URL } from "../components/layout/PageMeta";
 import { RESUME_SKILLS } from "../data/skills";
 import { useAboutData, useProjects } from "../hooks/usePortfolioData";
 
@@ -40,8 +40,22 @@ export default function Resume() {
   return (
     <>
       <PageMeta
-        title="Resume"
-        description="Executive CV & downloadable PDF resume of Sanjeevappa Gari Naresh — MERN Stack Developer."
+        title="Resume & CV — MERN Stack Developer"
+        description="Executive CV & downloadable PDF resume of Naresh Sanjeev (Sanjeevappa Gari Naresh) — Software Engineer & MERN Stack Developer in Bengaluru, India."
+        path="/resume"
+        keywords="Naresh Sanjeev Resume, Sanjeevappa Gari Naresh CV, MERN Stack Developer Resume, Bengaluru React Developer Resume"
+        schema={{
+          "@context": "https://schema.org",
+          "@type": "ProfilePage",
+          url: `${SITE_URL}/resume`,
+          mainEntity: {
+            "@type": "Person",
+            name: "Naresh Sanjeev",
+            alternateName: "Sanjeevappa Gari Naresh",
+            jobTitle: "MERN Stack Developer",
+            url: SITE_URL,
+          },
+        }}
       />
 
       <div className="mx-auto max-w-5xl px-4 py-12 sm:px-8">

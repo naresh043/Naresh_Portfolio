@@ -180,8 +180,8 @@ export default function Home() {
   return (
     <>
       <PageMeta
-        title="Home"
-        description="Sanjeevappa Gari Naresh — MERN Stack & Full-Stack Developer crafting responsive interfaces, JWT RBAC systems, and high-craft web applications."
+        path="/"
+        description="I'm Naresh Sanjeev (Sanjeevappa Gari Naresh), a MERN Stack Developer specializing in React.js, Redux Toolkit, Node.js, Express.js, MongoDB, and AWS EC2. Explore my projects, technical skills, certifications, and professional experience."
       />
 
       {/* ================= ACT 00 + ACT 01: SCROLL-SCRUBBED HERO + CURTAIN OVERLAP ================= */}

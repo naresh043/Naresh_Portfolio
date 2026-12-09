@@ -26,7 +26,7 @@ import {
   ScrollScaleStage,
   SpotlightCard,
 } from "../components/motion/ScrollEffects";
-import PageMeta from "../components/layout/PageMeta";
+import PageMeta, { SITE_URL } from "../components/layout/PageMeta";
 import { useProjects, useSkillsData } from "../hooks/usePortfolioData";
 
 const SKILL_ICONS = {
@@ -113,8 +113,18 @@ export default function Skills() {
   return (
     <>
       <PageMeta
-        title="System Architecture & Tech"
-        description="How Naresh Sanjeev architects MERN applications end-to-end plus interactive tech traceability across shipped projects."
+        title="System Architecture & MERN Tech Stack"
+        description="How Naresh Sanjeev architects full-stack MERN applications from React.js and Redux Toolkit UI down to JWT-protected Express APIs, MongoDB, and AWS EC2."
+        path="/skills"
+        keywords="Naresh Sanjeev Skills, MERN Stack Architecture, React.js, Redux Toolkit, RTK Query, Node.js, Express.js, MongoDB, JWT RBAC, AWS EC2"
+        schema={{
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+            { "@type": "ListItem", position: 2, name: "Architecture & Skills", item: `${SITE_URL}/skills` },
+          ],
+        }}
       />
 
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-8">
