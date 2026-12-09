@@ -137,6 +137,7 @@ export function ScrollParallaxImage({
         src={src}
         alt={alt}
         loading={loading}
+        decoding="async"
         style={{ y, scale }}
         className="h-full w-full object-cover will-change-transform"
       />

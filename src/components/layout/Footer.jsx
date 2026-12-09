@@ -1,6 +1,8 @@
+import { memo } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Command } from "lucide-react";
 import { useProfile } from "../../hooks/usePortfolioData";
+import { getSafeHref } from "../../utils/safeUrl";
 
 const FOOTER_LINKS = [
   { label: "Home", to: "/" },
@@ -13,7 +15,7 @@ const FOOTER_LINKS = [
   { label: "Contact", to: "/contact" },
 ];
 
-export default function Footer({ onOpenPalette }) {
+function Footer({ onOpenPalette }) {
   const profile = useProfile();
 
   return (
@@ -37,7 +39,7 @@ export default function Footer({ onOpenPalette }) {
             {(profile.socialLinks || []).map((item) => (
               <a
                 key={item.id}
-                href={item.url}
+                href={getSafeHref(item.url, "#")}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-mono-code inline-flex items-center gap-1 rounded border border-white/15 bg-white/[0.02] px-3 py-1.5 text-[11px] tracking-wider text-[#EAE4D5]/80 uppercase transition hover:border-[#E8470A] hover:text-white"
@@ -82,3 +84,5 @@ export default function Footer({ onOpenPalette }) {
     </footer>
   );
 }
+
+export default memo(Footer);

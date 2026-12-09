@@ -40,7 +40,18 @@ api.interceptors.response.use(
     }
     return response;
   },
-  (error) => Promise.reject(error)
+  (error) => {
+    const status = error?.response?.status;
+    const reqUrl = error?.config?.url || "";
+    if (status === 401 && !reqUrl.includes("/auth/login")) {
+      try {
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
+      } catch {
+        // ignore storage errors
+      }
+    }
+    return Promise.reject(error);
+  }
 );
 
 export function formatApiError(err, fallback = "Request failed") {

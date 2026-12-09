@@ -24,6 +24,7 @@ import PageMeta, { SITE_URL } from "../components/layout/PageMeta";
 import ProjectPlaceholder from "../components/ui/ProjectPlaceholder";
 import { PROJECT_CATEGORIES } from "../data/projects";
 import { useProjects } from "../hooks/usePortfolioData";
+import { getSafeHref } from "../utils/safeUrl";
 
 export default function Projects() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -281,9 +282,9 @@ export default function Projects() {
                     </div>
 
                     <div className="flex items-center gap-2">
-                      {project.repoUrl && (
+                      {getSafeHref(project.repoUrl) && (
                         <a
-                          href={project.repoUrl}
+                          href={getSafeHref(project.repoUrl)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="font-mono-code inline-flex items-center gap-1.5 border border-white/15 px-3 py-1.5 text-[11px] text-[#EAE4D5]/80 uppercase transition hover:border-white/40"
@@ -292,9 +293,9 @@ export default function Projects() {
                           Code
                         </a>
                       )}
-                      {project.liveUrl ? (
+                      {getSafeHref(project.liveUrl) ? (
                         <a
-                          href={project.liveUrl}
+                          href={getSafeHref(project.liveUrl)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="font-mono-code inline-flex items-center gap-1.5 bg-[#E8470A] px-3 py-1.5 text-[11px] font-semibold text-white uppercase transition hover:bg-[#ff5719]"

@@ -30,8 +30,9 @@ import {
 import ProjectPlaceholder from "../components/ui/ProjectPlaceholder";
 import PageMeta from "../components/layout/PageMeta";
 import { useLenis } from "../context/LenisContext";
-import profileImg from "../../assets/photos/NareshPhoto.jpg";
+import profileImg from "../assets/naresh-portrait.jpg";
 import { useProfile, useProjects } from "../hooks/usePortfolioData";
+import { getSafeHref } from "../utils/safeUrl";
 
 const STACK_STAGES = [
   {
@@ -301,7 +302,7 @@ export default function Home() {
                 </Link>
 
                 <a
-                  href={profile.resumeUrl}
+                  href={getSafeHref(profile.resumeUrl, "/nareshresume.pdf")}
                   download="Naresh_Sanjeev_Resume.pdf"
                   onClick={() => toast.success("Downloading Resume PDF...")}
                   className="font-mono-code inline-flex items-center gap-2 border border-white/20 bg-white/[0.03] px-4 py-2.5 text-xs font-semibold tracking-[0.16em] text-[#EAE4D5] uppercase transition hover:border-[#E8470A] hover:text-white sm:px-5 sm:py-3"
@@ -337,8 +338,13 @@ export default function Home() {
                 className="relative z-10 h-40 w-40 overflow-hidden rounded-2xl border border-[#E8470A]/60 bg-[#0a0a0a] shadow-[0_0_55px_rgba(232,71,10,0.22)] sm:h-52 sm:w-52"
               >
                 <img
-                  src={profile.avatarUrl || profileImg}
+                  src={getSafeHref(profile.avatarUrl, profileImg) || profileImg}
                   alt={profile.fullName}
+                  width={1200}
+                  height={900}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
                   className="h-full w-full object-cover"
                 />
               </motion.div>
@@ -430,9 +436,9 @@ export default function Home() {
                           <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
 
-                        {project.liveUrl && (
+                        {getSafeHref(project.liveUrl) && (
                           <a
-                            href={project.liveUrl}
+                            href={getSafeHref(project.liveUrl)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="font-mono-code inline-flex items-center gap-1.5 border border-white/15 px-3.5 py-2.5 text-xs tracking-[0.14em] text-[#EAE4D5]/80 uppercase transition hover:border-[#E8470A] hover:text-white"
@@ -442,9 +448,9 @@ export default function Home() {
                           </a>
                         )}
 
-                        {project.repoUrl && (
+                        {getSafeHref(project.repoUrl) && (
                           <a
-                            href={project.repoUrl}
+                            href={getSafeHref(project.repoUrl)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="font-mono-code inline-flex items-center gap-1.5 border border-white/15 px-3.5 py-2.5 text-xs tracking-[0.14em] text-[#EAE4D5]/80 uppercase transition hover:border-white/40 hover:text-white"
@@ -872,10 +878,10 @@ export default function Home() {
             </a>
 
             <a
-              href={
-                instagramSocial?.url ||
+              href={getSafeHref(
+                instagramSocial?.url,
                 "https://www.instagram.com/nareshsanjeev07"
-              }
+              )}
               target="_blank"
               rel="noopener noreferrer"
               className="group flex w-full items-center justify-between gap-3 py-5 transition"
@@ -900,7 +906,10 @@ export default function Home() {
             </a>
 
             <a
-              href={xSocial?.url || "https://x.com/nareshsanjeev07"}
+              href={getSafeHref(
+                xSocial?.url,
+                "https://x.com/nareshsanjeev07"
+              )}
               target="_blank"
               rel="noopener noreferrer"
               className="group flex w-full items-center justify-between gap-3 py-5 transition"

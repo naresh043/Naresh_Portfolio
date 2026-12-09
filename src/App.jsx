@@ -1,14 +1,14 @@
-import { Suspense, lazy, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import Footer from "./components/layout/Footer";
 import ErrorBoundary from "./components/layout/ErrorBoundary";
-import CommandPalette from "./components/layout/CommandPalette";
 import BootPreloader from "./components/motion/BootPreloader";
 import CustomCursor from "./components/motion/CustomCursor";
 import ScrollProgressBar from "./components/motion/ScrollProgressBar";
 import { LenisProvider } from "./context/LenisContext";
 
+const CommandPalette = lazy(() => import("./components/layout/CommandPalette"));
 const Home = lazy(() => import("./pages/Home"));
 const Projects = lazy(() => import("./pages/Projects"));
 const ProjectCaseStudy = lazy(() => import("./pages/ProjectCaseStudy"));
@@ -37,8 +37,27 @@ function PageLoader() {
 
 export default function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteMounted, setPaletteMounted] = useState(false);
   const { pathname } = useLocation();
   const isAdminRoute = pathname.startsWith("/admin");
+
+  const openPalette = useCallback(() => {
+    setPaletteMounted(true);
+    setPaletteOpen(true);
+  }, []);
+
+  useEffect(() => {
+    if (isAdminRoute) return undefined;
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteMounted(true);
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isAdminRoute]);
 
   return (
     <LenisProvider enabled={!isAdminRoute} paused={paletteOpen}>
@@ -48,8 +67,12 @@ export default function App() {
             <ScrollProgressBar />
             <BootPreloader />
             <CustomCursor />
-            <Navbar onOpenPalette={() => setPaletteOpen(true)} />
-            <CommandPalette open={paletteOpen} setOpen={setPaletteOpen} />
+            <Navbar onOpenPalette={openPalette} />
+            {paletteMounted && (
+              <Suspense fallback={null}>
+                <CommandPalette open={paletteOpen} setOpen={setPaletteOpen} />
+              </Suspense>
+            )}
           </>
         )}
 
@@ -75,9 +98,7 @@ export default function App() {
           </ErrorBoundary>
         </main>
 
-        {!isAdminRoute && (
-          <Footer onOpenPalette={() => setPaletteOpen(true)} />
-        )}
+        {!isAdminRoute && <Footer onOpenPalette={openPalette} />}
       </div>
     </LenisProvider>
   );

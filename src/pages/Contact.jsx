@@ -20,6 +20,7 @@ import {
 } from "../components/motion/ScrollEffects";
 import PageMeta, { SITE_URL } from "../components/layout/PageMeta";
 import { useProfile } from "../hooks/usePortfolioData";
+import { getSafeHref } from "../utils/safeUrl";
 
 export default function Contact() {
   const profile = useProfile();
@@ -226,7 +227,7 @@ export default function Contact() {
                 {(profile.socialLinks || []).map((item) => (
                   <motion.a
                     key={item.id}
-                    href={item.url}
+                    href={getSafeHref(item.url, "#")}
                     target="_blank"
                     rel="noopener noreferrer"
                     whileHover={{ scale: 1.05, y: -2 }}

@@ -10,6 +10,7 @@ import {
 } from "../components/motion/ScrollEffects";
 import ProjectPlaceholder from "../components/ui/ProjectPlaceholder";
 import { useProjectBySlug } from "../hooks/usePortfolioData";
+import { getSafeHref } from "../utils/safeUrl";
 
 export default function ProjectCaseStudy() {
   const { slug } = useParams();
@@ -182,9 +183,9 @@ export default function ProjectCaseStudy() {
           </p>
 
           <div className="mt-7 flex flex-wrap gap-3">
-            {project.liveUrl ? (
+            {getSafeHref(project.liveUrl) ? (
               <a
-                href={project.liveUrl}
+                href={getSafeHref(project.liveUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-5 py-3 text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#ff5719]"
@@ -198,9 +199,9 @@ export default function ProjectCaseStudy() {
               </span>
             )}
 
-            {project.repoUrl && (
+            {getSafeHref(project.repoUrl) && (
               <a
-                href={project.repoUrl}
+                href={getSafeHref(project.repoUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-mono-code inline-flex items-center gap-2 border border-white/20 bg-white/[0.03] px-5 py-3 text-xs font-semibold tracking-[0.16em] text-[#EAE4D5] uppercase transition hover:border-white/50"
