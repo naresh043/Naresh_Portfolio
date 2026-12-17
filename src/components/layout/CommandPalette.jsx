@@ -16,8 +16,13 @@ import {
   ExternalLink,
   Search,
 } from "lucide-react";
-import { useProfile, useProjects } from "../../hooks/usePortfolioData";
+import {
+  usePosts,
+  useProfile,
+  useProjects,
+} from "../../hooks/usePortfolioData";
 import { getSafeHref } from "../../utils/safeUrl";
+import { trackSessionHit } from "../../utils/analytics";
 
 const NAV_COMMANDS = [
   { label: "Home", to: "/", icon: Home },
@@ -35,6 +40,7 @@ export default function CommandPalette({ open, setOpen }) {
   const [search, setSearch] = useState("");
   const profile = useProfile();
   const projects = useProjects();
+  const posts = usePosts();
 
   const runAction = (fn) => {
     setOpen(false);
@@ -113,6 +119,26 @@ export default function CommandPalette({ open, setOpen }) {
           ))}
         </Command.Group>
 
+        <Command.Group heading="Dev Log">
+          {posts.map((post) => (
+            <Command.Item
+              key={post.id || post.slug}
+              value={`blog post ${post.title} ${(post.tags || []).join(" ")}`}
+              onSelect={() =>
+                runAction(() => navigate(`/blog/${post.slug || post.id}`))
+              }
+            >
+              <span className="flex items-center gap-2.5">
+                <BookOpen className="h-4 w-4 text-[#E8470A]" />
+                <span>{post.title}</span>
+              </span>
+              <span className="font-mono-code text-[11px] text-[#EAE4D5]/55">
+                Read Note →
+              </span>
+            </Command.Item>
+          ))}
+        </Command.Group>
+
         <Command.Group heading="Quick Actions">
           <Command.Item
             value="copy email naresh732003@gmail.com"
@@ -138,6 +164,7 @@ export default function CommandPalette({ open, setOpen }) {
                 a.href = safeResume;
                 a.download = "Naresh_Sanjeev_Resume.pdf";
                 a.click();
+                trackSessionHit("resume", "pdf");
                 toast.success("Downloading Resume PDF...");
               })
             }

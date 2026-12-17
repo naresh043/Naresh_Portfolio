@@ -149,6 +149,19 @@ export default function About() {
                   </span>
                 </div>
 
+                {Array.isArray(exp.stack) && exp.stack.length > 0 && (
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {exp.stack.map((tech) => (
+                      <span
+                        key={tech}
+                        className="font-mono-code border border-white/10 bg-white/[0.02] px-2.5 py-0.5 text-[10px] tracking-wider text-[#EAE4D5]/75 uppercase"
+                      >
+                        {tech}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
                 <ul className="mt-5 space-y-2">
                   {exp.bullets.map((b) => (
                     <li

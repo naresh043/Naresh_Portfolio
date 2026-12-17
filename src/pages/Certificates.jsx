@@ -1,16 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Search, Eye, X, ChevronLeft, ChevronRight } from "lucide-react";
-import EditorialPageHeader from "../components/motion/EditorialPageHeader";
 import {
-  ScrollParallaxCard,
-  ScrollReveal,
-  ScrollScaleStage,
-  SpotlightCard,
-} from "../components/motion/ScrollEffects";
+  Search,
+  Eye,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+} from "lucide-react";
+import EditorialPageHeader from "../components/motion/EditorialPageHeader";
+import { ScrollReveal, SpotlightCard } from "../components/motion/ScrollEffects";
 import PageMeta, { SITE_URL } from "../components/layout/PageMeta";
 import { CERTIFICATE_TABS } from "../data/certificates";
 import { useCertificates } from "../hooks/usePortfolioData";
+import { useModalLock } from "../hooks/useModalLock";
+import { getSafeHref } from "../utils/safeUrl";
 
 export default function Certificates() {
   const [tab, setTab] = useState("all");
@@ -33,6 +37,8 @@ export default function Certificates() {
 
   const selectedCert =
     selectedIndex !== null ? filtered[selectedIndex] ?? null : null;
+
+  useModalLock(Boolean(selectedCert));
 
   useEffect(() => {
     if (selectedIndex === null) return undefined;
@@ -119,57 +125,65 @@ export default function Certificates() {
           <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             <AnimatePresence mode="popLayout">
               {filtered.map((cert, idx) => (
-                <ScrollScaleStage
+                <ScrollReveal
                   key={cert.id}
-                  yRange={24 + (idx % 2) * 14}
-                  minScale={0.93}
-                  className="flex"
+                  delay={(idx % 4) * 0.04}
+                  className="flex w-full"
                 >
-                  <ScrollParallaxCard range={10} className="flex w-full">
-                    <ScrollReveal delay={(idx % 4) * 0.04} className="flex w-full">
-                      <SpotlightCard className="studio-panel group flex w-full flex-col transition hover:border-[#E8470A]/50">
-                        <article className="flex h-full w-full flex-col">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedIndex(idx)}
-                    className="relative h-44 w-full overflow-hidden bg-[#050505] p-2 text-left"
-                  >
-                    <img
-                      src={cert.img}
-                      alt={cert.title}
-                      loading="lazy"
-                      className="h-full w-full object-contain transition duration-300 group-hover:scale-105"
-                    />
-                    <span className="font-mono-code absolute top-3 right-3 border border-[#E8470A]/40 bg-black/90 px-2 py-0.5 text-[10px] font-semibold text-[#E8470A] uppercase">
-                      {cert.tag}
-                    </span>
-                  </button>
+                  <SpotlightCard className="studio-panel group flex w-full flex-col transition hover:border-[#E8470A]/50">
+                    <article className="flex h-full w-full flex-col">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedIndex(idx)}
+                        className="relative h-44 w-full overflow-hidden bg-[#050505] p-2 text-left"
+                      >
+                        <img
+                          src={cert.img}
+                          alt={cert.title}
+                          loading="lazy"
+                          className="h-full w-full object-contain transition duration-300 group-hover:scale-105"
+                        />
+                        <span className="font-mono-code absolute top-3 right-3 border border-[#E8470A]/40 bg-black/90 px-2 py-0.5 text-[10px] font-semibold text-[#E8470A] uppercase">
+                          {cert.tag}
+                        </span>
+                      </button>
 
-                  <div className="flex flex-1 flex-col p-4">
-                    <h2 className="font-display text-xl font-bold text-[#EAE4D5]">
-                      {cert.title}
-                    </h2>
-                    <p className="font-mono-code mt-1 text-[11px] text-[#E8470A]">
-                      {cert.org} • {cert.date}
-                    </p>
-                    <p className="mt-2 flex-1 text-xs leading-relaxed text-[#EAE4D5]/65">
-                      {cert.description}
-                    </p>
+                      <div className="flex flex-1 flex-col p-4">
+                        <h2 className="font-display text-xl font-bold text-[#EAE4D5]">
+                          {cert.title}
+                        </h2>
+                        <p className="font-mono-code mt-1 text-[11px] text-[#E8470A]">
+                          {cert.org} • {cert.date}
+                        </p>
+                        <p className="mt-2 flex-1 text-xs leading-relaxed text-[#EAE4D5]/65">
+                          {cert.description}
+                        </p>
 
-                    <button
-                      type="button"
-                      onClick={() => setSelectedIndex(idx)}
-                      className="font-mono-code mt-4 inline-flex w-full items-center justify-center gap-1.5 border border-white/15 bg-white/[0.02] py-2 text-[11px] font-semibold tracking-wider text-[#EAE4D5] uppercase transition hover:border-[#E8470A] hover:bg-[#E8470A] hover:text-white"
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                      View Certificate
-                    </button>
-                  </div>
-                        </article>
-                      </SpotlightCard>
-                    </ScrollReveal>
-                  </ScrollParallaxCard>
-                </ScrollScaleStage>
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedIndex(idx)}
+                            className="font-mono-code inline-flex flex-1 items-center justify-center gap-1.5 border border-white/15 bg-white/[0.02] px-3 py-2 text-[11px] font-semibold tracking-wider text-[#EAE4D5] uppercase transition hover:border-[#E8470A] hover:bg-[#E8470A] hover:text-white"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            Preview
+                          </button>
+                          {getSafeHref(cert.credentialUrl) && (
+                            <a
+                              href={getSafeHref(cert.credentialUrl)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-mono-code inline-flex items-center justify-center gap-1 border border-[#E8470A]/40 bg-[#E8470A]/10 px-3 py-2 text-[11px] font-semibold text-[#E8470A] uppercase transition hover:bg-[#E8470A] hover:text-white"
+                            >
+                              Verify
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  </SpotlightCard>
+                </ScrollReveal>
               ))}
             </AnimatePresence>
           </div>
@@ -190,11 +204,12 @@ export default function Certificates() {
               role="dialog"
               aria-modal="true"
               aria-label={selectedCert.title}
+              data-lenis-prevent
               initial={{ scale: 0.92, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.92, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden border border-white/15 bg-[#101010] p-4 sm:p-6"
+              className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-y-auto border border-white/15 bg-[#101010] p-4 sm:p-6"
             >
               <div className="flex items-start justify-between gap-4 pb-3">
                 <div>
@@ -205,14 +220,27 @@ export default function Certificates() {
                     {selectedCert.org} • {selectedCert.date}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedIndex(null)}
-                  aria-label="Close certificate preview"
-                  className="border border-white/15 bg-white/[0.03] p-2 text-[#EAE4D5] hover:border-[#E8470A]"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-2">
+                  {getSafeHref(selectedCert.credentialUrl) && (
+                    <a
+                      href={getSafeHref(selectedCert.credentialUrl)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono-code inline-flex items-center gap-1.5 bg-[#E8470A] px-3 py-2 text-xs font-semibold text-white uppercase hover:bg-[#ff5719]"
+                    >
+                      Verify
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedIndex(null)}
+                    aria-label="Close certificate preview"
+                    className="border border-white/15 bg-white/[0.03] p-2 text-[#EAE4D5] hover:border-[#E8470A]"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
 
               <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-black p-2">

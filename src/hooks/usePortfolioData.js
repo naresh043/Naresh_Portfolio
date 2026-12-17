@@ -5,7 +5,11 @@ import { PROJECTS } from "../data/projects";
 import { CERTIFICATES } from "../data/certificates";
 import { ARCHITECTURE_FLOW, SKILL_ORBS } from "../data/skills";
 import { DEV_LOG_POSTS } from "../data/posts";
-import { fetchPortfolioSnapshot, isApiConfigured } from "../services/api";
+import {
+  fetchApiHealth,
+  fetchPortfolioSnapshot,
+  isApiConfigured,
+} from "../services/api";
 
 const BUNDLED_IMAGES_BY_SLUG = Object.fromEntries(
   PROJECTS.map((p) => [p.slug, p.image])
@@ -25,6 +29,7 @@ export const STATIC_PORTFOLIO_SNAPSHOT = {
     agreeCount: 0,
     disagreeCount: 0,
   })),
+  analyticsCounts: {},
 };
 
 function normalizeSocialLinks(rawLinks) {
@@ -110,6 +115,10 @@ function normalizeSnapshot(raw) {
         ? raw.education
         : STATIC_PORTFOLIO_SNAPSHOT.education,
     posts,
+    analyticsCounts:
+      raw.analyticsCounts && typeof raw.analyticsCounts === "object"
+        ? raw.analyticsCounts
+        : {},
   };
 }
 
@@ -183,4 +192,45 @@ export function useAboutData() {
 export function usePosts() {
   const { data } = usePortfolioQuery();
   return data.posts;
+}
+
+export function usePostBySlug(slug) {
+  const posts = usePosts();
+  const idx = posts.findIndex((p) => (p.slug || p.id) === slug);
+  return {
+    post: idx >= 0 ? posts[idx] : null,
+    prevPost: idx > 0 ? posts[idx - 1] : null,
+    nextPost: idx >= 0 && idx < posts.length - 1 ? posts[idx + 1] : null,
+  };
+}
+
+export function useAnalyticsCounts() {
+  const { data } = usePortfolioQuery();
+  return data.analyticsCounts || {};
+}
+
+export function useApiStatus() {
+  const configured = isApiConfigured();
+  const { data, isError } = useQuery({
+    queryKey: ["public-api-health"],
+    queryFn: fetchApiHealth,
+    enabled: configured,
+    staleTime: 60 * 1000,
+    retry: 0,
+  });
+
+  if (!configured) {
+    return { mode: "static", label: "STATIC SNAPSHOT" };
+  }
+  if (data?.ok && data?.dbConnected) {
+    return {
+      mode: "online",
+      label: "LIVE API • MONGODB",
+      cloudinary: Boolean(data.cloudinaryConfigured),
+    };
+  }
+  if (isError) {
+    return { mode: "fallback", label: "API SLEEPING • FALLBACK" };
+  }
+  return { mode: "connecting", label: "CONNECTING API..." };
 }

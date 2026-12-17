@@ -211,6 +211,16 @@ export default function CertificatesManager() {
             className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
           />
 
+          <input
+            type="url"
+            placeholder="Verification / Credential URL (optional)"
+            value={form.credentialUrl}
+            onChange={(e) =>
+              setForm({ ...form, credentialUrl: e.target.value })
+            }
+            className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+          />
+
           <MediaDropzone
             folder="certificates"
             acceptType="image"
@@ -234,6 +244,17 @@ export default function CertificatesManager() {
             onChange={(e) => setForm({ ...form, img: e.target.value })}
             className="w-full border border-white/15 bg-black/40 px-3 py-2 text-xs text-[#EAE4D5] outline-none focus:border-[#E8470A]"
           />
+
+          <label className="flex items-center gap-2 text-xs text-[#EAE4D5]">
+            <input
+              type="checkbox"
+              checked={form.published}
+              onChange={(e) =>
+                setForm({ ...form, published: e.target.checked })
+              }
+            />
+            Published
+          </label>
 
           <button
             type="submit"

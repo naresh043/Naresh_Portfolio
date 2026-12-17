@@ -33,6 +33,7 @@ import { useLenis } from "../context/LenisContext";
 import profileImg from "../assets/naresh-portrait.jpg";
 import { useProfile, useProjects } from "../hooks/usePortfolioData";
 import { getSafeHref } from "../utils/safeUrl";
+import { trackSessionHit } from "../utils/analytics";
 
 const STACK_STAGES = [
   {
@@ -166,6 +167,12 @@ export default function Home() {
   const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
     profile.email
   )}`;
+  const githubSocial = (profile.socialLinks || []).find(
+    (s) => s.id === "github"
+  );
+  const linkedinSocial = (profile.socialLinks || []).find(
+    (s) => s.id === "linkedin"
+  );
   const instagramSocial = (profile.socialLinks || []).find(
     (s) => s.id === "instagram"
   );
@@ -246,7 +253,7 @@ export default function Home() {
             aria-hidden="true"
             className="font-display text-outline-watermark pointer-events-none absolute right-6 bottom-2 hidden text-[9rem] font-black select-none lg:block"
           >
-            2026
+            {new Date().getFullYear()}
           </div>
 
           {/* Top telemetry bar */}
@@ -304,7 +311,10 @@ export default function Home() {
                 <a
                   href={getSafeHref(profile.resumeUrl, "/nareshresume.pdf")}
                   download="Naresh_Sanjeev_Resume.pdf"
-                  onClick={() => toast.success("Downloading Resume PDF...")}
+                  onClick={() => {
+                    trackSessionHit("resume", "pdf");
+                    toast.success("Downloading Resume PDF...");
+                  }}
                   className="font-mono-code inline-flex items-center gap-2 border border-white/20 bg-white/[0.03] px-4 py-2.5 text-xs font-semibold tracking-[0.16em] text-[#EAE4D5] uppercase transition hover:border-[#E8470A] hover:text-white sm:px-5 sm:py-3"
                 >
                   <Download className="h-4 w-4 text-[#E8470A]" />
@@ -340,8 +350,8 @@ export default function Home() {
                 <img
                   src={getSafeHref(profile.avatarUrl, profileImg) || profileImg}
                   alt={profile.fullName}
-                  width={1200}
-                  height={900}
+                  width={500}
+                  height={500}
                   loading="eager"
                   fetchPriority="high"
                   decoding="async"
@@ -828,7 +838,10 @@ export default function Home() {
             </div>
 
             <a
-              href="https://github.com/naresh043"
+              href={getSafeHref(
+                githubSocial?.url,
+                "https://github.com/naresh043"
+              )}
               target="_blank"
               rel="noopener noreferrer"
               className="group flex w-full items-center justify-between gap-3 py-5 transition"
@@ -846,14 +859,17 @@ export default function Home() {
                   </span>
                 </span>
                 <span className="truncate font-display text-xl font-bold text-[#EAE4D5]/80 transition group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
-                  GitHub — @naresh043
+                  GitHub — {githubSocial?.handle || "@naresh043"}
                 </span>
               </div>
               <ArrowUpRight className="h-5 w-5 shrink-0 text-[#EAE4D5]/40 transition group-hover:text-[#E8470A]" />
             </a>
 
             <a
-              href="https://www.linkedin.com/in/nareshsanjeev"
+              href={getSafeHref(
+                linkedinSocial?.url,
+                "https://www.linkedin.com/in/nareshsanjeev"
+              )}
               target="_blank"
               rel="noopener noreferrer"
               className="group flex w-full items-center justify-between gap-3 py-5 transition"
@@ -871,7 +887,7 @@ export default function Home() {
                   </span>
                 </span>
                 <span className="truncate font-display text-xl font-bold text-[#EAE4D5]/80 transition group-hover:text-white group-hover:drop-shadow-[0_0_24px_rgba(232,71,10,0.45)] sm:text-4xl">
-                  LinkedIn — /in/nareshsanjeev
+                  LinkedIn — {linkedinSocial?.handle || "/in/nareshsanjeev"}
                 </span>
               </div>
               <ArrowUpRight className="h-5 w-5 shrink-0 text-[#EAE4D5]/40 transition group-hover:text-[#E8470A]" />

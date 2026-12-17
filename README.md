@@ -6,7 +6,7 @@
 <a href="https://drive.google.com/file/d/1jCPKZ2ku41HZQF3XK212s01Umq1xGN3H/view?usp=sharing">
 <img src="https://img.shields.io/badge/Download%20CV-00ffd5?style=for-the-badge"/>
 </a>
-<a href="https://nareshsanjeeevportfolio.netlify.app/">
+<a href="https://nareshsanjeev.netlify.app/">
 <img src="https://img.shields.io/badge/Portfolio-6366f1?style=for-the-badge"/>
 </a>
 <a href="https://www.linkedin.com/in/nareshsanjeev/">
@@ -26,7 +26,7 @@ I love crafting clean user interfaces, integrating scalable backend APIs, and bu
 
 ## 🌐 Live Portfolio
 
-👉 https://nareshsanjeeevportfolio.netlify.app/
+👉 https://nareshsanjeev.netlify.app/
 
 ---
 
@@ -172,7 +172,7 @@ React, Redux Toolkit, Node.js, Express.js, MongoDB, JWT, REST APIs
 📧 Email: naresh732003@gmail.com  
 💼 LinkedIn: https://www.linkedin.com/in/nareshsanjeev  
 💻 GitHub: https://github.com/naresh043  
-🌐 Portfolio: https://nareshsanjeeevportfolio.netlify.app/  
+🌐 Portfolio: https://nareshsanjeev.netlify.app/  
 📱 Mobile: +91 9703328790
 
 ---

@@ -69,8 +69,22 @@ export async function fetchPortfolioSnapshot() {
   return data;
 }
 
-export async function voteOnPost(postId, type) {
-  const { data } = await api.post(`/posts/${postId}/vote`, { type });
+export async function voteOnPost(postId, type, voterId = "") {
+  const { data } = await api.post(`/posts/${postId}/vote`, { type, voterId });
+  return data;
+}
+
+export async function submitContactMessage(payload) {
+  const { data } = await api.post("/contact", payload);
+  return data;
+}
+
+export async function trackAnalyticsHit(entityType, entitySlug = "pdf") {
+  if (!isApiConfigured()) return null;
+  const { data } = await api.post("/analytics/hit", {
+    entityType,
+    entitySlug,
+  });
   return data;
 }
 
@@ -150,5 +164,26 @@ export const adminApi = {
   getSkills: () => api.get("/career/skills").then((r) => r.data.skills || []),
   createSkill: (payload) =>
     api.post("/career/skills", payload).then((r) => r.data.skill),
+  updateSkill: (id, payload) =>
+    api.put(`/career/skills/${id}`, payload).then((r) => r.data.skill),
   deleteSkill: (id) => api.delete(`/career/skills/${id}`).then((r) => r.data),
+
+  // Architecture Layers
+  createArchitectureLayer: (payload) =>
+    api.post("/career/architecture", payload).then((r) => r.data.layer),
+  updateArchitectureLayer: (id, payload) =>
+    api.put(`/career/architecture/${id}`, payload).then((r) => r.data.layer),
+  deleteArchitectureLayer: (id) =>
+    api.delete(`/career/architecture/${id}`).then((r) => r.data),
+
+  // Contact Inbox
+  getContactMessages: () => api.get("/contact").then((r) => r.data),
+  updateContactStatus: (id, status) =>
+    api.patch(`/contact/${id}/status`, { status }).then((r) => r.data.messageItem),
+  deleteContactMessage: (id) =>
+    api.delete(`/contact/${id}`).then((r) => r.data),
+
+  // Analytics
+  getAnalyticsSummary: () =>
+    api.get("/analytics/summary").then((r) => r.data),
 };

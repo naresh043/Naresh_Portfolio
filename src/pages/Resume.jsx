@@ -20,15 +20,27 @@ import {
 } from "../components/motion/ScrollEffects";
 import PageMeta, { SITE_URL } from "../components/layout/PageMeta";
 import { RESUME_SKILLS } from "../data/skills";
-import { useAboutData, useProjects } from "../hooks/usePortfolioData";
+import { useAboutData, useProjects, useSkillsData } from "../hooks/usePortfolioData";
 import { getSafeHref } from "../utils/safeUrl";
+import { trackSessionHit } from "../utils/analytics";
 
 export default function Resume() {
   const { profile, experience, education } = useAboutData();
+  const { skills } = useSkillsData();
   const projects = useProjects();
-  const btech = education[0];
-  const internship = experience[0];
   const safeResumeUrl = getSafeHref(profile.resumeUrl, "/nareshresume.pdf");
+  const isRemotePdf = /^https?:\/\//i.test(safeResumeUrl);
+  const githubUrl = getSafeHref(
+    (profile.socialLinks || []).find((s) => s.id === "github")?.url,
+    "https://github.com/naresh043"
+  );
+  const linkedinUrl = getSafeHref(
+    (profile.socialLinks || []).find((s) => s.id === "linkedin")?.url,
+    "https://www.linkedin.com/in/nareshsanjeev"
+  );
+  const resumeSkills = Array.from(
+    new Set([...RESUME_SKILLS, ...(skills || []).map((s) => s.name)])
+  );
 
   const handleCopyEmail = async () => {
     try {
@@ -73,7 +85,10 @@ export default function Resume() {
                 <a
                   href={safeResumeUrl}
                   download="Naresh_Sanjeev_Resume.pdf"
-                  onClick={() => toast.success("Downloading Resume PDF...")}
+                  onClick={() => {
+                    trackSessionHit("resume", "pdf");
+                    toast.success("Downloading Resume PDF...");
+                  }}
                   className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-4 py-2.5 text-xs font-semibold tracking-wider text-white uppercase transition hover:bg-[#ff5719]"
                 >
                   <Download className="h-4 w-4" />
@@ -140,33 +155,49 @@ export default function Resume() {
             </div>
           </div>
 
-          {/* Snapshot Grid: Experience + Education + Core Keywords */}
-          {internship && btech && (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="border border-white/10 bg-white/[0.02] p-4">
-              <p className="font-mono-code text-[10px] tracking-[0.2em] text-[#E8470A] uppercase">
-                EXPERIENCE
-              </p>
-              <p className="font-display mt-1 text-xl font-bold text-[#EAE4D5]">
-                {internship.role} — {internship.company}
-              </p>
-              <p className="font-mono-code text-xs text-[#EAE4D5]/55">
-                {internship.period} • {internship.type}
-              </p>
-            </div>
+          {/* Snapshot Grid: Experience + Education */}
+          {(experience.length > 0 || education.length > 0) && (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {experience.length > 0 && (
+                <div className="border border-white/10 bg-white/[0.02] p-4">
+                  <p className="font-mono-code text-[10px] tracking-[0.2em] text-[#E8470A] uppercase">
+                    EXPERIENCE ({experience.length})
+                  </p>
+                  <div className="mt-2 space-y-3">
+                    {experience.map((item) => (
+                      <div key={item._id || item.id}>
+                        <p className="font-display text-xl font-bold text-[#EAE4D5]">
+                          {item.role} — {item.company}
+                        </p>
+                        <p className="font-mono-code text-xs text-[#EAE4D5]/55">
+                          {item.period} • {item.type}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
-            <div className="border border-white/10 bg-white/[0.02] p-4">
-              <p className="font-mono-code text-[10px] tracking-[0.2em] text-[#E8470A] uppercase">
-                EDUCATION
-              </p>
-              <p className="font-display mt-1 text-xl font-bold text-[#EAE4D5]">
-                {btech.degree} — {btech.scoreValue}
-              </p>
-              <p className="font-mono-code text-xs text-[#EAE4D5]/55">
-                {btech.institution} • {btech.year}
-              </p>
+              {education.length > 0 && (
+                <div className="border border-white/10 bg-white/[0.02] p-4">
+                  <p className="font-mono-code text-[10px] tracking-[0.2em] text-[#E8470A] uppercase">
+                    EDUCATION
+                  </p>
+                  <div className="mt-2 space-y-3">
+                    {education.slice(0, 2).map((edu) => (
+                      <div key={edu._id || edu.id}>
+                        <p className="font-display text-xl font-bold text-[#EAE4D5]">
+                          {edu.degree} — {edu.scoreValue}
+                        </p>
+                        <p className="font-mono-code text-xs text-[#EAE4D5]/55">
+                          {edu.institution} • {edu.year}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
-          </div>
           )}
 
           {/* Compact Projects Index */}
@@ -216,7 +247,7 @@ export default function Resume() {
 
           {/* Compact Keywords */}
           <div className="flex flex-wrap items-center gap-1.5">
-            {RESUME_SKILLS.map((skill) => (
+            {resumeSkills.map((skill) => (
               <span
                 key={skill}
                 className="font-mono-code border border-white/10 bg-white/[0.02] px-2.5 py-0.5 text-[11px] text-[#EAE4D5]/80"
@@ -229,7 +260,7 @@ export default function Resume() {
           {/* Profile Links */}
           <div className="no-print flex flex-wrap items-center justify-center gap-3 border-t border-white/10 pt-5">
             <a
-              href="https://github.com/naresh043"
+              href={githubUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="font-mono-code inline-flex items-center gap-2 border border-white/15 bg-white/[0.02] px-4 py-2 text-xs text-[#EAE4D5] uppercase transition hover:border-[#E8470A]"
@@ -238,7 +269,7 @@ export default function Resume() {
               GitHub
             </a>
             <a
-              href="https://www.linkedin.com/in/nareshsanjeev"
+              href={linkedinUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="font-mono-code inline-flex items-center gap-2 border border-white/15 bg-white/[0.02] px-4 py-2 text-xs text-[#EAE4D5] uppercase transition hover:border-[#E8470A]"
@@ -256,12 +287,29 @@ export default function Resume() {
         <ScrollScaleStage yRange={26} minScale={0.94} className="no-print mt-8">
           <ScrollReveal>
             <div className="hidden overflow-hidden border border-white/15 bg-[#050505] md:block">
-            <iframe
-              src={safeResumeUrl}
-              title="Naresh Sanjeev Resume PDF"
-              className="h-[82vh] w-full border-0"
-            />
-          </div>
+              <iframe
+                src={
+                  isRemotePdf
+                    ? `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(safeResumeUrl)}`
+                    : safeResumeUrl
+                }
+                title="Naresh Sanjeev Resume PDF"
+                className="h-[82vh] w-full border-0"
+              />
+              {isRemotePdf && (
+                <div className="flex items-center justify-between border-t border-white/10 bg-[#0b0b0b] px-4 py-2 font-mono-code text-[11px] text-[#EAE4D5]/60">
+                  <span>Remote Cloud PDF Preview</span>
+                  <a
+                    href={safeResumeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#E8470A] hover:underline"
+                  >
+                    Open Direct PDF ↗
+                  </a>
+                </div>
+              )}
+            </div>
 
           <div className="studio-panel p-5 text-center md:hidden">
             <p className="text-sm text-[#EAE4D5]/75">
@@ -281,6 +329,7 @@ export default function Resume() {
               <a
                 href={safeResumeUrl}
                 download="Naresh_Sanjeev_Resume.pdf"
+                onClick={() => trackSessionHit("resume", "pdf")}
                 className="font-mono-code inline-flex items-center justify-center gap-2 border border-white/15 bg-white/[0.03] px-4 py-2.5 text-xs text-[#EAE4D5] uppercase"
               >
                 <Download className="h-4 w-4" />

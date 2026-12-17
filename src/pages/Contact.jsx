@@ -20,6 +20,7 @@ import {
 } from "../components/motion/ScrollEffects";
 import PageMeta, { SITE_URL } from "../components/layout/PageMeta";
 import { useProfile } from "../hooks/usePortfolioData";
+import { isApiConfigured, submitContactMessage } from "../services/api";
 import { getSafeHref } from "../utils/safeUrl";
 
 export default function Contact() {
@@ -77,8 +78,10 @@ export default function Contact() {
     const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
     const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
     const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
+    const hasEmailJs = Boolean(serviceId && templateId && publicKey);
+    const hasApi = isApiConfigured();
 
-    if (!serviceId || !templateId || !publicKey) {
+    if (!hasEmailJs && !hasApi) {
       const mailto = `mailto:${profile.email}?subject=${encodeURIComponent(
         form.subject
       )}&body=${encodeURIComponent(
@@ -92,36 +95,61 @@ export default function Contact() {
     setSending(true);
     setStatus({ type: "", text: "" });
 
-    try {
-      await emailjs.send(
-        serviceId,
-        templateId,
-        {
+    let emailSent = false;
+    let dbSaved = false;
+
+    if (hasEmailJs) {
+      try {
+        await emailjs.send(
+          serviceId,
+          templateId,
+          {
+            name: form.name.trim(),
+            email: form.contact.trim(),
+            subject: form.subject.trim(),
+            message: form.message.trim(),
+            time: new Date().toLocaleString(),
+          },
+          publicKey
+        );
+        emailSent = true;
+      } catch (err) {
+        console.error("EmailJS send failed:", err);
+      }
+    }
+
+    if (hasApi) {
+      try {
+        await submitContactMessage({
           name: form.name.trim(),
-          email: form.contact.trim(),
+          contact: form.contact.trim(),
           subject: form.subject.trim(),
           message: form.message.trim(),
-          time: new Date().toLocaleString(),
-        },
-        publicKey
-      );
+          emailSent,
+          botcheck: form.botcheck,
+        });
+        dbSaved = true;
+      } catch (err) {
+        console.error("Contact API save failed:", err);
+      }
+    }
 
+    if (emailSent || dbSaved) {
       toast.success("Message sent successfully!");
       setStatus({
         type: "success",
         text: "Thanks for reaching out! I will get back to you soon.",
       });
       setForm({ name: "", contact: "", subject: "", message: "", botcheck: "" });
-    } catch (err) {
-      console.error("EmailJS send failed:", err);
+    } else {
       toast.error("Failed to send via form. Try direct email instead.");
       setStatus({
         type: "error",
-        text: "Could not deliver right now. Please email me directly at naresh732003@gmail.com.",
+        text: `Could not deliver right now. Please email me directly at ${profile.email}.`,
       });
-    } finally {
-      setSending(false);
     }
+
+    setSending(false);
   };
 
   return (

@@ -5,6 +5,7 @@ import { Skill, ArchitectureLayer } from "../models/Skill.js";
 import { verifyAdmin } from "../middleware/auth.js";
 import { asyncHandler } from "../middleware/errorHandler.js";
 import { validateBody } from "../middleware/validate.js";
+import { deleteFromCloudinary } from "../utils/cloudinaryUpload.js";
 import {
   architectureLayerSchema,
   educationSchema,
@@ -29,6 +30,20 @@ router.put(
   verifyAdmin,
   validateBody(profileSchema),
   asyncHandler(async (req, res) => {
+    const existing = await Profile.findOne({ singletonKey: "primary" }).lean();
+    if (
+      existing?.avatarPublicId &&
+      req.validated.avatarPublicId !== existing.avatarPublicId
+    ) {
+      await deleteFromCloudinary(existing.avatarPublicId, "image");
+    }
+    if (
+      existing?.resumePublicId &&
+      req.validated.resumePublicId !== existing.resumePublicId
+    ) {
+      await deleteFromCloudinary(existing.resumePublicId, "raw");
+    }
+
     const profile = await Profile.findOneAndUpdate(
       { singletonKey: "primary" },
       { ...req.validated, singletonKey: "primary" },

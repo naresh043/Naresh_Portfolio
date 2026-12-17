@@ -70,6 +70,17 @@ router.put(
       await deleteFromCloudinary(existing.imagePublicId, "image");
     }
 
+    const nextGalleryIds = new Set(
+      (req.validated.gallery || [])
+        .map((g) => g.publicId)
+        .filter(Boolean)
+    );
+    for (const oldItem of existing.gallery || []) {
+      if (oldItem.publicId && !nextGalleryIds.has(oldItem.publicId)) {
+        await deleteFromCloudinary(oldItem.publicId, "image");
+      }
+    }
+
     Object.assign(existing, req.validated);
     await existing.save();
     return res.json({ project: existing });
@@ -86,6 +97,11 @@ router.delete(
     }
     if (project.imagePublicId) {
       await deleteFromCloudinary(project.imagePublicId, "image");
+    }
+    for (const item of project.gallery || []) {
+      if (item.publicId) {
+        await deleteFromCloudinary(item.publicId, "image");
+      }
     }
     return res.json({ deleted: true, id: req.params.id });
   })

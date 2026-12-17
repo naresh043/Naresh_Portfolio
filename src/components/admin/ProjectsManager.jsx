@@ -52,10 +52,14 @@ const EMPTY_FORM = {
   role: "Full-Stack Developer",
   period: "2026",
   architecture: "REST API + React UI",
+  stackOverride: "",
   summary: "",
   problem: "",
   solution: "",
   highlightsText: "",
+  features: [],
+  learnings: [],
+  gallery: [],
   techCsv: "React, Tailwind CSS, Node.js, MongoDB",
   image: "",
   imagePublicId: "",
@@ -70,10 +74,6 @@ export default function ProjectsManager() {
   const queryClient = useQueryClient();
   const { skills } = useSkillsData();
   const [editingId, setEditingId] = useState(null);
-  const [preservedCaseStudy, setPreservedCaseStudy] = useState({
-    features: [],
-    learnings: [],
-  });
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
@@ -93,17 +93,12 @@ export default function ProjectsManager() {
   const openCreate = () => {
     const nextOrder = String(projects.length + 1).padStart(2, "0");
     setEditingId(null);
-    setPreservedCaseStudy({ features: [], learnings: [] });
     setForm({ ...EMPTY_FORM, order: nextOrder, sortOrder: projects.length + 1 });
     setShowForm(true);
   };
 
   const openEdit = (p) => {
     setEditingId(p._id);
-    setPreservedCaseStudy({
-      features: Array.isArray(p.features) ? p.features : [],
-      learnings: Array.isArray(p.learnings) ? p.learnings : [],
-    });
     setForm({
       order: p.order || "01",
       slug: p.slug || "",
@@ -115,10 +110,14 @@ export default function ProjectsManager() {
       role: p.role || "Full-Stack Developer",
       period: p.period || "2026",
       architecture: p.specs?.architecture || "",
+      stackOverride: p.specs?.stack || "",
       summary: p.summary || "",
       problem: p.problem || "",
       solution: p.solution || "",
       highlightsText: (p.highlights || []).join("\n"),
+      features: Array.isArray(p.features) ? p.features : [],
+      learnings: Array.isArray(p.learnings) ? p.learnings : [],
+      gallery: Array.isArray(p.gallery) ? p.gallery : [],
       techCsv: (p.tech || []).join(", "),
       image: p.image || "",
       imagePublicId: p.imagePublicId || "",
@@ -131,6 +130,39 @@ export default function ProjectsManager() {
     setShowForm(true);
   };
 
+  const addNumberedRow = (field) => {
+    setForm((prev) => {
+      const list = prev[field] || [];
+      return {
+        ...prev,
+        [field]: [
+          ...list,
+          {
+            num: String(list.length + 1).padStart(2, "0"),
+            title: "",
+            detail: "",
+          },
+        ],
+      };
+    });
+  };
+
+  const updateNumberedRow = (field, idx, key, value) => {
+    setForm((prev) => ({
+      ...prev,
+      [field]: prev[field].map((row, i) =>
+        i === idx ? { ...row, [key]: value } : row
+      ),
+    }));
+  };
+
+  const removeNumberedRow = (field, idx) => {
+    setForm((prev) => ({
+      ...prev,
+      [field]: prev[field].filter((_, i) => i !== idx),
+    }));
+  };
+
   const handleSave = async (e) => {
     e.preventDefault();
     setSaving(true);
@@ -140,9 +172,18 @@ export default function ProjectsManager() {
         .map((v) => v.trim())
         .filter(Boolean);
     const tech = splitCsv(form.techCsv);
+    const cleanRows = (rows) =>
+      (rows || [])
+        .map((r, i) => ({
+          num: (r.num || String(i + 1).padStart(2, "0")).trim(),
+          title: (r.title || "").trim(),
+          detail: (r.detail || "").trim(),
+        }))
+        .filter((r) => r.title && r.detail);
+
     const payload = {
       order: form.order.trim(),
-      slug: form.slug
+      slug: (form.slug || form.title)
         .trim()
         .toLowerCase()
         .replace(/[^a-z0-9-]+/g, "-")
@@ -156,7 +197,7 @@ export default function ProjectsManager() {
       period: form.period.trim(),
       specs: {
         role: form.role.trim(),
-        stack: tech.join(", "),
+        stack: form.stackOverride.trim() || tech.join(", "),
         architecture: form.architecture.trim(),
         year: form.period.trim(),
       },
@@ -167,8 +208,9 @@ export default function ProjectsManager() {
         .split("\n")
         .map((l) => l.trim())
         .filter(Boolean),
-      features: preservedCaseStudy.features,
-      learnings: preservedCaseStudy.learnings,
+      features: cleanRows(form.features),
+      learnings: cleanRows(form.learnings),
+      gallery: (form.gallery || []).filter((g) => g.url),
       tech,
       image: form.image ? form.image : null,
       imagePublicId: form.imagePublicId || "",
@@ -369,7 +411,7 @@ export default function ProjectsManager() {
                 Tech Stack (click pills or type CSV)
               </label>
               <div className="flex flex-wrap gap-1.5">
-                {skills.slice(0, 12).map((sk) => {
+                {skills.map((sk) => {
                   const list = form.techCsv
                     .split(",")
                     .map((s) => s.trim())
@@ -463,7 +505,7 @@ export default function ProjectsManager() {
           <MediaDropzone
             folder="projects"
             acceptType="image"
-            label="Project Screenshot (optional — leave empty for dummy wireframe)"
+            label="Cover Screenshot (optional — leave empty for dummy wireframe)"
             value={form.image}
             onUploaded={({ url, publicId }) =>
               setForm((prev) => ({
@@ -476,6 +518,176 @@ export default function ProjectsManager() {
               setForm((prev) => ({ ...prev, image: "", imagePublicId: "" }))
             }
           />
+
+          {/* Multi-Image Gallery */}
+          <div className="space-y-3 border border-white/10 bg-black/25 p-4">
+            <div className="flex items-center justify-between">
+              <span className="font-mono-code text-[11px] text-[#E8470A] uppercase">
+                Multi-Image Gallery ({(form.gallery || []).length})
+              </span>
+            </div>
+            {(form.gallery || []).map((item, idx) => (
+              <div
+                key={`${item.url}-${idx}`}
+                className="flex flex-col gap-3 border border-white/10 bg-black/40 p-3 sm:flex-row sm:items-center"
+              >
+                <img
+                  src={item.url}
+                  alt={item.caption || "Gallery thumbnail"}
+                  className="h-16 w-28 shrink-0 bg-black object-cover"
+                />
+                <input
+                  placeholder="Optional caption (e.g. Role-based Dashboard)"
+                  value={item.caption || ""}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      gallery: prev.gallery.map((g, i) =>
+                        i === idx ? { ...g, caption: e.target.value } : g
+                      ),
+                    }))
+                  }
+                  className="flex-1 border border-white/15 bg-black/40 px-3 py-1.5 text-xs text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      gallery: prev.gallery.filter((_, i) => i !== idx),
+                    }))
+                  }
+                  className="font-mono-code border border-rose-500/30 px-2.5 py-1 text-[11px] text-rose-400 hover:bg-rose-500/10"
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
+            <MediaDropzone
+              folder="projects"
+              acceptType="image"
+              label="Add Gallery Screenshot"
+              value=""
+              onUploaded={({ url, publicId }) =>
+                setForm((prev) => ({
+                  ...prev,
+                  gallery: [
+                    ...(prev.gallery || []),
+                    { url, publicId, caption: "" },
+                  ],
+                }))
+              }
+            />
+          </div>
+
+          {/* Case Study Features & Learnings */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="space-y-2 border border-white/10 bg-black/25 p-4">
+              <div className="flex items-center justify-between">
+                <span className="font-mono-code text-[11px] text-[#E8470A] uppercase">
+                  Case Study Features ({(form.features || []).length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => addNumberedRow("features")}
+                  className="font-mono-code border border-white/15 px-2.5 py-1 text-[10px] text-[#EAE4D5] uppercase hover:border-[#E8470A]"
+                >
+                  + Add Feature
+                </button>
+              </div>
+              {(form.features || []).map((feat, idx) => (
+                <div key={idx} className="space-y-2 border border-white/10 bg-black/40 p-3">
+                  <div className="flex gap-2">
+                    <input
+                      placeholder="01"
+                      value={feat.num}
+                      onChange={(e) =>
+                        updateNumberedRow("features", idx, "num", e.target.value)
+                      }
+                      className="w-14 border border-white/15 bg-black/40 px-2 py-1 text-xs text-[#EAE4D5]"
+                    />
+                    <input
+                      placeholder="Feature title"
+                      value={feat.title}
+                      onChange={(e) =>
+                        updateNumberedRow("features", idx, "title", e.target.value)
+                      }
+                      className="flex-1 border border-white/15 bg-black/40 px-2 py-1 text-xs text-[#EAE4D5]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeNumberedRow("features", idx)}
+                      className="font-mono-code text-[11px] text-rose-400"
+                    >
+                      ×
+                    </button>
+                  </div>
+                  <textarea
+                    rows={2}
+                    placeholder="Implementation detail"
+                    value={feat.detail}
+                    onChange={(e) =>
+                      updateNumberedRow("features", idx, "detail", e.target.value)
+                    }
+                    className="w-full border border-white/15 bg-black/40 px-2 py-1 text-xs text-[#EAE4D5]"
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-2 border border-white/10 bg-black/25 p-4">
+              <div className="flex items-center justify-between">
+                <span className="font-mono-code text-[11px] text-[#E8470A] uppercase">
+                  Key Learnings ({(form.learnings || []).length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => addNumberedRow("learnings")}
+                  className="font-mono-code border border-white/15 px-2.5 py-1 text-[10px] text-[#EAE4D5] uppercase hover:border-[#E8470A]"
+                >
+                  + Add Learning
+                </button>
+              </div>
+              {(form.learnings || []).map((item, idx) => (
+                <div key={idx} className="space-y-2 border border-white/10 bg-black/40 p-3">
+                  <div className="flex gap-2">
+                    <input
+                      placeholder="01"
+                      value={item.num}
+                      onChange={(e) =>
+                        updateNumberedRow("learnings", idx, "num", e.target.value)
+                      }
+                      className="w-14 border border-white/15 bg-black/40 px-2 py-1 text-xs text-[#EAE4D5]"
+                    />
+                    <input
+                      placeholder="Learning title"
+                      value={item.title}
+                      onChange={(e) =>
+                        updateNumberedRow("learnings", idx, "title", e.target.value)
+                      }
+                      className="flex-1 border border-white/15 bg-black/40 px-2 py-1 text-xs text-[#EAE4D5]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeNumberedRow("learnings", idx)}
+                      className="font-mono-code text-[11px] text-rose-400"
+                    >
+                      ×
+                    </button>
+                  </div>
+                  <textarea
+                    rows={2}
+                    placeholder="What you learned"
+                    value={item.detail}
+                    onChange={(e) =>
+                      updateNumberedRow("learnings", idx, "detail", e.target.value)
+                    }
+                    className="w-full border border-white/15 bg-black/40 px-2 py-1 text-xs text-[#EAE4D5]"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
 
           <div className="flex flex-wrap items-center gap-6 pt-2 text-xs text-[#EAE4D5]">
             <label className="flex items-center gap-2">

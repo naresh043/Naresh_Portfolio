@@ -9,6 +9,15 @@ const numberedItemSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const galleryItemSchema = new mongoose.Schema(
+  {
+    url: { type: String, required: true },
+    publicId: { type: String, default: "" },
+    caption: { type: String, default: "" },
+  },
+  { _id: false }
+);
+
 const projectSchema = new mongoose.Schema(
   {
     order: { type: String, required: true, default: "01" },
@@ -35,6 +44,7 @@ const projectSchema = new mongoose.Schema(
     tech: { type: [String], default: [] },
     image: { type: String, default: null },
     imagePublicId: { type: String, default: "" },
+    gallery: { type: [galleryItemSchema], default: [] },
     liveUrl: { type: String, default: "" },
     repoUrl: { type: String, default: "" },
     featured: { type: Boolean, default: false },

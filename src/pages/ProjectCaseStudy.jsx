@@ -1,7 +1,23 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { motion, useScroll, useSpring, useTransform } from "framer-motion";
-import { ArrowLeft, ArrowRight, ExternalLink, Github } from "lucide-react";
+import {
+  AnimatePresence,
+  motion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Eye,
+  Github,
+  Images,
+  X,
+} from "lucide-react";
 import PageMeta, { SITE_URL } from "../components/layout/PageMeta";
 import {
   ScrollReveal,
@@ -9,14 +25,49 @@ import {
   SpotlightCard,
 } from "../components/motion/ScrollEffects";
 import ProjectPlaceholder from "../components/ui/ProjectPlaceholder";
-import { useProjectBySlug } from "../hooks/usePortfolioData";
+import {
+  useAnalyticsCounts,
+  useProjectBySlug,
+} from "../hooks/usePortfolioData";
+import { useModalLock } from "../hooks/useModalLock";
 import { getSafeHref } from "../utils/safeUrl";
+import { trackSessionHit } from "../utils/analytics";
 
 export default function ProjectCaseStudy() {
   const { slug } = useParams();
   const articleRef = useRef(null);
   const previewRef = useRef(null);
   const { project, nextProject } = useProjectBySlug(slug);
+  const analyticsCounts = useAnalyticsCounts();
+  const [galleryIndex, setGalleryIndex] = useState(null);
+
+  const gallery = useMemo(
+    () => (Array.isArray(project?.gallery) ? project.gallery : []),
+    [project]
+  );
+
+  useModalLock(galleryIndex !== null);
+
+  useEffect(() => {
+    if (project?.slug) {
+      trackSessionHit("project", project.slug);
+    }
+  }, [project?.slug]);
+
+  useEffect(() => {
+    if (galleryIndex === null || gallery.length === 0) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setGalleryIndex(null);
+      if (e.key === "ArrowRight") {
+        setGalleryIndex((i) => (i + 1) % gallery.length);
+      }
+      if (e.key === "ArrowLeft") {
+        setGalleryIndex((i) => (i - 1 + gallery.length) % gallery.length);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [galleryIndex, gallery.length]);
 
   const { scrollYProgress: previewScroll } = useScroll({
     target: previewRef,
@@ -50,15 +101,17 @@ export default function ProjectCaseStudy() {
             alternateName: "Sanjeevappa Gari Naresh",
             url: SITE_URL,
           },
-          ...(project.liveUrl ? { sameAs: project.liveUrl } : {}),
+          ...(getSafeHref(project.liveUrl)
+            ? { sameAs: getSafeHref(project.liveUrl) }
+            : {}),
         },
-        ...(project.repoUrl
+        ...(getSafeHref(project.repoUrl)
           ? [
               {
                 "@type": "SoftwareSourceCode",
                 name: project.title,
                 description: project.summary,
-                codeRepository: project.repoUrl,
+                codeRepository: getSafeHref(project.repoUrl),
                 programmingLanguage: project.tech || [],
                 author: {
                   "@type": "Person",
@@ -172,6 +225,15 @@ export default function ProjectCaseStudy() {
             <span>{project.badge}</span>
             <span>•</span>
             <span>{project.period}</span>
+            {(analyticsCounts[`project:${project.slug}`] || 0) > 0 && (
+              <>
+                <span>•</span>
+                <span className="inline-flex items-center gap-1 text-[#EAE4D5]/65">
+                  <Eye className="h-3.5 w-3.5 text-[#E8470A]" />
+                  {analyticsCounts[`project:${project.slug}`]} views
+                </span>
+              </>
+            )}
           </div>
 
           <h1 className="font-display mt-3 text-4xl font-black text-[#EAE4D5] sm:text-6xl lg:text-7xl">
@@ -290,68 +352,115 @@ export default function ProjectCaseStudy() {
         </section>
 
         {/* Features Breakdown */}
-        <section className="mt-16">
-          <p className="font-mono-code text-[11px] tracking-[0.24em] text-[#E8470A] uppercase">
-            FEATURES & IMPLEMENTATION
-          </p>
-          <h2 className="font-display mt-2 text-3xl font-black text-[#EAE4D5] sm:text-5xl">
-            WHAT WAS ENGINEERED
-          </h2>
+        {Array.isArray(project.features) && project.features.length > 0 && (
+          <section className="mt-16">
+            <p className="font-mono-code text-[11px] tracking-[0.24em] text-[#E8470A] uppercase">
+              FEATURES &amp; IMPLEMENTATION
+            </p>
+            <h2 className="font-display mt-2 text-3xl font-black text-[#EAE4D5] sm:text-5xl">
+              WHAT WAS ENGINEERED
+            </h2>
 
-          <div className="mt-7 grid grid-cols-1 gap-4 md:grid-cols-2">
-            {project.features.map((feat, idx) => (
-              <ScrollScaleStage
-                key={feat.num}
-                yRange={idx % 2 === 0 ? 22 : 34}
-                minScale={0.94}
-              >
-                <ScrollReveal delay={(idx % 2) * 0.05} className="h-full">
-                  <SpotlightCard className="h-full border border-white/10 bg-white/[0.02] p-6 transition hover:border-[#E8470A]/45">
-                    <span className="font-mono-code text-xs text-[#E8470A]">
-                      {feat.num}
-                    </span>
-                    <h3 className="font-display mt-2 text-2xl font-bold text-[#EAE4D5]">
-                      {feat.title}
-                    </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-[#EAE4D5]/70">
-                      {feat.detail}
-                    </p>
-                  </SpotlightCard>
+            <div className="mt-7 grid grid-cols-1 gap-4 md:grid-cols-2">
+              {project.features.map((feat, idx) => (
+                <ScrollScaleStage
+                  key={feat.num}
+                  yRange={idx % 2 === 0 ? 22 : 34}
+                  minScale={0.94}
+                >
+                  <ScrollReveal delay={(idx % 2) * 0.05} className="h-full">
+                    <SpotlightCard className="h-full border border-white/10 bg-white/[0.02] p-6 transition hover:border-[#E8470A]/45">
+                      <span className="font-mono-code text-xs text-[#E8470A]">
+                        {feat.num}
+                      </span>
+                      <h3 className="font-display mt-2 text-2xl font-bold text-[#EAE4D5]">
+                        {feat.title}
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-[#EAE4D5]/70">
+                        {feat.detail}
+                      </p>
+                    </SpotlightCard>
+                  </ScrollReveal>
+                </ScrollScaleStage>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Multi-Image Project Gallery */}
+        {gallery.length > 0 && (
+          <section className="mt-16">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <p className="font-mono-code text-[11px] tracking-[0.24em] text-[#E8470A] uppercase">
+                  SCREENSHOT GALLERY // {gallery.length} VIEWS
+                </p>
+                <h2 className="font-display mt-2 text-3xl font-black text-[#EAE4D5] sm:text-5xl">
+                  INTERFACE WALKTHROUGH
+                </h2>
+              </div>
+              <Images className="hidden h-7 w-7 text-[#E8470A]/70 sm:block" />
+            </div>
+
+            <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {gallery.map((item, idx) => (
+                <ScrollReveal key={`${item.url}-${idx}`} delay={(idx % 3) * 0.05}>
+                  <button
+                    type="button"
+                    onClick={() => setGalleryIndex(idx)}
+                    className="group block w-full overflow-hidden border border-white/10 bg-[#111] text-left transition hover:border-[#E8470A]/60"
+                  >
+                    <div className="aspect-[16/10] overflow-hidden bg-black">
+                      <img
+                        src={item.url}
+                        alt={item.caption || `${project.title} screenshot ${idx + 1}`}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                      />
+                    </div>
+                    {item.caption && (
+                      <p className="font-mono-code border-t border-white/10 px-3 py-2 text-[11px] text-[#EAE4D5]/75">
+                        {item.caption}
+                      </p>
+                    )}
+                  </button>
                 </ScrollReveal>
-              </ScrollScaleStage>
-            ))}
-          </div>
-        </section>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Key Learnings */}
-        <section className="mt-16">
-          <p className="font-mono-code text-[11px] tracking-[0.24em] text-[#E8470A] uppercase">
-            RETROSPECTIVE
-          </p>
-          <h2 className="font-display mt-2 text-3xl font-black text-[#EAE4D5] sm:text-5xl">
-            KEY ENGINEERING LEARNINGS
-          </h2>
+        {Array.isArray(project.learnings) && project.learnings.length > 0 && (
+          <section className="mt-16">
+            <p className="font-mono-code text-[11px] tracking-[0.24em] text-[#E8470A] uppercase">
+              RETROSPECTIVE
+            </p>
+            <h2 className="font-display mt-2 text-3xl font-black text-[#EAE4D5] sm:text-5xl">
+              KEY ENGINEERING LEARNINGS
+            </h2>
 
-          <div className="mt-7 divide-y divide-white/10 border-y border-white/10">
-            {project.learnings.map((item, idx) => (
-              <ScrollReveal
-                key={item.num}
-                delay={idx * 0.04}
-                className="grid grid-cols-1 gap-3 py-5 sm:grid-cols-12 sm:items-baseline"
-              >
-                <span className="font-mono-code text-xs text-[#E8470A] sm:col-span-1">
-                  {item.num}
-                </span>
-                <h3 className="font-display text-xl font-bold text-[#EAE4D5] sm:col-span-4">
-                  {item.title}
-                </h3>
-                <p className="text-sm leading-relaxed text-[#EAE4D5]/70 sm:col-span-7">
-                  {item.detail}
-                </p>
-              </ScrollReveal>
-            ))}
-          </div>
-        </section>
+            <div className="mt-7 divide-y divide-white/10 border-y border-white/10">
+              {project.learnings.map((item, idx) => (
+                <ScrollReveal
+                  key={item.num}
+                  delay={idx * 0.04}
+                  className="grid grid-cols-1 gap-3 py-5 sm:grid-cols-12 sm:items-baseline"
+                >
+                  <span className="font-mono-code text-xs text-[#E8470A] sm:col-span-1">
+                    {item.num}
+                  </span>
+                  <h3 className="font-display text-xl font-bold text-[#EAE4D5] sm:col-span-4">
+                    {item.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-[#EAE4D5]/70 sm:col-span-7">
+                    {item.detail}
+                  </p>
+                </ScrollReveal>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Next Project Transition */}
         {nextProject && (
@@ -381,6 +490,88 @@ export default function ProjectCaseStudy() {
           </ScrollScaleStage>
         )}
       </article>
+
+      {/* Gallery Lightbox */}
+      <AnimatePresence>
+        {galleryIndex !== null && gallery[galleryIndex] && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setGalleryIndex(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-md"
+          >
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Project screenshot gallery"
+              data-lenis-prevent
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-y-auto border border-white/15 bg-[#101010] p-4 sm:p-6"
+            >
+              <div className="flex items-center justify-between gap-4 pb-3">
+                <p className="font-mono-code text-xs text-[#E8470A] uppercase">
+                  {project.shortTitle} {"//"} Screenshot {galleryIndex + 1} of{" "}
+                  {gallery.length}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setGalleryIndex(null)}
+                  aria-label="Close gallery"
+                  className="border border-white/15 bg-white/[0.03] p-2 text-[#EAE4D5] hover:border-[#E8470A]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="flex flex-1 items-center justify-center bg-black p-2">
+                <img
+                  src={gallery[galleryIndex].url}
+                  alt={
+                    gallery[galleryIndex].caption ||
+                    `${project.title} screenshot`
+                  }
+                  className="max-h-[70vh] w-auto object-contain"
+                />
+              </div>
+
+              {gallery[galleryIndex].caption && (
+                <p className="mt-3 text-center text-sm text-[#EAE4D5]/80">
+                  {gallery[galleryIndex].caption}
+                </p>
+              )}
+
+              {gallery.length > 1 && (
+                <div className="mt-4 flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setGalleryIndex(
+                        (i) => (i - 1 + gallery.length) % gallery.length
+                      )
+                    }
+                    className="font-mono-code inline-flex items-center gap-1 border border-white/15 bg-white/[0.03] px-3 py-1.5 text-xs text-[#EAE4D5] uppercase hover:border-[#E8470A]"
+                  >
+                    <ChevronLeft className="h-4 w-4" /> Previous
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setGalleryIndex((i) => (i + 1) % gallery.length)
+                    }
+                    className="font-mono-code inline-flex items-center gap-1 border border-white/15 bg-white/[0.03] px-3 py-1.5 text-xs text-[#EAE4D5] uppercase hover:border-[#E8470A]"
+                  >
+                    Next <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

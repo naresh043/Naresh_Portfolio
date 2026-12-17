@@ -31,6 +31,16 @@ function ProfileForm({ currentProfile, onSaved }) {
     resumePublicId: currentProfile.resumePublicId || "",
     avatarUrl: currentProfile.avatarUrl || "",
     avatarPublicId: currentProfile.avatarPublicId || "",
+    professionsCsv: (currentProfile.professions || []).join(", "),
+    highlights: Array.isArray(currentProfile.highlights)
+      ? currentProfile.highlights
+      : [],
+    githubUrl: getSocialUrl("github", "https://github.com/naresh043"),
+    linkedinUrl: getSocialUrl(
+      "linkedin",
+      "https://www.linkedin.com/in/nareshsanjeev"
+    ),
+    whatsappUrl: getSocialUrl("whatsapp", "https://wa.me/919703328790"),
     instagramUrl: getSocialUrl(
       "instagram",
       "https://www.instagram.com/nareshsanjeev07"
@@ -43,7 +53,41 @@ function ProfileForm({ currentProfile, onSaved }) {
     e.preventDefault();
     setSaving(true);
     try {
-      const mergedSocials = [...existingSocials.filter((s) => s.id !== "instagram" && s.id !== "x")];
+      const mergedSocials = [
+        ...existingSocials.filter(
+          (s) =>
+            !["github", "linkedin", "whatsapp", "instagram", "x"].includes(
+              s.id
+            )
+        ),
+      ];
+      if (form.githubUrl.trim()) {
+        mergedSocials.push({
+          id: "github",
+          title: "GitHub",
+          handle: "@naresh043",
+          url: form.githubUrl.trim(),
+          img: "/github.png",
+        });
+      }
+      if (form.linkedinUrl.trim()) {
+        mergedSocials.push({
+          id: "linkedin",
+          title: "LinkedIn",
+          handle: "in/nareshsanjeev",
+          url: form.linkedinUrl.trim(),
+          img: "/linkedin.png",
+        });
+      }
+      if (form.whatsappUrl.trim()) {
+        mergedSocials.push({
+          id: "whatsapp",
+          title: "WhatsApp",
+          handle: form.phone || "+91 9703328790",
+          url: form.whatsappUrl.trim(),
+          img: "/whatsapp.png",
+        });
+      }
       if (form.instagramUrl.trim()) {
         mergedSocials.push({
           id: "instagram",
@@ -64,11 +108,23 @@ function ProfileForm({ currentProfile, onSaved }) {
       }
 
       const profileFields = { ...form };
+      delete profileFields.githubUrl;
+      delete profileFields.linkedinUrl;
+      delete profileFields.whatsappUrl;
       delete profileFields.instagramUrl;
       delete profileFields.xUrl;
+      delete profileFields.professionsCsv;
+
       const updated = await adminApi.updateProfile({
         ...currentProfile,
         ...profileFields,
+        professions: form.professionsCsv
+          .split(",")
+          .map((p) => p.trim())
+          .filter(Boolean),
+        highlights: (form.highlights || []).filter(
+          (h) => h.label?.trim() && h.value?.trim()
+        ),
         socialLinks: mergedSocials,
       });
       if (!updated?._id) {
@@ -191,7 +247,44 @@ function ProfileForm({ currentProfile, onSaved }) {
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+              GitHub URL
+            </label>
+            <input
+              type="url"
+              value={form.githubUrl}
+              onChange={(e) => setForm({ ...form, githubUrl: e.target.value })}
+              className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+            />
+          </div>
+          <div>
+            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+              LinkedIn URL
+            </label>
+            <input
+              type="url"
+              value={form.linkedinUrl}
+              onChange={(e) =>
+                setForm({ ...form, linkedinUrl: e.target.value })
+              }
+              className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+            />
+          </div>
+          <div>
+            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+              WhatsApp URL
+            </label>
+            <input
+              type="url"
+              value={form.whatsappUrl}
+              onChange={(e) =>
+                setForm({ ...form, whatsappUrl: e.target.value })
+              }
+              className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+            />
+          </div>
           <div>
             <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
               Instagram URL
@@ -218,6 +311,84 @@ function ProfileForm({ currentProfile, onSaved }) {
               className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
             />
           </div>
+          <div>
+            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+              Professions (comma-sep)
+            </label>
+            <input
+              value={form.professionsCsv}
+              onChange={(e) =>
+                setForm({ ...form, professionsCsv: e.target.value })
+              }
+              className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+            />
+          </div>
+        </div>
+
+        {/* Profile Highlights */}
+        <div className="space-y-2 border border-white/10 bg-black/25 p-4">
+          <div className="flex items-center justify-between">
+            <span className="font-mono-code text-[11px] text-[#E8470A] uppercase">
+              Key Highlights ({(form.highlights || []).length})
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                setForm((prev) => ({
+                  ...prev,
+                  highlights: [
+                    ...(prev.highlights || []),
+                    { label: "", value: "" },
+                  ],
+                }))
+              }
+              className="font-mono-code border border-white/15 px-2.5 py-1 text-[10px] text-[#EAE4D5] uppercase hover:border-[#E8470A]"
+            >
+              + Add Highlight
+            </button>
+          </div>
+          {(form.highlights || []).map((item, idx) => (
+            <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+              <input
+                placeholder="Label (e.g. Internship)"
+                value={item.label}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    highlights: prev.highlights.map((h, i) =>
+                      i === idx ? { ...h, label: e.target.value } : h
+                    ),
+                  }))
+                }
+                className="border border-white/15 bg-black/40 px-3 py-1.5 text-xs text-[#EAE4D5] sm:col-span-5"
+              />
+              <input
+                placeholder="Value (e.g. AlterSquare 5 Mos)"
+                value={item.value}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    highlights: prev.highlights.map((h, i) =>
+                      i === idx ? { ...h, value: e.target.value } : h
+                    ),
+                  }))
+                }
+                className="border border-white/15 bg-black/40 px-3 py-1.5 text-xs text-[#EAE4D5] sm:col-span-6"
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  setForm((prev) => ({
+                    ...prev,
+                    highlights: prev.highlights.filter((_, i) => i !== idx),
+                  }))
+                }
+                className="font-mono-code border border-rose-500/30 px-2 py-1 text-xs text-rose-400 sm:col-span-1"
+              >
+                ×
+              </button>
+            </div>
+          ))}
         </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">

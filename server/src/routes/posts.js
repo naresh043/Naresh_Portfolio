@@ -1,6 +1,8 @@
+import crypto from "node:crypto";
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { Post } from "../models/Post.js";
+import { PostVote } from "../models/PostVote.js";
 import { verifyAdmin } from "../middleware/auth.js";
 import { asyncHandler } from "../middleware/errorHandler.js";
 import { validateBody } from "../middleware/validate.js";
@@ -33,11 +35,40 @@ router.get(
   })
 );
 
+function buildVoterHash(req, voterId) {
+  const ip = req.ip || req.headers["x-forwarded-for"] || "unknown";
+  const ua = req.headers["user-agent"] || "";
+  const raw = voterId ? `${ip}::${voterId}` : `${ip}::${ua}`;
+  return crypto.createHash("sha256").update(String(raw)).digest("hex");
+}
+
 router.post(
   "/:id/vote",
   voteLimiter,
   validateBody(voteSchema),
   asyncHandler(async (req, res) => {
+    const existingPost = await Post.findById(req.params.id).select("_id");
+    if (!existingPost) {
+      return res.status(404).json({ message: "Post not found" });
+    }
+
+    const voterHash = buildVoterHash(req, req.validated.voterId);
+    try {
+      await PostVote.create({
+        postId: req.params.id,
+        voterHash,
+        type: req.validated.type,
+      });
+    } catch (err) {
+      if (err?.code === 11000) {
+        return res.status(409).json({
+          message: "You already reacted to this note.",
+          alreadyVoted: true,
+        });
+      }
+      throw err;
+    }
+
     const field =
       req.validated.type === "agree" ? "agreeCount" : "disagreeCount";
     const post = await Post.findByIdAndUpdate(
@@ -45,9 +76,6 @@ router.post(
       { $inc: { [field]: 1 } },
       { new: true }
     );
-    if (!post) {
-      return res.status(404).json({ message: "Post not found" });
-    }
     return res.json({
       id: post._id,
       agreeCount: post.agreeCount,

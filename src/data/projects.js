@@ -278,8 +278,8 @@ export const PROJECTS = [
     ],
     tech: ["React", "JavaScript", "Tailwind CSS", "Real-Time Video"],
     image: connectMeetImg,
-    liveUrl: "",
-    repoUrl: "",
+    liveUrl: "https://connect-meet-iota.vercel.app/",
+    repoUrl: "https://github.com/naresh043/connect_meet",
     featured: true,
   },
   {
@@ -346,8 +346,8 @@ export const PROJECTS = [
     ],
     tech: ["React", "JavaScript", "Tailwind CSS", "Netlify"],
     image: homeBuildImg,
-    liveUrl: "",
-    repoUrl: "",
+    liveUrl: "https://sanjeevshome.netlify.app/login",
+    repoUrl: "https://github.com/naresh043/HomeBuildTracker",
     featured: false,
   },
   {
@@ -414,8 +414,8 @@ export const PROJECTS = [
     ],
     tech: ["React", "JavaScript", "Tailwind CSS", "Responsive UI"],
     image: makeMyMarriageImg,
-    liveUrl: "",
-    repoUrl: "",
+    liveUrl: "https://mmm-three-sand.vercel.app/",
+    repoUrl: "https://github.com/naresh043/make-my-marriage",
     featured: false,
   },
 ];

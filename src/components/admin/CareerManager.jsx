@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, Trash2, Loader2 } from "lucide-react";
+import { Plus, Pencil, Trash2, Loader2 } from "lucide-react";
 import { adminApi, formatApiError } from "../../services/api";
 import {
   useAboutData,
@@ -17,6 +17,12 @@ const EXP_TYPE_OPTIONS = [
   "Part-Time",
   "Freelance",
   "Contract",
+];
+
+const EDU_ICON_OPTIONS = [
+  { label: "University (B.Tech)", value: "university" },
+  { label: "Diploma / Graduation", value: "graduation" },
+  { label: "School (SSC)", value: "school" },
 ];
 
 const SKILL_CATEGORY_OPTIONS = [
@@ -47,10 +53,47 @@ const SKILL_ICON_PRESETS = [
   { label: "Postman", value: "postman", color: "#FF6C37" },
 ];
 
+const EMPTY_EXP = {
+  role: "",
+  company: "",
+  type: "Full-Time",
+  period: "2026 – Present",
+  stackCsv: "React, Node.js, MongoDB",
+  bulletsText: "",
+};
+
+const EMPTY_EDU = {
+  degree: "",
+  institution: "",
+  location: "",
+  board: "",
+  scoreValue: "",
+  year: "2026",
+  iconType: "university",
+};
+
+const EMPTY_SKILL = {
+  name: "",
+  category: "Backend",
+  iconKey: "react",
+  color: "#E8470A",
+  usedInCsv: "inventory-order-system",
+};
+
+const EMPTY_LAYER = {
+  step: "05",
+  layer: "",
+  accent: "#E8470A",
+  title: "",
+  description: "",
+  patternsCsv: "",
+};
+
 export default function CareerManager() {
   const queryClient = useQueryClient();
   const { experience: fallbackExp, education: fallbackEdu } = useAboutData();
-  const { skills: fallbackSkills } = useSkillsData();
+  const { skills: fallbackSkills, architectureFlow: fallbackArch } =
+    useSkillsData();
   const fallbackProjects = useProjects();
 
   const { data: dbExperience } = useQuery({
@@ -73,25 +116,24 @@ export default function CareerManager() {
   const experience = dbExperience ?? fallbackExp;
   const education = dbEducation ?? fallbackEdu;
   const skills = dbSkills ?? fallbackSkills;
+  const architectureFlow = fallbackArch;
   const projects = dbProjects ?? fallbackProjects;
 
-  const [expForm, setExpForm] = useState({
-    role: "",
-    company: "",
-    type: "Full-Time",
-    period: "2026 – Present",
-    stackCsv: "React, Node.js, MongoDB",
-    bulletsText: "",
-  });
-  const [skillForm, setSkillForm] = useState({
-    name: "",
-    category: "Backend",
-    iconKey: "react",
-    color: "#E8470A",
-    usedInCsv: "inventory-order-system",
-  });
+  const [editingExpId, setEditingExpId] = useState(null);
+  const [expForm, setExpForm] = useState(EMPTY_EXP);
   const [savingExp, setSavingExp] = useState(false);
+
+  const [editingEduId, setEditingEduId] = useState(null);
+  const [eduForm, setEduForm] = useState(EMPTY_EDU);
+  const [savingEdu, setSavingEdu] = useState(false);
+
+  const [editingSkillId, setEditingSkillId] = useState(null);
+  const [skillForm, setSkillForm] = useState(EMPTY_SKILL);
   const [savingSkill, setSavingSkill] = useState(false);
+
+  const [editingLayerId, setEditingLayerId] = useState(null);
+  const [layerForm, setLayerForm] = useState(EMPTY_LAYER);
+  const [savingLayer, setSavingLayer] = useState(false);
 
   const refresh = async () => {
     await Promise.all([
@@ -102,73 +144,139 @@ export default function CareerManager() {
     ]);
   };
 
-  const handleAddExperience = async (e) => {
+  const splitCsv = (val) =>
+    String(val || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+  const handleSaveExperience = async (e) => {
     e.preventDefault();
     setSavingExp(true);
+    const payload = {
+      role: expForm.role.trim(),
+      company: expForm.company.trim(),
+      type: expForm.type.trim(),
+      period: expForm.period.trim(),
+      stack: splitCsv(expForm.stackCsv),
+      bullets: expForm.bulletsText
+        .split("\n")
+        .map((b) => b.trim())
+        .filter(Boolean),
+      sortOrder: experience.length + 1,
+    };
+
     try {
-      await adminApi.createExperience({
-        role: expForm.role.trim(),
-        company: expForm.company.trim(),
-        type: expForm.type.trim(),
-        period: expForm.period.trim(),
-        stack: expForm.stackCsv
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
-        bullets: expForm.bulletsText
-          .split("\n")
-          .map((b) => b.trim())
-          .filter(Boolean),
-        sortOrder: experience.length + 1,
-      });
-      toast.success("Experience added");
-      setExpForm({
-        role: "",
-        company: "",
-        type: "Full-Time",
-        period: "2026 – Present",
-        stackCsv: "React, Node.js, MongoDB",
-        bulletsText: "",
-      });
+      if (editingExpId) {
+        await adminApi.updateExperience(editingExpId, payload);
+        toast.success("Experience updated");
+      } else {
+        await adminApi.createExperience(payload);
+        toast.success("Experience added");
+      }
+      setEditingExpId(null);
+      setExpForm(EMPTY_EXP);
       await refresh();
     } catch (err) {
-      toast.error(formatApiError(err, "Failed to add experience"));
+      toast.error(formatApiError(err, "Failed to save experience"));
     } finally {
       setSavingExp(false);
     }
   };
 
-  const handleAddSkill = async (e) => {
+  const handleSaveEducation = async (e) => {
     e.preventDefault();
-    setSavingSkill(true);
+    setSavingEdu(true);
+    const payload = {
+      degree: eduForm.degree.trim(),
+      institution: eduForm.institution.trim(),
+      location: eduForm.location.trim(),
+      board: eduForm.board.trim(),
+      scoreValue: eduForm.scoreValue.trim(),
+      year: eduForm.year.trim(),
+      iconType: eduForm.iconType,
+      sortOrder: education.length + 1,
+    };
+
     try {
-      const created = await adminApi.createSkill({
-        name: skillForm.name.trim(),
-        category: skillForm.category.trim(),
-        iconKey: skillForm.iconKey.trim(),
-        color: skillForm.color.trim(),
-        usedIn: skillForm.usedInCsv
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
-        sortOrder: skills.length + 1,
-      });
-      if (!created?._id) {
-        throw new Error("Skill was not returned by backend API.");
+      if (editingEduId) {
+        await adminApi.updateEducation(editingEduId, payload);
+        toast.success("Education updated");
+      } else {
+        await adminApi.createEducation(payload);
+        toast.success("Education added");
       }
-      toast.success("Skill orb added");
-      setSkillForm({
-        name: "",
-        category: "Backend",
-        iconKey: "react",
-        color: "#E8470A",
-        usedInCsv: "inventory-order-system",
-      });
+      setEditingEduId(null);
+      setEduForm(EMPTY_EDU);
       await refresh();
     } catch (err) {
-      toast.error(formatApiError(err, "Failed to add skill"));
+      toast.error(formatApiError(err, "Failed to save education"));
+    } finally {
+      setSavingEdu(false);
+    }
+  };
+
+  const handleSaveSkill = async (e) => {
+    e.preventDefault();
+    setSavingSkill(true);
+    const payload = {
+      name: skillForm.name.trim(),
+      category: skillForm.category.trim(),
+      iconKey: skillForm.iconKey.trim(),
+      color: skillForm.color.trim(),
+      usedIn: splitCsv(skillForm.usedInCsv),
+      sortOrder: skills.length + 1,
+    };
+
+    try {
+      if (editingSkillId) {
+        await adminApi.updateSkill(editingSkillId, payload);
+        toast.success("Skill orb updated");
+      } else {
+        const created = await adminApi.createSkill(payload);
+        if (!created?._id) {
+          throw new Error("Skill was not returned by backend API.");
+        }
+        toast.success("Skill orb added");
+      }
+      setEditingSkillId(null);
+      setSkillForm(EMPTY_SKILL);
+      await refresh();
+    } catch (err) {
+      toast.error(formatApiError(err, "Failed to save skill"));
     } finally {
       setSavingSkill(false);
+    }
+  };
+
+  const handleSaveLayer = async (e) => {
+    e.preventDefault();
+    setSavingLayer(true);
+    const payload = {
+      step: layerForm.step.trim(),
+      layer: layerForm.layer.trim(),
+      accent: layerForm.accent.trim(),
+      title: layerForm.title.trim(),
+      description: layerForm.description.trim(),
+      patterns: splitCsv(layerForm.patternsCsv),
+      sortOrder: Number(layerForm.step) || architectureFlow.length + 1,
+    };
+
+    try {
+      if (editingLayerId) {
+        await adminApi.updateArchitectureLayer(editingLayerId, payload);
+        toast.success("Architecture layer updated");
+      } else {
+        await adminApi.createArchitectureLayer(payload);
+        toast.success("Architecture layer added");
+      }
+      setEditingLayerId(null);
+      setLayerForm(EMPTY_LAYER);
+      await refresh();
+    } catch (err) {
+      toast.error(formatApiError(err, "Failed to save architecture layer"));
+    } finally {
+      setSavingLayer(false);
     }
   };
 
@@ -177,7 +285,7 @@ export default function CareerManager() {
       {/* Experience */}
       <section className="space-y-4">
         <h2 className="font-display text-3xl font-black text-[#EAE4D5]">
-          EXPERIENCE & INTERNSHIPS
+          EXPERIENCE &amp; INTERNSHIPS
         </h2>
 
         <div className="divide-y divide-white/10 border border-white/10 bg-white/[0.02]">
@@ -195,30 +303,65 @@ export default function CareerManager() {
                 </p>
               </div>
               {exp._id && (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      await adminApi.deleteExperience(exp._id);
-                      toast.success("Removed experience");
-                      await refresh();
-                    } catch (err) {
-                      toast.error(formatApiError(err, "Failed to remove experience"));
-                    }
-                  }}
-                  className="font-mono-code inline-flex w-fit cursor-pointer items-center gap-1 border border-rose-500/30 px-3 py-1 text-xs text-rose-400 hover:bg-rose-500/10"
-                >
-                  <Trash2 className="h-3.5 w-3.5" /> Delete
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingExpId(exp._id);
+                      setExpForm({
+                        role: exp.role || "",
+                        company: exp.company || "",
+                        type: exp.type || "Full-Time",
+                        period: exp.period || "",
+                        stackCsv: (exp.stack || []).join(", "),
+                        bulletsText: (exp.bullets || []).join("\n"),
+                      });
+                    }}
+                    className="font-mono-code inline-flex items-center gap-1 border border-white/15 px-3 py-1 text-xs text-[#EAE4D5] hover:border-[#E8470A]"
+                  >
+                    <Pencil className="h-3.5 w-3.5" /> Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await adminApi.deleteExperience(exp._id);
+                        toast.success("Removed experience");
+                        await refresh();
+                      } catch (err) {
+                        toast.error(
+                          formatApiError(err, "Failed to remove experience")
+                        );
+                      }
+                    }}
+                    className="font-mono-code inline-flex items-center gap-1 border border-rose-500/30 px-3 py-1 text-xs text-rose-400 hover:bg-rose-500/10"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Delete
+                  </button>
+                </div>
               )}
             </div>
           ))}
         </div>
 
-        <form onSubmit={handleAddExperience} className="studio-panel space-y-3 p-5">
-          <h3 className="font-mono-code text-xs font-semibold text-[#E8470A] uppercase">
-            Add New Role / Internship
-          </h3>
+        <form onSubmit={handleSaveExperience} className="studio-panel space-y-3 p-5">
+          <div className="flex items-center justify-between">
+            <h3 className="font-mono-code text-xs font-semibold text-[#E8470A] uppercase">
+              {editingExpId ? "Edit Role / Internship" : "Add New Role / Internship"}
+            </h3>
+            {editingExpId && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingExpId(null);
+                  setExpForm(EMPTY_EXP);
+                }}
+                className="font-mono-code text-[11px] text-[#EAE4D5]/60 uppercase hover:text-white"
+              >
+                Cancel Edit
+              </button>
+            )}
+          </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <input
               required
@@ -243,30 +386,30 @@ export default function CareerManager() {
               options={EXP_TYPE_OPTIONS}
               placeholder="e.g. Research Fellowship"
             />
-              <div>
-                <label className="font-mono-code mb-1.5 block text-[11px] uppercase tracking-wider text-[#EAE4D5]/60">
-                  Period
-                </label>
-                <input
-                  required
-                  placeholder="Period (e.g. Jun 2026 – Present)"
-                  value={expForm.period}
-                  onChange={(e) =>
-                    setExpForm({ ...expForm, period: e.target.value })
-                  }
-                  className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
-                />
-              </div>
+            <div>
+              <label className="font-mono-code mb-1.5 block text-[11px] uppercase tracking-wider text-[#EAE4D5]/60">
+                Period
+              </label>
+              <input
+                required
+                placeholder="Period (e.g. Jun 2026 – Present)"
+                value={expForm.period}
+                onChange={(e) =>
+                  setExpForm({ ...expForm, period: e.target.value })
+                }
+                className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+              />
             </div>
-            <input
-              placeholder="Tech Stack (comma-separated, e.g. React, Node.js, MongoDB)"
-              value={expForm.stackCsv}
-              onChange={(e) =>
-                setExpForm({ ...expForm, stackCsv: e.target.value })
-              }
-              className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
-            />
-            <textarea
+          </div>
+          <input
+            placeholder="Tech Stack (comma-separated, e.g. React, Node.js, MongoDB)"
+            value={expForm.stackCsv}
+            onChange={(e) =>
+              setExpForm({ ...expForm, stackCsv: e.target.value })
+            }
+            className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+          />
+          <textarea
             rows={3}
             placeholder="Impact bullets (one per line)"
             value={expForm.bulletsText}
@@ -285,28 +428,165 @@ export default function CareerManager() {
             ) : (
               <Plus className="h-3.5 w-3.5" />
             )}
-            Add Experience
+            {editingExpId ? "Save Role" : "Add Experience"}
           </button>
         </form>
       </section>
 
-      {/* Education Summary */}
-      <section className="space-y-3">
+      {/* Education CRUD */}
+      <section className="space-y-4">
         <h2 className="font-display text-2xl font-black text-[#EAE4D5]">
           EDUCATION ({education.length})
         </h2>
         <div className="divide-y divide-white/10 border border-white/10 bg-white/[0.02]">
           {education.map((edu) => (
-            <div key={edu._id || edu.id} className="p-4">
-              <p className="font-display text-xl font-bold text-[#EAE4D5]">
-                {edu.degree} — {edu.scoreValue}
-              </p>
-              <p className="font-mono-code text-xs text-[#EAE4D5]/60">
-                {edu.institution} • {edu.year}
-              </p>
+            <div
+              key={edu._id || edu.id}
+              className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
+            >
+              <div>
+                <p className="font-display text-xl font-bold text-[#EAE4D5]">
+                  {edu.degree} — {edu.scoreValue}
+                </p>
+                <p className="font-mono-code text-xs text-[#EAE4D5]/60">
+                  {edu.institution} • {edu.year}
+                </p>
+              </div>
+              {edu._id && (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingEduId(edu._id);
+                      setEduForm({
+                        degree: edu.degree || "",
+                        institution: edu.institution || "",
+                        location: edu.location || "",
+                        board: edu.board || "",
+                        scoreValue: edu.scoreValue || "",
+                        year: edu.year || "",
+                        iconType: edu.iconType || "university",
+                      });
+                    }}
+                    className="font-mono-code inline-flex items-center gap-1 border border-white/15 px-3 py-1 text-xs text-[#EAE4D5] hover:border-[#E8470A]"
+                  >
+                    <Pencil className="h-3.5 w-3.5" /> Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await adminApi.deleteEducation(edu._id);
+                        toast.success("Education removed");
+                        await refresh();
+                      } catch (err) {
+                        toast.error(formatApiError(err, "Delete failed"));
+                      }
+                    }}
+                    className="font-mono-code inline-flex items-center gap-1 border border-rose-500/30 px-3 py-1 text-xs text-rose-400 hover:bg-rose-500/10"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Delete
+                  </button>
+                </div>
+              )}
             </div>
           ))}
         </div>
+
+        <form onSubmit={handleSaveEducation} className="studio-panel space-y-3 p-5">
+          <div className="flex items-center justify-between">
+            <h3 className="font-mono-code text-xs font-semibold text-[#E8470A] uppercase">
+              {editingEduId ? "Edit Education" : "Add Education"}
+            </h3>
+            {editingEduId && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingEduId(null);
+                  setEduForm(EMPTY_EDU);
+                }}
+                className="font-mono-code text-[11px] text-[#EAE4D5]/60 uppercase hover:text-white"
+              >
+                Cancel Edit
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <input
+              required
+              placeholder="Degree / Certificate"
+              value={eduForm.degree}
+              onChange={(e) => setEduForm({ ...eduForm, degree: e.target.value })}
+              className="border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5]"
+            />
+            <input
+              required
+              placeholder="Institution"
+              value={eduForm.institution}
+              onChange={(e) =>
+                setEduForm({ ...eduForm, institution: e.target.value })
+              }
+              className="border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5]"
+            />
+            <input
+              placeholder="Location"
+              value={eduForm.location}
+              onChange={(e) =>
+                setEduForm({ ...eduForm, location: e.target.value })
+              }
+              className="border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5]"
+            />
+            <input
+              placeholder="University / Board"
+              value={eduForm.board}
+              onChange={(e) => setEduForm({ ...eduForm, board: e.target.value })}
+              className="border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5]"
+            />
+            <input
+              required
+              placeholder="Score (e.g. 7.95 CGPA)"
+              value={eduForm.scoreValue}
+              onChange={(e) =>
+                setEduForm({ ...eduForm, scoreValue: e.target.value })
+              }
+              className="border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5]"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                required
+                placeholder="Year"
+                value={eduForm.year}
+                onChange={(e) => setEduForm({ ...eduForm, year: e.target.value })}
+                className="border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5]"
+              />
+              <select
+                value={eduForm.iconType}
+                onChange={(e) =>
+                  setEduForm({ ...eduForm, iconType: e.target.value })
+                }
+                className="border border-white/15 bg-[#0e0f12] px-3 py-2 text-sm text-[#EAE4D5]"
+              >
+                {EDU_ICON_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <button
+            type="submit"
+            disabled={savingEdu}
+            className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-4 py-2 text-xs font-semibold text-white uppercase"
+          >
+            {savingEdu ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Plus className="h-3.5 w-3.5" />
+            )}
+            {editingEduId ? "Save Education" : "Add Education"}
+          </button>
+        </form>
       </section>
 
       {/* Skills Orbs */}
@@ -327,31 +607,64 @@ export default function CareerManager() {
             >
               <span>{s.name}</span>
               {s._id && (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    try {
-                      await adminApi.deleteSkill(s._id);
-                      toast.success("Skill removed");
-                      await refresh();
-                    } catch (err) {
-                      toast.error(formatApiError(err, "Failed to remove skill"));
-                    }
-                  }}
-                  aria-label={`Remove ${s.name}`}
-                  className="cursor-pointer text-rose-400 hover:text-rose-300"
-                >
-                  ×
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingSkillId(s._id);
+                      setSkillForm({
+                        name: s.name || "",
+                        category: s.category || "Backend",
+                        iconKey: s.iconKey || "react",
+                        color: s.color || "#E8470A",
+                        usedInCsv: (s.usedIn || []).join(", "),
+                      });
+                    }}
+                    aria-label={`Edit ${s.name}`}
+                    className="text-[#E8470A] hover:text-white"
+                  >
+                    <Pencil className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await adminApi.deleteSkill(s._id);
+                        toast.success("Skill removed");
+                        await refresh();
+                      } catch (err) {
+                        toast.error(formatApiError(err, "Failed to remove skill"));
+                      }
+                    }}
+                    aria-label={`Remove ${s.name}`}
+                    className="text-rose-400 hover:text-rose-300"
+                  >
+                    ×
+                  </button>
+                </>
               )}
             </div>
           ))}
         </div>
 
-        <form onSubmit={handleAddSkill} className="studio-panel space-y-4 p-5">
-          <h3 className="font-mono-code text-xs font-semibold text-[#E8470A] uppercase">
-            Add Skill Orb
-          </h3>
+        <form onSubmit={handleSaveSkill} className="studio-panel space-y-4 p-5">
+          <div className="flex items-center justify-between">
+            <h3 className="font-mono-code text-xs font-semibold text-[#E8470A] uppercase">
+              {editingSkillId ? "Edit Skill Orb" : "Add Skill Orb"}
+            </h3>
+            {editingSkillId && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingSkillId(null);
+                  setSkillForm(EMPTY_SKILL);
+                }}
+                className="font-mono-code text-[11px] text-[#EAE4D5]/60 uppercase hover:text-white"
+              >
+                Cancel Edit
+              </button>
+            )}
+          </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <label className="font-mono-code mb-1.5 block text-[11px] uppercase tracking-wider text-[#EAE4D5]/60">
@@ -398,11 +711,15 @@ export default function CareerManager() {
               <div className="flex items-center gap-2">
                 <input
                   type="color"
-                  value={/^#[0-9A-Fa-f]{6}$/.test(skillForm.color) ? skillForm.color : "#E8470A"}
+                  value={
+                    /^#[0-9A-Fa-f]{6}$/.test(skillForm.color)
+                      ? skillForm.color
+                      : "#E8470A"
+                  }
                   onChange={(e) =>
                     setSkillForm({ ...skillForm, color: e.target.value })
                   }
-                  className="h-9 w-11 shrink-0 cursor-pointer border border-white/15 bg-black/40 p-0.5"
+                  className="h-9 w-11 shrink-0 border border-white/15 bg-black/40 p-0.5"
                 />
                 <input
                   placeholder="#E8470A"
@@ -422,10 +739,7 @@ export default function CareerManager() {
             </label>
             <div className="flex flex-wrap gap-2">
               {(projects || []).map((p) => {
-                const current = skillForm.usedInCsv
-                  .split(",")
-                  .map((s) => s.trim())
-                  .filter(Boolean);
+                const current = splitCsv(skillForm.usedInCsv);
                 const selected = current.includes(p.slug);
                 return (
                   <button
@@ -460,14 +774,159 @@ export default function CareerManager() {
           <button
             type="submit"
             disabled={savingSkill}
-            className="font-mono-code inline-flex cursor-pointer items-center gap-2 bg-[#E8470A] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#ff5719] disabled:cursor-not-allowed disabled:opacity-50"
+            className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#ff5719] disabled:opacity-50"
           >
             {savingSkill ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
               <Plus className="h-3.5 w-3.5" />
             )}
-            Add Skill Orb
+            {editingSkillId ? "Save Skill Orb" : "Add Skill Orb"}
+          </button>
+        </form>
+      </section>
+
+      {/* Architecture Layers */}
+      <section className="space-y-4">
+        <h2 className="font-display text-2xl font-black text-[#EAE4D5]">
+          ARCHITECTURE FLOW LAYERS ({architectureFlow.length})
+        </h2>
+        <div className="divide-y divide-white/10 border border-white/10 bg-white/[0.02]">
+          {architectureFlow.map((layer) => (
+            <div
+              key={layer._id || layer.step}
+              className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
+            >
+              <div>
+                <p className="font-mono-code text-xs" style={{ color: layer.accent }}>
+                  {layer.step} {"//"} {layer.layer}
+                </p>
+                <p className="font-display text-xl font-bold text-[#EAE4D5]">
+                  {layer.title}
+                </p>
+              </div>
+              {layer._id && (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingLayerId(layer._id);
+                      setLayerForm({
+                        step: layer.step || "01",
+                        layer: layer.layer || "",
+                        accent: layer.accent || "#E8470A",
+                        title: layer.title || "",
+                        description: layer.description || "",
+                        patternsCsv: (layer.patterns || []).join(", "),
+                      });
+                    }}
+                    className="font-mono-code inline-flex items-center gap-1 border border-white/15 px-3 py-1 text-xs text-[#EAE4D5] hover:border-[#E8470A]"
+                  >
+                    <Pencil className="h-3.5 w-3.5" /> Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await adminApi.deleteArchitectureLayer(layer._id);
+                        toast.success("Layer deleted");
+                        await refresh();
+                      } catch (err) {
+                        toast.error(formatApiError(err, "Delete failed"));
+                      }
+                    }}
+                    className="font-mono-code inline-flex items-center gap-1 border border-rose-500/30 px-3 py-1 text-xs text-rose-400 hover:bg-rose-500/10"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Delete
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <form onSubmit={handleSaveLayer} className="studio-panel space-y-3 p-5">
+          <div className="flex items-center justify-between">
+            <h3 className="font-mono-code text-xs font-semibold text-[#E8470A] uppercase">
+              {editingLayerId
+                ? "Edit Architecture Layer"
+                : "Add Architecture Layer"}
+            </h3>
+            {editingLayerId && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingLayerId(null);
+                  setLayerForm(EMPTY_LAYER);
+                }}
+                className="font-mono-code text-[11px] text-[#EAE4D5]/60 uppercase hover:text-white"
+              >
+                Cancel Edit
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <input
+              required
+              placeholder="Step (e.g. 05)"
+              value={layerForm.step}
+              onChange={(e) => setLayerForm({ ...layerForm, step: e.target.value })}
+              className="border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5]"
+            />
+            <input
+              required
+              placeholder="Layer Name (e.g. Edge CDN)"
+              value={layerForm.layer}
+              onChange={(e) =>
+                setLayerForm({ ...layerForm, layer: e.target.value })
+              }
+              className="border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5]"
+            />
+            <input
+              placeholder="Accent Hex (#E8470A)"
+              value={layerForm.accent}
+              onChange={(e) =>
+                setLayerForm({ ...layerForm, accent: e.target.value })
+              }
+              className="border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5]"
+            />
+          </div>
+          <input
+            required
+            placeholder="Title"
+            value={layerForm.title}
+            onChange={(e) => setLayerForm({ ...layerForm, title: e.target.value })}
+            className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5]"
+          />
+          <textarea
+            required
+            rows={2}
+            placeholder="Description"
+            value={layerForm.description}
+            onChange={(e) =>
+              setLayerForm({ ...layerForm, description: e.target.value })
+            }
+            className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5]"
+          />
+          <input
+            placeholder="Patterns (comma-separated, e.g. Caching, Rate Limit)"
+            value={layerForm.patternsCsv}
+            onChange={(e) =>
+              setLayerForm({ ...layerForm, patternsCsv: e.target.value })
+            }
+            className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5]"
+          />
+          <button
+            type="submit"
+            disabled={savingLayer}
+            className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-4 py-2 text-xs font-semibold text-white uppercase"
+          >
+            {savingLayer ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Plus className="h-3.5 w-3.5" />
+            )}
+            {editingLayerId ? "Save Layer" : "Add Layer"}
           </button>
         </form>
       </section>

@@ -143,7 +143,8 @@ export default function PostsManager() {
             DEV LOG EDITOR
           </h2>
           <p className="text-xs text-[#EAE4D5]/60">
-            Publish technical notes. Wrap inline code in `backticks`.
+            Publish technical notes. Wrap inline code in `backticks`, or separate
+            fenced ```js ... ``` code blocks with blank lines.
           </p>
         </div>
 
@@ -261,7 +262,7 @@ export default function PostsManager() {
           <textarea
             required
             rows={6}
-            placeholder="Full Article Body (separate paragraphs with a blank line)"
+            placeholder="Full Article Body (separate paragraphs and ```js code blocks ``` with a blank line)"
             value={form.sectionsText}
             onChange={(e) =>
               setForm({ ...form, sectionsText: e.target.value })

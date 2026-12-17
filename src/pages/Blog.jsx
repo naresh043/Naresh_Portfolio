@@ -1,18 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { motion, AnimatePresence, useScroll, useSpring } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
-import { Clock, ThumbsUp, ThumbsDown, X } from "lucide-react";
+import { ArrowUpRight, Clock, Eye, ThumbsUp, ThumbsDown, X } from "lucide-react";
 import { toast } from "sonner";
 import EditorialPageHeader from "../components/motion/EditorialPageHeader";
 import {
-  ScrollParallaxCard,
   ScrollReveal,
-  ScrollScaleStage,
   SpotlightCard,
 } from "../components/motion/ScrollEffects";
 import PageMeta, { SITE_URL } from "../components/layout/PageMeta";
-import { usePosts } from "../hooks/usePortfolioData";
+import DevLogContent, { renderInlineCode } from "../components/blog/DevLogContent";
+import { useAnalyticsCounts, usePosts } from "../hooks/usePortfolioData";
+import { useModalLock } from "../hooks/useModalLock";
 import { isApiConfigured, voteOnPost } from "../services/api";
+import { getOrCreateVoterId, trackSessionHit } from "../utils/analytics";
 
 const VOTES_KEY = "naresh_devlog_votes";
 const USER_VOTED_KEY = "naresh_devlog_voted";
@@ -25,26 +27,17 @@ const readStorageMap = (key) => {
   }
 };
 
-function renderInlineCode(text) {
-  const parts = text.split(/(`[^`]+`)/g);
-  return parts.map((part, idx) =>
-    part.startsWith("`") && part.endsWith("`") ? (
-      <code
-        key={idx}
-        className="font-mono-code rounded border border-white/10 bg-white/[0.06] px-1.5 py-0.5 text-[0.88em] text-[#E8470A]"
-      >
-        {part.slice(1, -1)}
-      </code>
-    ) : (
-      part
-    )
-  );
-}
-
 function DevLogReaderModal({ post, onClose }) {
   const scrollContainerRef = useRef(null);
   const { scrollYProgress } = useScroll({ container: scrollContainerRef });
   const barScale = useSpring(scrollYProgress, { stiffness: 180, damping: 26 });
+
+  useEffect(() => {
+    const slug = post?.slug || post?.id;
+    if (slug) {
+      trackSessionHit("post", slug);
+    }
+  }, [post?.slug, post?.id]);
 
   return (
     <motion.div
@@ -59,6 +52,7 @@ function DevLogReaderModal({ post, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="devlog-modal-title"
+        data-lenis-prevent
         initial={{ scale: 0.94, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.94, opacity: 0 }}
@@ -107,10 +101,18 @@ function DevLogReaderModal({ post, onClose }) {
           ))}
         </div>
 
-        <div className="mt-6 space-y-4 text-sm leading-relaxed text-[#EAE4D5]/80 sm:text-base">
-          {(post.sections || []).map((para, i) => (
-            <p key={i}>{renderInlineCode(para)}</p>
-          ))}
+        <div className="mt-6">
+          <DevLogContent sections={post.sections || []} />
+        </div>
+
+        <div className="mt-6 border-t border-white/10 pt-4">
+          <Link
+            to={`/blog/${post.slug || post.id}`}
+            className="font-mono-code inline-flex items-center gap-1.5 text-xs font-semibold text-[#E8470A] uppercase hover:underline"
+          >
+            Open Shareable Article Page
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
       </motion.article>
     </motion.div>
@@ -120,12 +122,15 @@ function DevLogReaderModal({ post, onClose }) {
 export default function Blog() {
   const queryClient = useQueryClient();
   const posts = usePosts();
+  const analyticsCounts = useAnalyticsCounts();
   const [selectedTag, setSelectedTag] = useState("All");
   const [activePost, setActivePost] = useState(null);
   const [localVotes, setLocalVotes] = useState(() => readStorageMap(VOTES_KEY));
   const [userVotes, setUserVotes] = useState(() =>
     readStorageMap(USER_VOTED_KEY)
   );
+
+  useModalLock(Boolean(activePost));
 
   useEffect(() => {
     if (!activePost) return undefined;
@@ -160,14 +165,18 @@ export default function Blog() {
 
     if (isApiConfigured() && post._id) {
       try {
-        await voteOnPost(post._id, type);
+        await voteOnPost(post._id, type, getOrCreateVoterId());
         await queryClient.invalidateQueries({
           queryKey: ["portfolio-snapshot"],
         });
         toast.success("Reaction saved");
         return;
-      } catch {
-        // fallback to local persistence below
+      } catch (err) {
+        if (err?.response?.status === 409) {
+          toast.info("You already reacted to this note.");
+          return;
+        }
+        // fallback to local persistence below if offline
       }
     }
 
@@ -234,35 +243,50 @@ export default function Blog() {
         <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
           {filteredPosts.map((post, idx) => {
             const postKey = post.id || post._id;
-            const local = localVotes[postKey] || { agree: 0, disagree: 0 };
+            const postSlug = post.slug || post.id;
+            const usesApi = Boolean(isApiConfigured() && post._id);
+            const local = !usesApi
+              ? localVotes[postKey] || { agree: 0, disagree: 0 }
+              : { agree: 0, disagree: 0 };
             const agreeTotal = (post.agreeCount || 0) + (local.agree || 0);
             const disagreeTotal =
               (post.disagreeCount || 0) + (local.disagree || 0);
             const voted = userVotes[postKey];
+            const reads = analyticsCounts[`post:${postSlug}`] || 0;
 
             return (
-              <ScrollScaleStage
+              <ScrollReveal
                 key={postKey}
-                yRange={24 + (idx % 2) * 16}
-                minScale={0.94}
-                className="flex"
+                delay={(idx % 2) * 0.06}
+                className="flex w-full"
               >
-                <ScrollParallaxCard range={10} className="flex w-full">
-                  <ScrollReveal delay={(idx % 2) * 0.06} className="flex w-full">
-                    <SpotlightCard className="studio-panel flex w-full flex-col transition hover:border-[#E8470A]/45">
-                      <article className="flex h-full w-full flex-col justify-between p-6">
+                <SpotlightCard className="studio-panel flex w-full flex-col transition hover:border-[#E8470A]/45">
+                  <article className="flex h-full w-full flex-col justify-between p-6">
                     <div>
                       <div className="flex items-center justify-between font-mono-code text-[11px] text-[#EAE4D5]/55">
                         <span>{post.date}</span>
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="h-3.5 w-3.5 text-[#E8470A]" />
-                          {post.readTime}
-                        </span>
+                        <div className="flex items-center gap-3">
+                          {reads > 0 && (
+                            <span className="inline-flex items-center gap-1">
+                              <Eye className="h-3.5 w-3.5 text-[#E8470A]" />
+                              {reads}
+                            </span>
+                          )}
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="h-3.5 w-3.5 text-[#E8470A]" />
+                            {post.readTime}
+                          </span>
+                        </div>
                       </div>
 
-                      <h2 className="font-display mt-2 text-2xl font-bold text-[#EAE4D5]">
-                        {post.title}
-                      </h2>
+                      <Link
+                        to={`/blog/${postSlug}`}
+                        className="mt-2 block transition hover:text-[#E8470A]"
+                      >
+                        <h2 className="font-display text-2xl font-bold text-[#EAE4D5] hover:text-[#E8470A]">
+                          {post.title}
+                        </h2>
+                      </Link>
                       <p className="mt-2 text-sm leading-relaxed text-[#EAE4D5]/70">
                         {renderInlineCode(post.excerpt)}
                       </p>
@@ -279,14 +303,23 @@ export default function Blog() {
                       </div>
                     </div>
 
-                    <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4">
-                      <button
-                        type="button"
-                        onClick={() => setActivePost(post)}
-                        className="font-mono-code text-xs font-semibold tracking-wider text-[#E8470A] uppercase transition hover:underline"
-                      >
-                        Read Full Note →
-                      </button>
+                    <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4">
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setActivePost(post)}
+                          className="font-mono-code text-xs font-semibold tracking-wider text-[#E8470A] uppercase transition hover:underline"
+                        >
+                          Quick Read
+                        </button>
+                        <Link
+                          to={`/blog/${postSlug}`}
+                          className="font-mono-code inline-flex items-center gap-1 text-xs tracking-wider text-[#EAE4D5]/75 uppercase transition hover:text-white"
+                        >
+                          Full Page
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
 
                       <div className="flex items-center gap-2">
                         <button
@@ -318,11 +351,9 @@ export default function Blog() {
                         </button>
                       </div>
                     </div>
-                      </article>
-                    </SpotlightCard>
-                  </ScrollReveal>
-                </ScrollParallaxCard>
-              </ScrollScaleStage>
+                  </article>
+                </SpotlightCard>
+              </ScrollReveal>
             );
           })}
         </div>

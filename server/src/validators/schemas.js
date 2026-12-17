@@ -11,6 +11,12 @@ const numberedItemSchema = z.object({
   detail: z.string().min(1),
 });
 
+const galleryItemSchema = z.object({
+  url: z.string().min(1),
+  publicId: z.string().optional().default(""),
+  caption: z.string().optional().default(""),
+});
+
 export const projectSchema = z.object({
   order: z.string().min(1).default("01"),
   slug: z
@@ -41,6 +47,7 @@ export const projectSchema = z.object({
   tech: z.array(z.string()).default([]),
   image: z.string().nullable().optional(),
   imagePublicId: z.string().optional().default(""),
+  gallery: z.array(galleryItemSchema).default([]),
   liveUrl: z.string().optional().default(""),
   repoUrl: z.string().optional().default(""),
   featured: z.boolean().default(false),
@@ -79,6 +86,25 @@ export const postSchema = z.object({
 
 export const voteSchema = z.object({
   type: z.enum(["agree", "disagree"]),
+  voterId: z.string().max(128).optional().default(""),
+});
+
+export const contactSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  contact: z.string().trim().min(5).max(160),
+  subject: z.string().trim().min(2).max(200),
+  message: z.string().trim().min(5).max(4000),
+  emailSent: z.boolean().optional().default(false),
+  botcheck: z.string().optional().default(""),
+});
+
+export const contactStatusSchema = z.object({
+  status: z.enum(["new", "read", "archived"]),
+});
+
+export const analyticsHitSchema = z.object({
+  entityType: z.enum(["project", "post", "resume"]),
+  entitySlug: z.string().trim().max(120).optional().default("pdf"),
 });
 
 export const experienceSchema = z.object({

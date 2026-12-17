@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import mongoose from "mongoose";
 import { ENV } from "./config/env.js";
 import { connectDB } from "./config/db.js";
 import { isCloudinaryConfigured } from "./config/cloudinary.js";
@@ -13,8 +14,11 @@ import certificateRoutes from "./routes/certificates.js";
 import postRoutes from "./routes/posts.js";
 import careerRoutes from "./routes/career.js";
 import uploadRoutes from "./routes/upload.js";
+import contactRoutes from "./routes/contact.js";
+import analyticsRoutes from "./routes/analytics.js";
 
 const app = express();
+app.set("trust proxy", 1);
 
 app.use(helmet());
 app.use(
@@ -34,6 +38,7 @@ app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
     service: "naresh-portfolio-api",
+    dbConnected: mongoose.connection.readyState === 1,
     cloudinaryConfigured: isCloudinaryConfigured(),
     timestamp: new Date().toISOString(),
   });
@@ -46,6 +51,8 @@ app.use("/api/certificates", certificateRoutes);
 app.use("/api/posts", postRoutes);
 app.use("/api/career", careerRoutes);
 app.use("/api/upload", uploadRoutes);
+app.use("/api/contact", contactRoutes);
+app.use("/api/analytics", analyticsRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

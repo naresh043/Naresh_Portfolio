@@ -24,6 +24,7 @@ import PageMeta, { SITE_URL } from "../components/layout/PageMeta";
 import ProjectPlaceholder from "../components/ui/ProjectPlaceholder";
 import { PROJECT_CATEGORIES } from "../data/projects";
 import { useProjects } from "../hooks/usePortfolioData";
+import { useModalLock } from "../hooks/useModalLock";
 import { getSafeHref } from "../utils/safeUrl";
 
 export default function Projects() {
@@ -37,18 +38,33 @@ export default function Projects() {
   const activeProjectId = searchParams.get("project");
   const activeProject = useMemo(
     () =>
-      projects.find((p) => p.id === activeProjectId || p.slug === activeProjectId) ||
+      projects.find((p) => p.slug === activeProjectId || p.id === activeProjectId) ||
       null,
     [activeProjectId, projects]
   );
 
+  useModalLock(Boolean(activeProject));
+
+  const categories = useMemo(() => {
+    const set = new Set(PROJECT_CATEGORIES);
+    projects.forEach((p) => {
+      if (p.category) set.add(p.category);
+      (p.tags || []).forEach((t) => set.add(t));
+    });
+    return Array.from(set);
+  }, [projects]);
+
   const openQuickModal = (project) => {
-    setSearchParams({ project: project.id });
+    const next = new URLSearchParams(searchParams);
+    next.set("project", project.slug || project.id);
+    setSearchParams(next);
   };
 
   const closeQuickModal = useCallback(() => {
-    setSearchParams({});
-  }, [setSearchParams]);
+    const next = new URLSearchParams(searchParams);
+    next.delete("project");
+    setSearchParams(next);
+  }, [searchParams, setSearchParams]);
 
   useEffect(() => {
     if (!activeProject) return undefined;
@@ -62,15 +78,17 @@ export default function Projects() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return projects.filter((p) => {
+      const tags = p.tags || [];
+      const tech = p.tech || [];
       const matchesCat =
         category === "All" ||
         p.category === category ||
-        p.tags.includes(category);
+        tags.includes(category);
       const matchesQuery =
         !q ||
         p.title.toLowerCase().includes(q) ||
         p.summary.toLowerCase().includes(q) ||
-        p.tech.some((t) => t.toLowerCase().includes(q));
+        tech.some((t) => t.toLowerCase().includes(q));
       return matchesCat && matchesQuery;
     });
   }, [category, query, projects]);
@@ -142,7 +160,7 @@ export default function Projects() {
         {/* Filters & Search */}
         <div className="mt-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex flex-wrap gap-2">
-            {PROJECT_CATEGORIES.map((cat) => (
+            {categories.map((cat) => (
               <button
                 key={cat}
                 type="button"
@@ -241,7 +259,7 @@ export default function Projects() {
                   </p>
 
                   <ul className="mt-4 space-y-1.5">
-                    {project.highlights.slice(0, 2).map((h) => (
+                    {(project.highlights || []).slice(0, 2).map((h) => (
                       <li
                         key={h}
                         className="flex items-start gap-2 text-xs text-[#EAE4D5]/80"
@@ -253,7 +271,7 @@ export default function Projects() {
                   </ul>
 
                   <div className="mt-4 flex flex-wrap gap-1.5">
-                    {project.tech.map((t) => (
+                    {(project.tech || []).map((t) => (
                       <span
                         key={t}
                         className="font-mono-code border border-white/10 bg-white/[0.02] px-2 py-0.5 text-[10px] text-[#EAE4D5]/75 uppercase"
@@ -408,9 +426,20 @@ export default function Projects() {
                         >
                           Case Study →
                         </Link>
-                        {currentSpotlight.liveUrl && (
+                        {getSafeHref(currentSpotlight.repoUrl) && (
                           <a
-                            href={currentSpotlight.liveUrl}
+                            href={getSafeHref(currentSpotlight.repoUrl)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-mono-code inline-flex items-center gap-1.5 border border-white/15 px-3 py-2 text-xs text-[#EAE4D5]/80 uppercase hover:border-white/40"
+                          >
+                            <Github className="h-3.5 w-3.5" />
+                            Code
+                          </a>
+                        )}
+                        {getSafeHref(currentSpotlight.liveUrl) && (
+                          <a
+                            href={getSafeHref(currentSpotlight.liveUrl)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="font-mono-code inline-flex items-center gap-1.5 bg-[#E8470A] px-3.5 py-2 text-xs font-semibold text-white uppercase"
@@ -443,6 +472,7 @@ export default function Projects() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="case-study-title"
+              data-lenis-prevent
               initial={{ scale: 0.94, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.94, opacity: 0 }}
@@ -518,9 +548,9 @@ export default function Projects() {
                 </Link>
 
                 <div className="flex flex-wrap gap-2">
-                  {activeProject.repoUrl && (
+                  {getSafeHref(activeProject.repoUrl) && (
                     <a
-                      href={activeProject.repoUrl}
+                      href={getSafeHref(activeProject.repoUrl)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="font-mono-code inline-flex items-center gap-2 border border-white/15 px-4 py-2 text-xs text-[#EAE4D5] uppercase"
@@ -529,9 +559,9 @@ export default function Projects() {
                       Code
                     </a>
                   )}
-                  {activeProject.liveUrl && (
+                  {getSafeHref(activeProject.liveUrl) && (
                     <a
-                      href={activeProject.liveUrl}
+                      href={getSafeHref(activeProject.liveUrl)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-4 py-2 text-xs font-semibold text-white uppercase"

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useScroll, useSpring } from "framer-motion";
 import { Cpu, ArrowUpRight, KeyRound, ShieldCheck } from "lucide-react";
@@ -27,7 +27,11 @@ import {
   SpotlightCard,
 } from "../components/motion/ScrollEffects";
 import PageMeta, { SITE_URL } from "../components/layout/PageMeta";
-import { useProjects, useSkillsData } from "../hooks/usePortfolioData";
+import {
+  useApiStatus,
+  useProjects,
+  useSkillsData,
+} from "../hooks/usePortfolioData";
 
 const SKILL_ICONS = {
   javascript: SiJavascript,
@@ -48,11 +52,11 @@ const SKILL_ICONS = {
 };
 
 export default function Skills() {
-  const stageRef = useRef(null);
   const flowRef = useRef(null);
   const [selectedSkill, setSelectedSkill] = useState(null);
   const { skills, architectureFlow } = useSkillsData();
   const projects = useProjects();
+  const apiStatus = useApiStatus();
 
   const { scrollYProgress: flowProgress } = useScroll({
     target: flowRef,
@@ -60,53 +64,11 @@ export default function Skills() {
   });
   const lineScale = useSpring(flowProgress, { stiffness: 120, damping: 24 });
 
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return undefined;
-
-    const layoutOrbs = () => {
-      const isSmall = window.innerWidth < 768;
-      if (isSmall) return;
-
-      const circles = Array.from(stage.querySelectorAll(".skill-orb"));
-      const rect = stage.getBoundingClientRect();
-      const placed = [];
-
-      const isOverlapping = (x, y, size) =>
-        placed.some((p) => {
-          const dx = p.x - x;
-          const dy = p.y - y;
-          return Math.sqrt(dx * dx + dy * dy) < p.size / 2 + size / 2 + 24;
-        });
-
-      circles.forEach((circle) => {
-        const size = circle.offsetWidth || 88;
-        let x = 0;
-        let y = 0;
-        let tries = 0;
-
-        do {
-          x = Math.random() * Math.max(rect.width - size - 24, 10) + 12;
-          y = Math.random() * Math.max(rect.height - size - 24, 10) + 12;
-          tries++;
-        } while (isOverlapping(x, y, size) && tries < 160);
-
-        placed.push({ x, y, size });
-        circle.style.left = `${x}px`;
-        circle.style.top = `${y}px`;
-      });
-    };
-
-    layoutOrbs();
-    window.addEventListener("resize", layoutOrbs);
-    return () => window.removeEventListener("resize", layoutOrbs);
-  }, [skills.length]);
-
   const linkedProjects = selectedSkill
     ? projects.filter(
         (p) =>
-          selectedSkill.usedIn.includes(p.slug) ||
-          selectedSkill.usedIn.includes(p.id)
+          (selectedSkill.usedIn || []).includes(p.slug) ||
+          (selectedSkill.usedIn || []).includes(p.id)
       )
     : [];
 
@@ -134,6 +96,20 @@ export default function Skills() {
           accentWord="ARCHITECTURE"
           subtitle="How I structure full-stack MERN applications from UI interactions down to JWT-protected Express APIs and MongoDB schemas."
           watermark="ARCH"
+          rightSlot={
+            <div className="inline-flex items-center gap-2 border border-white/15 bg-white/[0.02] px-3 py-1.5 font-mono-code text-[10px] tracking-[0.18em] text-[#EAE4D5]/80 uppercase">
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  apiStatus.mode === "online"
+                    ? "bg-emerald-400 animate-pulse"
+                    : apiStatus.mode === "fallback"
+                      ? "bg-amber-400"
+                      : "bg-[#E8470A]"
+                }`}
+              />
+              <span>{apiStatus.label}</span>
+            </div>
+          }
         />
 
         {/* Scroll-Scrubbed 4-Stage Architecture Blueprint */}
@@ -229,29 +205,26 @@ export default function Skills() {
           </div>
 
           <ScrollScaleStage yRange={24} minScale={0.95}>
-            <div
-              ref={stageRef}
-              className="dot-grid-bg relative grid grid-cols-3 gap-3 border border-white/10 bg-[#0d0d0d] p-4 sm:grid-cols-5 md:block md:h-[440px] md:overflow-hidden md:p-0"
-            >
+            <div className="dot-grid-bg relative grid grid-cols-3 gap-3 border border-white/10 bg-[#0d0d0d] p-4 sm:grid-cols-5 md:flex md:flex-wrap md:items-center md:justify-center md:gap-5 md:p-8">
               {skills.map((skill, idx) => {
                 const isSelected = selectedSkill?.name === skill.name;
                 const Icon = SKILL_ICONS[skill.iconKey] || Cpu;
                 return (
                   <motion.button
-                    key={skill.name}
+                    key={skill._id || skill.name}
                     type="button"
                     onClick={() => setSelectedSkill(isSelected ? null : skill)}
                     animate={{
-                      y: [0, idx % 2 === 0 ? -8 : 8, 0],
+                      y: [0, idx % 2 === 0 ? -6 : 6, 0],
                     }}
                     transition={{
                       duration: 4 + (idx % 3),
                       repeat: Infinity,
                       ease: "easeInOut",
                     }}
-                    whileHover={{ scale: 1.12 }}
+                    whileHover={{ scale: 1.09 }}
                     whileTap={{ scale: 0.94 }}
-                    className={`skill-orb flex flex-col items-center justify-center border p-3 transition md:absolute md:h-24 md:w-24 md:rounded-full ${
+                    className={`skill-orb flex flex-col items-center justify-center border p-3 transition md:h-24 md:w-24 md:rounded-full ${
                       isSelected
                         ? "border-[#E8470A] bg-[#E8470A]/15 shadow-[0_0_28px_rgba(232,71,10,0.45)]"
                         : "border-white/15 bg-[#111]/90 hover:border-[#E8470A]/70"
@@ -288,16 +261,22 @@ export default function Skills() {
               </div>
 
               <div className="flex flex-wrap gap-2">
-                {linkedProjects.map((p) => (
-                  <Link
-                    key={p.id}
-                    to={`/projects/${p.slug}`}
-                    className="font-mono-code inline-flex items-center gap-1.5 border border-[#E8470A]/50 bg-[#0a0a0a] px-3.5 py-2 text-xs font-semibold text-[#EAE4D5] uppercase transition hover:bg-[#E8470A] hover:text-white"
-                  >
-                    {p.shortTitle}
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </Link>
-                ))}
+                {linkedProjects.length > 0 ? (
+                  linkedProjects.map((p) => (
+                    <Link
+                      key={p.id}
+                      to={`/projects/${p.slug}`}
+                      className="font-mono-code inline-flex items-center gap-1.5 border border-[#E8470A]/50 bg-[#0a0a0a] px-3.5 py-2 text-xs font-semibold text-[#EAE4D5] uppercase transition hover:bg-[#E8470A] hover:text-white"
+                    >
+                      {p.shortTitle}
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </Link>
+                  ))
+                ) : (
+                  <span className="font-mono-code text-xs text-[#EAE4D5]/60">
+                    Core stack skill — no linked public case study tagged yet.
+                  </span>
+                )}
               </div>
             </motion.div>
           )}

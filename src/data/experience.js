@@ -65,6 +65,6 @@ export const CORE_PILLARS = [
   {
     title: "Responsive & Motion-Crafted UX",
     description:
-      "Accessible, mobile-first interfaces enhanced with purposeful Framer Motion and GSAP transitions.",
+      "Accessible, mobile-first interfaces enhanced with purposeful Framer Motion and Lenis scroll choreography.",
   },
 ];
