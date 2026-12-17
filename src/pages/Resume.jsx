@@ -21,12 +21,14 @@ import {
 import PageMeta, { SITE_URL } from "../components/layout/PageMeta";
 import { RESUME_SKILLS } from "../data/skills";
 import { useAboutData, useProjects } from "../hooks/usePortfolioData";
+import { getSafeHref } from "../utils/safeUrl";
 
 export default function Resume() {
   const { profile, experience, education } = useAboutData();
   const projects = useProjects();
   const btech = education[0];
   const internship = experience[0];
+  const safeResumeUrl = getSafeHref(profile.resumeUrl, "/nareshresume.pdf");
 
   const handleCopyEmail = async () => {
     try {
@@ -69,7 +71,7 @@ export default function Resume() {
             rightSlot={
               <div className="flex flex-wrap gap-2">
                 <a
-                  href={profile.resumeUrl}
+                  href={safeResumeUrl}
                   download="Naresh_Sanjeev_Resume.pdf"
                   onClick={() => toast.success("Downloading Resume PDF...")}
                   className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-4 py-2.5 text-xs font-semibold tracking-wider text-white uppercase transition hover:bg-[#ff5719]"
@@ -79,7 +81,7 @@ export default function Resume() {
                 </a>
 
                 <a
-                  href={profile.resumeUrl}
+                  href={safeResumeUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-mono-code inline-flex items-center gap-2 border border-white/15 bg-white/[0.03] px-3.5 py-2.5 text-xs tracking-wider text-[#EAE4D5] uppercase transition hover:border-[#E8470A]"
@@ -196,9 +198,9 @@ export default function Resume() {
                     >
                       Case Study →
                     </Link>
-                    {proj.liveUrl && (
+                    {getSafeHref(proj.liveUrl) && (
                       <a
-                        href={proj.liveUrl}
+                        href={getSafeHref(proj.liveUrl)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-[#E8470A] hover:underline"
@@ -255,7 +257,7 @@ export default function Resume() {
           <ScrollReveal>
             <div className="hidden overflow-hidden border border-white/15 bg-[#050505] md:block">
             <iframe
-              src={profile.resumeUrl}
+              src={safeResumeUrl}
               title="Naresh Sanjeev Resume PDF"
               className="h-[82vh] w-full border-0"
             />
@@ -268,7 +270,7 @@ export default function Resume() {
             </p>
             <div className="mt-4 flex flex-col gap-2">
               <a
-                href={profile.resumeUrl}
+                href={safeResumeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-mono-code inline-flex items-center justify-center gap-2 bg-[#E8470A] px-4 py-2.5 text-xs font-semibold text-white uppercase"
@@ -277,7 +279,7 @@ export default function Resume() {
                 Open PDF in Browser
               </a>
               <a
-                href={profile.resumeUrl}
+                href={safeResumeUrl}
                 download="Naresh_Sanjeev_Resume.pdf"
                 className="font-mono-code inline-flex items-center justify-center gap-2 border border-white/15 bg-white/[0.03] px-4 py-2.5 text-xs text-[#EAE4D5] uppercase"
               >

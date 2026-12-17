@@ -58,9 +58,16 @@ export const PROFILE = {
     {
       id: "instagram",
       title: "Instagram",
-      handle: "@_mr.naresh_043",
-      url: "https://www.instagram.com/_mr.naresh_043/",
+      handle: "@nareshsanjeev07",
+      url: "https://www.instagram.com/nareshsanjeev07",
       img: "/insta.png",
+    },
+    {
+      id: "x",
+      title: "X",
+      handle: "@nareshsanjeev07",
+      url: "https://x.com/nareshsanjeev07",
+      img: "",
     },
   ],
 };

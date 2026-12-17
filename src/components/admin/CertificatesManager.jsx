@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Plus, Pencil, Trash2, Loader2 } from "lucide-react";
-import { adminApi } from "../../services/api";
+import { adminApi, formatApiError } from "../../services/api";
 import MediaDropzone from "./MediaDropzone";
 import SelectOrCustom from "./SelectOrCustom";
 
@@ -94,7 +94,7 @@ export default function CertificatesManager() {
       setShowForm(false);
       await refreshAll();
     } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to save certificate");
+      toast.error(formatApiError(err, "Failed to save certificate"));
     } finally {
       setSaving(false);
     }
@@ -107,7 +107,7 @@ export default function CertificatesManager() {
       toast.success("Certificate deleted");
       await refreshAll();
     } catch (err) {
-      toast.error(err.response?.data?.message || "Delete failed");
+      toast.error(formatApiError(err, "Delete failed"));
     }
   };
 

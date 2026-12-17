@@ -27,6 +27,36 @@ export const STATIC_PORTFOLIO_SNAPSHOT = {
   })),
 };
 
+function normalizeSocialLinks(rawLinks) {
+  const fallbackLinks = STATIC_PORTFOLIO_SNAPSHOT.profile.socialLinks || [];
+  if (!Array.isArray(rawLinks) || rawLinks.length === 0) {
+    return fallbackLinks;
+  }
+
+  const normalized = rawLinks.map((item) => {
+    if (
+      item?.id === "instagram" &&
+      (!item.url ||
+        /_mr\.naresh/i.test(item.url) ||
+        /_mr\.naresh/i.test(item.handle || ""))
+    ) {
+      return {
+        ...item,
+        handle: "@nareshsanjeev07",
+        url: "https://www.instagram.com/nareshsanjeev07",
+      };
+    }
+    return item;
+  });
+
+  if (!normalized.some((item) => item?.id === "x")) {
+    const xFallback = fallbackLinks.find((item) => item.id === "x");
+    if (xFallback) normalized.push(xFallback);
+  }
+
+  return normalized;
+}
+
 function normalizeSnapshot(raw) {
   if (!raw) return STATIC_PORTFOLIO_SNAPSHOT;
 
@@ -52,8 +82,15 @@ function normalizeSnapshot(raw) {
         }))
       : STATIC_PORTFOLIO_SNAPSHOT.posts;
 
+  const mergedProfile = raw.profile
+    ? {
+        ...raw.profile,
+        socialLinks: normalizeSocialLinks(raw.profile.socialLinks),
+      }
+    : STATIC_PORTFOLIO_SNAPSHOT.profile;
+
   return {
-    profile: raw.profile || STATIC_PORTFOLIO_SNAPSHOT.profile,
+    profile: mergedProfile,
     projects,
     certificates,
     skills:
@@ -92,7 +129,9 @@ export function usePortfolioQuery() {
       }
     },
     initialData: STATIC_PORTFOLIO_SNAPSHOT,
-    staleTime: 60 * 1000,
+    initialDataUpdatedAt: 0,
+    refetchOnMount: "always",
+    staleTime: 15 * 1000,
     retry: 1,
   });
 }

@@ -1,19 +1,25 @@
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Loader2, Save } from "lucide-react";
-import { adminApi } from "../../services/api";
+import { adminApi, formatApiError } from "../../services/api";
 import { useProfile } from "../../hooks/usePortfolioData";
 import MediaDropzone from "./MediaDropzone";
 
-export default function ProfileManager() {
-  const queryClient = useQueryClient();
-  const currentProfile = useProfile();
+function ProfileForm({ currentProfile, onSaved }) {
+  const existingSocials = currentProfile.socialLinks || [];
+  const getSocialUrl = (id, fallback) => {
+    const found = existingSocials.find((s) => s.id === id)?.url;
+    if (!found || (id === "instagram" && /_mr\.naresh/i.test(found))) {
+      return fallback;
+    }
+    return found;
+  };
 
   const [form, setForm] = useState({
     fullName: currentProfile.fullName || "",
-    brandName: currentProfile.brandName || "",
-    role: currentProfile.role || "",
+    brandName: currentProfile.brandName || "Naresh Sanjeev",
+    role: currentProfile.role || "MERN Stack Developer",
     availability: currentProfile.availability || "",
     location: currentProfile.location || "",
     expertise: currentProfile.expertise || "",
@@ -25,6 +31,11 @@ export default function ProfileManager() {
     resumePublicId: currentProfile.resumePublicId || "",
     avatarUrl: currentProfile.avatarUrl || "",
     avatarPublicId: currentProfile.avatarPublicId || "",
+    instagramUrl: getSocialUrl(
+      "instagram",
+      "https://www.instagram.com/nareshsanjeev07"
+    ),
+    xUrl: getSocialUrl("x", "https://x.com/nareshsanjeev07"),
   });
   const [saving, setSaving] = useState(false);
 
@@ -32,16 +43,41 @@ export default function ProfileManager() {
     e.preventDefault();
     setSaving(true);
     try {
-      await adminApi.updateProfile({
+      const mergedSocials = [...existingSocials.filter((s) => s.id !== "instagram" && s.id !== "x")];
+      if (form.instagramUrl.trim()) {
+        mergedSocials.push({
+          id: "instagram",
+          title: "Instagram",
+          handle: "@nareshsanjeev07",
+          url: form.instagramUrl.trim(),
+          img: "/insta.png",
+        });
+      }
+      if (form.xUrl.trim()) {
+        mergedSocials.push({
+          id: "x",
+          title: "X",
+          handle: "@nareshsanjeev07",
+          url: form.xUrl.trim(),
+          img: "",
+        });
+      }
+
+      const profileFields = { ...form };
+      delete profileFields.instagramUrl;
+      delete profileFields.xUrl;
+      const updated = await adminApi.updateProfile({
         ...currentProfile,
-        ...form,
+        ...profileFields,
+        socialLinks: mergedSocials,
       });
-      await queryClient.invalidateQueries({
-        queryKey: ["portfolio-snapshot"],
-      });
+      if (!updated?._id) {
+        throw new Error("Profile was not saved by backend API.");
+      }
+      await onSaved();
       toast.success("Profile & Resume settings updated");
     } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to save profile");
+      toast.error(formatApiError(err, "Failed to save profile"));
     } finally {
       setSaving(false);
     }
@@ -51,16 +87,16 @@ export default function ProfileManager() {
     <form onSubmit={handleSave} className="space-y-6">
       <div>
         <h2 className="font-display text-3xl font-black text-[#EAE4D5]">
-          PROFILE & RESUME CV
+          PROFILE &amp; RESUME CV
         </h2>
         <p className="text-xs text-[#EAE4D5]/60">
-          Update availability status, contact info, avatar photo, and Resume PDF
-          live across the portfolio.
+          Update availability status, location, contact info, avatar photo, and
+          Resume PDF live across the portfolio.
         </p>
       </div>
 
       <div className="studio-panel space-y-4 p-6">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
               Full Name
@@ -69,6 +105,17 @@ export default function ProfileManager() {
               required
               value={form.fullName}
               onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+              className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+            />
+          </div>
+          <div>
+            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+              Primary Role
+            </label>
+            <input
+              required
+              value={form.role}
+              onChange={(e) => setForm({ ...form, role: e.target.value })}
               className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
             />
           </div>
@@ -107,6 +154,16 @@ export default function ProfileManager() {
               className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
             />
           </div>
+          <div>
+            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+              Location
+            </label>
+            <input
+              value={form.location}
+              onChange={(e) => setForm({ ...form, location: e.target.value })}
+              className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+            />
+          </div>
         </div>
 
         <div>
@@ -132,6 +189,35 @@ export default function ProfileManager() {
             onChange={(e) => setForm({ ...form, summary: e.target.value })}
             className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
           />
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+              Instagram URL
+            </label>
+            <input
+              type="url"
+              placeholder="https://www.instagram.com/nareshsanjeev07"
+              value={form.instagramUrl}
+              onChange={(e) =>
+                setForm({ ...form, instagramUrl: e.target.value })
+              }
+              className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+            />
+          </div>
+          <div>
+            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+              X (Twitter) URL
+            </label>
+            <input
+              type="url"
+              placeholder="https://x.com/nareshsanjeev07"
+              value={form.xUrl}
+              onChange={(e) => setForm({ ...form, xUrl: e.target.value })}
+              className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+            />
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -181,16 +267,44 @@ export default function ProfileManager() {
         <button
           type="submit"
           disabled={saving}
-          className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-5 py-2.5 text-xs font-semibold text-white uppercase hover:bg-[#ff5719] disabled:opacity-50"
+          className="font-mono-code inline-flex cursor-pointer items-center gap-2 bg-[#E8470A] px-5 py-2.5 text-xs font-semibold text-white uppercase hover:bg-[#ff5719] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {saving ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
             <Save className="h-4 w-4" />
           )}
-          Save Profile & CV
+          Save Profile &amp; CV
         </button>
       </div>
     </form>
+  );
+}
+
+export default function ProfileManager() {
+  const queryClient = useQueryClient();
+  const fallbackProfile = useProfile();
+
+  const { data: dbProfile } = useQuery({
+    queryKey: ["admin-profile"],
+    queryFn: adminApi.getProfile,
+  });
+
+  const activeProfile = dbProfile || fallbackProfile;
+  const formKey = `${activeProfile?._id || "static"}-${activeProfile?.updatedAt || ""}`;
+
+  const handleSaved = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["admin-profile"] }),
+      queryClient.invalidateQueries({ queryKey: ["portfolio-snapshot"] }),
+    ]);
+  };
+
+  return (
+    <ProfileForm
+      key={formKey}
+      currentProfile={activeProfile}
+      onSaved={handleSaved}
+    />
   );
 }

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Plus, Pencil, Trash2, Star, Eye, EyeOff, Loader2 } from "lucide-react";
-import { adminApi } from "../../services/api";
+import { adminApi, formatApiError } from "../../services/api";
 import { useSkillsData } from "../../hooks/usePortfolioData";
 import { PROJECT_CATEGORIES } from "../../data/projects";
 import MediaDropzone from "./MediaDropzone";
@@ -70,6 +70,10 @@ export default function ProjectsManager() {
   const queryClient = useQueryClient();
   const { skills } = useSkillsData();
   const [editingId, setEditingId] = useState(null);
+  const [preservedCaseStudy, setPreservedCaseStudy] = useState({
+    features: [],
+    learnings: [],
+  });
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
@@ -89,12 +93,17 @@ export default function ProjectsManager() {
   const openCreate = () => {
     const nextOrder = String(projects.length + 1).padStart(2, "0");
     setEditingId(null);
+    setPreservedCaseStudy({ features: [], learnings: [] });
     setForm({ ...EMPTY_FORM, order: nextOrder, sortOrder: projects.length + 1 });
     setShowForm(true);
   };
 
   const openEdit = (p) => {
     setEditingId(p._id);
+    setPreservedCaseStudy({
+      features: Array.isArray(p.features) ? p.features : [],
+      learnings: Array.isArray(p.learnings) ? p.learnings : [],
+    });
     setForm({
       order: p.order || "01",
       slug: p.slug || "",
@@ -136,7 +145,8 @@ export default function ProjectsManager() {
       slug: form.slug
         .trim()
         .toLowerCase()
-        .replace(/[^a-z0-9-]+/g, "-"),
+        .replace(/[^a-z0-9-]+/g, "-")
+        .replace(/^-+|-+$/g, ""),
       title: form.title.trim(),
       shortTitle: form.shortTitle.trim() || form.title.trim(),
       badge: form.badge.trim(),
@@ -157,6 +167,8 @@ export default function ProjectsManager() {
         .split("\n")
         .map((l) => l.trim())
         .filter(Boolean),
+      features: preservedCaseStudy.features,
+      learnings: preservedCaseStudy.learnings,
       tech,
       image: form.image ? form.image : null,
       imagePublicId: form.imagePublicId || "",
@@ -178,7 +190,7 @@ export default function ProjectsManager() {
       setShowForm(false);
       await refreshAll();
     } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to save project");
+      toast.error(formatApiError(err, "Failed to save project"));
     } finally {
       setSaving(false);
     }
@@ -191,7 +203,7 @@ export default function ProjectsManager() {
       toast.success("Project deleted");
       await refreshAll();
     } catch (err) {
-      toast.error(err.response?.data?.message || "Delete failed");
+      toast.error(formatApiError(err, "Delete failed"));
     }
   };
 

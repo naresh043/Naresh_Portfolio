@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Plus, Trash2, Loader2 } from "lucide-react";
-import { adminApi } from "../../services/api";
+import { adminApi, formatApiError } from "../../services/api";
 import {
   useAboutData,
   useProjects,
@@ -49,9 +49,31 @@ const SKILL_ICON_PRESETS = [
 
 export default function CareerManager() {
   const queryClient = useQueryClient();
-  const { experience, education } = useAboutData();
-  const { skills } = useSkillsData();
-  const projects = useProjects();
+  const { experience: fallbackExp, education: fallbackEdu } = useAboutData();
+  const { skills: fallbackSkills } = useSkillsData();
+  const fallbackProjects = useProjects();
+
+  const { data: dbExperience } = useQuery({
+    queryKey: ["admin-experience"],
+    queryFn: adminApi.getExperience,
+  });
+  const { data: dbEducation } = useQuery({
+    queryKey: ["admin-education"],
+    queryFn: adminApi.getEducation,
+  });
+  const { data: dbSkills, isLoading: skillsLoading } = useQuery({
+    queryKey: ["admin-skills"],
+    queryFn: adminApi.getSkills,
+  });
+  const { data: dbProjects } = useQuery({
+    queryKey: ["admin-projects"],
+    queryFn: adminApi.getAllProjects,
+  });
+
+  const experience = dbExperience ?? fallbackExp;
+  const education = dbEducation ?? fallbackEdu;
+  const skills = dbSkills ?? fallbackSkills;
+  const projects = dbProjects ?? fallbackProjects;
 
   const [expForm, setExpForm] = useState({
     role: "",
@@ -71,8 +93,14 @@ export default function CareerManager() {
   const [savingExp, setSavingExp] = useState(false);
   const [savingSkill, setSavingSkill] = useState(false);
 
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: ["portfolio-snapshot"] });
+  const refresh = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["admin-experience"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin-education"] }),
+      queryClient.invalidateQueries({ queryKey: ["admin-skills"] }),
+      queryClient.invalidateQueries({ queryKey: ["portfolio-snapshot"] }),
+    ]);
+  };
 
   const handleAddExperience = async (e) => {
     e.preventDefault();
@@ -99,12 +127,12 @@ export default function CareerManager() {
         company: "",
         type: "Full-Time",
         period: "2026 – Present",
-        stackCsv: "",
+        stackCsv: "React, Node.js, MongoDB",
         bulletsText: "",
       });
       await refresh();
     } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to add experience");
+      toast.error(formatApiError(err, "Failed to add experience"));
     } finally {
       setSavingExp(false);
     }
@@ -114,7 +142,7 @@ export default function CareerManager() {
     e.preventDefault();
     setSavingSkill(true);
     try {
-      await adminApi.createSkill({
+      const created = await adminApi.createSkill({
         name: skillForm.name.trim(),
         category: skillForm.category.trim(),
         iconKey: skillForm.iconKey.trim(),
@@ -125,17 +153,20 @@ export default function CareerManager() {
           .filter(Boolean),
         sortOrder: skills.length + 1,
       });
+      if (!created?._id) {
+        throw new Error("Skill was not returned by backend API.");
+      }
       toast.success("Skill orb added");
       setSkillForm({
         name: "",
         category: "Backend",
         iconKey: "react",
         color: "#E8470A",
-        usedInCsv: "",
+        usedInCsv: "inventory-order-system",
       });
       await refresh();
     } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to add skill");
+      toast.error(formatApiError(err, "Failed to add skill"));
     } finally {
       setSavingSkill(false);
     }
@@ -167,11 +198,15 @@ export default function CareerManager() {
                 <button
                   type="button"
                   onClick={async () => {
-                    await adminApi.deleteExperience(exp._id);
-                    toast.success("Removed experience");
-                    await refresh();
+                    try {
+                      await adminApi.deleteExperience(exp._id);
+                      toast.success("Removed experience");
+                      await refresh();
+                    } catch (err) {
+                      toast.error(formatApiError(err, "Failed to remove experience"));
+                    }
                   }}
-                  className="font-mono-code inline-flex w-fit items-center gap-1 border border-rose-500/30 px-3 py-1 text-xs text-rose-400"
+                  className="font-mono-code inline-flex w-fit cursor-pointer items-center gap-1 border border-rose-500/30 px-3 py-1 text-xs text-rose-400 hover:bg-rose-500/10"
                 >
                   <Trash2 className="h-3.5 w-3.5" /> Delete
                 </button>
@@ -208,22 +243,30 @@ export default function CareerManager() {
               options={EXP_TYPE_OPTIONS}
               placeholder="e.g. Research Fellowship"
             />
-            <div>
-              <label className="font-mono-code mb-1.5 block text-[11px] uppercase tracking-wider text-[#EAE4D5]/60">
-                Period
-              </label>
-              <input
-                required
-                placeholder="Period (e.g. Jun 2026 – Present)"
-                value={expForm.period}
-                onChange={(e) =>
-                  setExpForm({ ...expForm, period: e.target.value })
-                }
-                className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
-              />
+              <div>
+                <label className="font-mono-code mb-1.5 block text-[11px] uppercase tracking-wider text-[#EAE4D5]/60">
+                  Period
+                </label>
+                <input
+                  required
+                  placeholder="Period (e.g. Jun 2026 – Present)"
+                  value={expForm.period}
+                  onChange={(e) =>
+                    setExpForm({ ...expForm, period: e.target.value })
+                  }
+                  className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+                />
+              </div>
             </div>
-          </div>
-          <textarea
+            <input
+              placeholder="Tech Stack (comma-separated, e.g. React, Node.js, MongoDB)"
+              value={expForm.stackCsv}
+              onChange={(e) =>
+                setExpForm({ ...expForm, stackCsv: e.target.value })
+              }
+              className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+            />
+            <textarea
             rows={3}
             placeholder="Impact bullets (one per line)"
             value={expForm.bulletsText}
@@ -271,6 +314,11 @@ export default function CareerManager() {
         <h2 className="font-display text-2xl font-black text-[#EAE4D5]">
           SKILL TRACEABILITY ORBS ({skills.length})
         </h2>
+        {skillsLoading && (
+          <p className="font-mono-code text-xs text-[#EAE4D5]/60">
+            Syncing skill orbs from database...
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
           {skills.map((s) => (
             <div
@@ -282,12 +330,16 @@ export default function CareerManager() {
                 <button
                   type="button"
                   onClick={async () => {
-                    await adminApi.deleteSkill(s._id);
-                    toast.success("Skill removed");
-                    await refresh();
+                    try {
+                      await adminApi.deleteSkill(s._id);
+                      toast.success("Skill removed");
+                      await refresh();
+                    } catch (err) {
+                      toast.error(formatApiError(err, "Failed to remove skill"));
+                    }
                   }}
                   aria-label={`Remove ${s.name}`}
-                  className="text-rose-400 hover:text-rose-300"
+                  className="cursor-pointer text-rose-400 hover:text-rose-300"
                 >
                   ×
                 </button>
@@ -408,7 +460,7 @@ export default function CareerManager() {
           <button
             type="submit"
             disabled={savingSkill}
-            className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-4 py-2 text-xs font-semibold text-white uppercase"
+            className="font-mono-code inline-flex cursor-pointer items-center gap-2 bg-[#E8470A] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#ff5719] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {savingSkill ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

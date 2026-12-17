@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Command } from "cmdk";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -17,6 +17,7 @@ import {
   Search,
 } from "lucide-react";
 import { useProfile, useProjects } from "../../hooks/usePortfolioData";
+import { getSafeHref } from "../../utils/safeUrl";
 
 const NAV_COMMANDS = [
   { label: "Home", to: "/", icon: Home },
@@ -34,17 +35,6 @@ export default function CommandPalette({ open, setOpen }) {
   const [search, setSearch] = useState("");
   const profile = useProfile();
   const projects = useProjects();
-
-  useEffect(() => {
-    const onKeyDown = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setOpen((prev) => !prev);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [setOpen]);
 
   const runAction = (fn) => {
     setOpen(false);
@@ -140,8 +130,12 @@ export default function CommandPalette({ open, setOpen }) {
             value="download resume pdf cv"
             onSelect={() =>
               runAction(() => {
+                const safeResume = getSafeHref(
+                  profile.resumeUrl,
+                  "/nareshresume.pdf"
+                );
                 const a = document.createElement("a");
-                a.href = profile.resumeUrl;
+                a.href = safeResume;
                 a.download = "Naresh_Sanjeev_Resume.pdf";
                 a.click();
                 toast.success("Downloading Resume PDF...");
@@ -159,9 +153,12 @@ export default function CommandPalette({ open, setOpen }) {
               key={s.id}
               value={`open ${s.title} ${s.handle}`}
               onSelect={() =>
-                runAction(() =>
-                  window.open(s.url, "_blank", "noopener,noreferrer")
-                )
+                runAction(() => {
+                  const safeUrl = getSafeHref(s.url);
+                  if (safeUrl) {
+                    window.open(safeUrl, "_blank", "noopener,noreferrer");
+                  }
+                })
               }
             >
               <span className="flex items-center gap-2.5">

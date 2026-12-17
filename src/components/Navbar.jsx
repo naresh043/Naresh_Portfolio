@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { NavLink, Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Search } from "lucide-react";
@@ -21,7 +21,7 @@ const NAV_LINKS = [
   { label: "Contact", to: "/contact" },
 ];
 
-export default function Navbar({ onOpenPalette }) {
+function Navbar({ onOpenPalette }) {
   const [openPath, setOpenPath] = useState(null);
   const [statusIdx, setStatusIdx] = useState(0);
   const { pathname } = useLocation();
@@ -52,14 +52,25 @@ export default function Navbar({ onOpenPalette }) {
       <header className="no-print sticky top-0 z-50 border-b border-white/[0.08] bg-[#0a0a0a]/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
           {/* Brand HUD */}
-          <Link to="/" className="group flex items-center gap-3">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#E8470A] shadow-[0_0_12px_rgba(232,71,10,0.8)] transition group-hover:scale-125" />
-            <div className="flex flex-col leading-none">
+          <Link to="/" className="group flex shrink-0 items-center gap-3">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#E8470A] shadow-[0_0_12px_rgba(232,71,10,0.8)] transition group-hover:scale-125" />
+            <div className="flex flex-col leading-none sm:w-[205px]">
               <span className="font-mono-code text-xs font-semibold tracking-[0.22em] text-[#EAE4D5] uppercase transition group-hover:text-white sm:text-sm">
                 NARESH.DEV
               </span>
-              <span className="font-mono-code mt-1 hidden text-[10px] tracking-[0.18em] text-[#EAE4D5]/50 uppercase sm:block">
-                {STATUS_CYCLE[statusIdx]}
+              <span className="font-mono-code mt-1 hidden h-[14px] overflow-hidden whitespace-nowrap text-[10px] tracking-[0.18em] text-[#EAE4D5]/50 uppercase sm:block">
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={statusIdx}
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.22 }}
+                    className="inline-block"
+                  >
+                    {STATUS_CYCLE[statusIdx]}
+                  </motion.span>
+                </AnimatePresence>
               </span>
             </div>
           </Link>
@@ -103,7 +114,7 @@ export default function Navbar({ onOpenPalette }) {
           </nav>
 
           {/* Right Actions */}
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={onOpenPalette}
@@ -179,3 +190,5 @@ export default function Navbar({ onOpenPalette }) {
     </>
   );
 }
+
+export default memo(Navbar);
