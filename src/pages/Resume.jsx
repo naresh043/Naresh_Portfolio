@@ -13,16 +13,19 @@ import {
 } from "lucide-react";
 import EditorialPageHeader from "../components/motion/EditorialPageHeader";
 import {
-  ScrollParallaxCard,
   ScrollReveal,
-  ScrollScaleStage,
   SpotlightCard,
 } from "../components/motion/ScrollEffects";
 import PageMeta, { SITE_URL } from "../components/layout/PageMeta";
 import { RESUME_SKILLS } from "../data/skills";
-import { useAboutData, useProjects, useSkillsData } from "../hooks/usePortfolioData";
+import {
+  useAboutData,
+  useProjects,
+  useSkillsData,
+} from "../hooks/usePortfolioData";
 import { getSafeHref } from "../utils/safeUrl";
 import { trackSessionHit } from "../utils/analytics";
+import { copyToClipboard } from "../utils/clipboard";
 
 export default function Resume() {
   const { profile, experience, education } = useAboutData();
@@ -42,14 +45,7 @@ export default function Resume() {
     new Set([...RESUME_SKILLS, ...(skills || []).map((s) => s.name)])
   );
 
-  const handleCopyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText(profile.email);
-      toast.success("Email copied to clipboard");
-    } catch {
-      toast.error("Failed to copy email");
-    }
-  };
+  const handleCopyEmail = () => copyToClipboard(profile.email, "Email");
 
   return (
     <>
@@ -89,7 +85,7 @@ export default function Resume() {
                     trackSessionHit("resume", "pdf");
                     toast.success("Downloading Resume PDF...");
                   }}
-                  className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-4 py-2.5 text-xs font-semibold tracking-wider text-white uppercase transition hover:bg-[#ff5719]"
+                  className="font-mono-code inline-flex items-center gap-2 bg-[#c83a06] px-4 py-2.5 text-xs font-semibold tracking-wider text-white uppercase transition hover:bg-[#a83004]"
                 >
                   <Download className="h-4 w-4" />
                   Download PDF
@@ -119,197 +115,193 @@ export default function Resume() {
         </div>
 
         {/* Compact One-Page Executive Snapshot (no redundant essays) */}
-        <ScrollScaleStage yRange={28} minScale={0.94} className="mt-8">
-          <ScrollParallaxCard range={12}>
-            <ScrollReveal className="w-full">
-              <SpotlightCard className="studio-panel print-card space-y-6 p-6 sm:p-9">
-          {/* Contact Header */}
-          <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-5 md:flex-row md:items-center">
-            <div>
-              <h2 className="font-display text-3xl font-black text-[#EAE4D5] sm:text-4xl">
-                {profile.fullName}
-              </h2>
-              <p className="font-mono-code mt-1 text-xs font-semibold tracking-[0.2em] text-[#E8470A] uppercase">
-                FRONTEND / {profile.role}
-              </p>
-            </div>
+        <ScrollReveal className="mt-8 w-full">
+          <SpotlightCard className="studio-panel print-card space-y-6 p-6 sm:p-9">
+            {/* Contact Header */}
+            <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-5 md:flex-row md:items-center">
+              <div>
+                <h2 className="font-display text-3xl font-black text-[#EAE4D5] sm:text-4xl">
+                  {profile.fullName}
+                </h2>
+                <p className="font-mono-code mt-1 text-xs font-semibold tracking-[0.2em] text-[#E8470A] uppercase">
+                  FRONTEND / {profile.role}
+                </p>
+              </div>
 
-            <div className="flex flex-col gap-1 font-mono-code text-xs text-[#EAE4D5]/75">
-              <span className="inline-flex items-center gap-2">
-                <MapPin className="h-3.5 w-3.5 text-[#E8470A]" />
-                {profile.location}
-              </span>
-              <button
-                type="button"
-                onClick={handleCopyEmail}
-                className="no-print inline-flex items-center gap-2 text-left transition hover:text-[#E8470A]"
-              >
-                <Mail className="h-3.5 w-3.5 text-[#E8470A]" />
-                {profile.email}
-                <Copy className="h-3 w-3 opacity-60" />
-              </button>
-              <span className="inline-flex items-center gap-2">
-                <Phone className="h-3.5 w-3.5 text-[#E8470A]" />
-                {profile.phone}
-              </span>
-            </div>
-          </div>
-
-          {/* Snapshot Grid: Experience + Education */}
-          {(experience.length > 0 || education.length > 0) && (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {experience.length > 0 && (
-                <div className="border border-white/10 bg-white/[0.02] p-4">
-                  <p className="font-mono-code text-[10px] tracking-[0.2em] text-[#E8470A] uppercase">
-                    EXPERIENCE ({experience.length})
-                  </p>
-                  <div className="mt-2 space-y-3">
-                    {experience.map((item) => (
-                      <div key={item._id || item.id}>
-                        <p className="font-display text-xl font-bold text-[#EAE4D5]">
-                          {item.role} — {item.company}
-                        </p>
-                        <p className="font-mono-code text-xs text-[#EAE4D5]/55">
-                          {item.period} • {item.type}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {education.length > 0 && (
-                <div className="border border-white/10 bg-white/[0.02] p-4">
-                  <p className="font-mono-code text-[10px] tracking-[0.2em] text-[#E8470A] uppercase">
-                    EDUCATION
-                  </p>
-                  <div className="mt-2 space-y-3">
-                    {education.slice(0, 2).map((edu) => (
-                      <div key={edu._id || edu.id}>
-                        <p className="font-display text-xl font-bold text-[#EAE4D5]">
-                          {edu.degree} — {edu.scoreValue}
-                        </p>
-                        <p className="font-mono-code text-xs text-[#EAE4D5]/55">
-                          {edu.institution} • {edu.year}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Compact Projects Index */}
-          <div>
-            <p className="font-mono-code mb-2 text-[10px] tracking-[0.2em] text-[#E8470A] uppercase">
-              SHIPPED PROJECTS ({projects.length})
-            </p>
-            <div className="divide-y divide-white/[0.07] border-y border-white/[0.07]">
-              {projects.map((proj) => (
-                <div
-                  key={proj.id}
-                  className="flex flex-col justify-between gap-2 py-2.5 sm:flex-row sm:items-center"
+              <div className="flex flex-col gap-1 font-mono-code text-xs text-[#EAE4D5]/75">
+                <span className="inline-flex items-center gap-2">
+                  <MapPin className="h-3.5 w-3.5 text-[#E8470A]" />
+                  {profile.location}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyEmail}
+                  aria-label={`Copy email address ${profile.email}`}
+                  className="no-print inline-flex items-center gap-2 text-left transition hover:text-[#E8470A]"
                 >
-                  <div>
-                    <Link
-                      to={`/projects/${proj.slug}`}
-                      className="font-semibold text-[#EAE4D5] transition hover:text-[#E8470A]"
-                    >
-                      {proj.title}
-                    </Link>
-                    <span className="font-mono-code ml-2 text-[11px] text-[#EAE4D5]/50">
-                      ({proj.period})
-                    </span>
+                  <Mail className="h-3.5 w-3.5 text-[#E8470A]" />
+                  {profile.email}
+                  <Copy className="h-3 w-3 opacity-60" />
+                </button>
+                <span className="inline-flex items-center gap-2">
+                  <Phone className="h-3.5 w-3.5 text-[#E8470A]" />
+                  {profile.phone}
+                </span>
+              </div>
+            </div>
+
+            {/* Snapshot Grid: Experience + Education */}
+            {(experience.length > 0 || education.length > 0) && (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {experience.length > 0 && (
+                  <div className="border border-white/10 bg-white/[0.02] p-4">
+                    <p className="font-mono-code text-[10px] tracking-[0.2em] text-[#E8470A] uppercase">
+                      EXPERIENCE ({experience.length})
+                    </p>
+                    <div className="mt-2 space-y-3">
+                      {experience.map((item) => (
+                        <div key={item._id || item.id}>
+                          <p className="font-display text-xl font-bold text-[#EAE4D5]">
+                            {item.role} — {item.company}
+                          </p>
+                          <p className="font-mono-code text-xs text-[#EAE4D5]/55">
+                            {item.period} • {item.type}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                  <div className="no-print flex items-center gap-3 font-mono-code text-[11px]">
-                    <Link
-                      to={`/projects/${proj.slug}`}
-                      className="text-[#EAE4D5]/75 hover:text-[#E8470A]"
-                    >
-                      Case Study →
-                    </Link>
-                    {getSafeHref(proj.liveUrl) && (
-                      <a
-                        href={getSafeHref(proj.liveUrl)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[#E8470A] hover:underline"
+                )}
+
+                {education.length > 0 && (
+                  <div className="border border-white/10 bg-white/[0.02] p-4">
+                    <p className="font-mono-code text-[10px] tracking-[0.2em] text-[#E8470A] uppercase">
+                      EDUCATION
+                    </p>
+                    <div className="mt-2 space-y-3">
+                      {education.slice(0, 2).map((edu) => (
+                        <div key={edu._id || edu.id}>
+                          <p className="font-display text-xl font-bold text-[#EAE4D5]">
+                            {edu.degree} — {edu.scoreValue}
+                          </p>
+                          <p className="font-mono-code text-xs text-[#EAE4D5]/55">
+                            {edu.institution} • {edu.year}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Compact Projects Index */}
+            <div>
+              <p className="font-mono-code mb-2 text-[10px] tracking-[0.2em] text-[#E8470A] uppercase">
+                SHIPPED PROJECTS ({projects.length})
+              </p>
+              <div className="divide-y divide-white/[0.07] border-y border-white/[0.07]">
+                {projects.map((proj) => (
+                  <div
+                    key={proj.id}
+                    className="flex flex-col justify-between gap-2 py-2.5 sm:flex-row sm:items-center"
+                  >
+                    <div>
+                      <Link
+                        to={`/projects/${proj.slug}`}
+                        className="font-semibold text-[#EAE4D5] transition hover:text-[#E8470A]"
                       >
-                        Live ↗
-                      </a>
-                    )}
+                        {proj.title}
+                      </Link>
+                      <span className="font-mono-code ml-2 text-[11px] text-[#EAE4D5]/65">
+                        ({proj.period})
+                      </span>
+                    </div>
+                    <div className="no-print flex items-center gap-3 font-mono-code text-[11px]">
+                      <Link
+                        to={`/projects/${proj.slug}`}
+                        className="text-[#EAE4D5]/75 hover:text-[#E8470A]"
+                      >
+                        Case Study →
+                      </Link>
+                      {getSafeHref(proj.liveUrl) && (
+                        <a
+                          href={getSafeHref(proj.liveUrl)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[#E8470A] hover:underline"
+                        >
+                          Live ↗
+                        </a>
+                      )}
+                    </div>
                   </div>
-                </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Compact Keywords */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {resumeSkills.map((skill) => (
+                <span
+                  key={skill}
+                  className="font-mono-code border border-white/10 bg-white/[0.02] px-2.5 py-0.5 text-[11px] text-[#EAE4D5]/80"
+                >
+                  {skill}
+                </span>
               ))}
             </div>
-          </div>
 
-          {/* Compact Keywords */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {resumeSkills.map((skill) => (
-              <span
-                key={skill}
-                className="font-mono-code border border-white/10 bg-white/[0.02] px-2.5 py-0.5 text-[11px] text-[#EAE4D5]/80"
+            {/* Profile Links */}
+            <div className="no-print flex flex-wrap items-center justify-center gap-3 border-t border-white/10 pt-5">
+              <a
+                href={githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono-code inline-flex items-center gap-2 border border-white/15 bg-white/[0.02] px-4 py-2 text-xs text-[#EAE4D5] uppercase transition hover:border-[#E8470A]"
               >
-                {skill}
-              </span>
-            ))}
-          </div>
-
-          {/* Profile Links */}
-          <div className="no-print flex flex-wrap items-center justify-center gap-3 border-t border-white/10 pt-5">
-            <a
-              href={githubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-mono-code inline-flex items-center gap-2 border border-white/15 bg-white/[0.02] px-4 py-2 text-xs text-[#EAE4D5] uppercase transition hover:border-[#E8470A]"
-            >
-              <Github className="h-4 w-4 text-[#E8470A]" />
-              GitHub
-            </a>
-            <a
-              href={linkedinUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-mono-code inline-flex items-center gap-2 border border-white/15 bg-white/[0.02] px-4 py-2 text-xs text-[#EAE4D5] uppercase transition hover:border-[#E8470A]"
-            >
-              <Linkedin className="h-4 w-4 text-[#E8470A]" />
-              LinkedIn
-            </a>
-          </div>
-              </SpotlightCard>
-            </ScrollReveal>
-          </ScrollParallaxCard>
-        </ScrollScaleStage>
+                <Github className="h-4 w-4 text-[#E8470A]" />
+                GitHub
+              </a>
+              <a
+                href={linkedinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono-code inline-flex items-center gap-2 border border-white/15 bg-white/[0.02] px-4 py-2 text-xs text-[#EAE4D5] uppercase transition hover:border-[#E8470A]"
+              >
+                <Linkedin className="h-4 w-4 text-[#E8470A]" />
+                LinkedIn
+              </a>
+            </div>
+          </SpotlightCard>
+        </ScrollReveal>
 
         {/* PDF Preview */}
-        <ScrollScaleStage yRange={26} minScale={0.94} className="no-print mt-8">
-          <ScrollReveal>
-            <div className="hidden overflow-hidden border border-white/15 bg-[#050505] md:block">
-              <iframe
-                src={
-                  isRemotePdf
-                    ? `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(safeResumeUrl)}`
-                    : safeResumeUrl
-                }
-                title="Naresh Sanjeev Resume PDF"
-                className="h-[82vh] w-full border-0"
-              />
-              {isRemotePdf && (
-                <div className="flex items-center justify-between border-t border-white/10 bg-[#0b0b0b] px-4 py-2 font-mono-code text-[11px] text-[#EAE4D5]/60">
-                  <span>Remote Cloud PDF Preview</span>
-                  <a
-                    href={safeResumeUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[#E8470A] hover:underline"
-                  >
-                    Open Direct PDF ↗
-                  </a>
-                </div>
-              )}
-            </div>
+        <ScrollReveal className="no-print mt-8">
+          <div className="hidden overflow-hidden border border-white/15 bg-[#050505] md:block">
+            <iframe
+              src={
+                isRemotePdf
+                  ? `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(safeResumeUrl)}`
+                  : safeResumeUrl
+              }
+              title="Naresh Sanjeev Resume PDF"
+              className="h-[82vh] w-full border-0"
+            />
+            {isRemotePdf && (
+              <div className="flex items-center justify-between border-t border-white/10 bg-[#0b0b0b] px-4 py-2 font-mono-code text-[11px] text-[#EAE4D5]/60">
+                <span>Remote Cloud PDF Preview</span>
+                <a
+                  href={safeResumeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#E8470A] hover:underline"
+                >
+                  Open Direct PDF ↗
+                </a>
+              </div>
+            )}
+          </div>
 
           <div className="studio-panel p-5 text-center md:hidden">
             <p className="text-sm text-[#EAE4D5]/75">
@@ -321,7 +313,7 @@ export default function Resume() {
                 href={safeResumeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-mono-code inline-flex items-center justify-center gap-2 bg-[#E8470A] px-4 py-2.5 text-xs font-semibold text-white uppercase"
+                className="font-mono-code inline-flex items-center justify-center gap-2 bg-[#c83a06] px-4 py-2.5 text-xs font-semibold text-white uppercase hover:bg-[#a83004]"
               >
                 <ExternalLink className="h-4 w-4" />
                 Open PDF in Browser
@@ -336,9 +328,8 @@ export default function Resume() {
                 Download PDF
               </a>
             </div>
-            </div>
-          </ScrollReveal>
-        </ScrollScaleStage>
+          </div>
+        </ScrollReveal>
       </div>
     </>
   );

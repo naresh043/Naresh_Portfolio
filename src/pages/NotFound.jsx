@@ -20,7 +20,7 @@ export default function NotFound() {
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <Link
             to="/"
-            className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-5 py-2.5 text-xs font-semibold tracking-wider text-white uppercase transition hover:bg-[#ff5719]"
+            className="font-mono-code inline-flex items-center gap-2 bg-[#c83a06] px-5 py-2.5 text-xs font-semibold tracking-wider text-white uppercase transition hover:bg-[#a83004]"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Home

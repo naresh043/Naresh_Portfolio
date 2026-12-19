@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 import mongoose from "mongoose";
 import { ENV } from "./config/env.js";
 import { connectDB } from "./config/db.js";
@@ -27,12 +28,24 @@ app.use(
       if (!origin || ENV.CLIENT_ORIGINS.includes(origin)) {
         return callback(null, true);
       }
-      return callback(new Error(`CORS blocked for origin: ${origin}`));
+      const corsErr = new Error(`CORS blocked for origin: ${origin}`);
+      corsErr.statusCode = 403;
+      return callback(corsErr);
     },
     credentials: true,
   })
 );
 app.use(express.json({ limit: "2mb" }));
+
+const publicApiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.path === "/health",
+  message: { message: "Too many requests. Please slow down." },
+});
+app.use("/api", publicApiLimiter);
 
 app.get("/api/health", (_req, res) => {
   res.json({

@@ -1,11 +1,12 @@
-import crypto from "node:crypto";
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { ContactMessage } from "../models/ContactMessage.js";
 import { verifyAdmin } from "../middleware/auth.js";
 import { asyncHandler } from "../middleware/errorHandler.js";
 import { validateBody } from "../middleware/validate.js";
+import { validateObjectId } from "../middleware/validateObjectId.js";
 import { contactSchema, contactStatusSchema } from "../validators/schemas.js";
+import { hashIp } from "../utils/hash.js";
 
 const router = Router();
 
@@ -13,21 +14,17 @@ const contactLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 8,
   message: {
-    message: "Too many messages sent recently. Please try again in a few minutes.",
+    message:
+      "Too many messages sent recently. Please try again in a few minutes.",
   },
 });
-
-function hashIp(req) {
-  const ip = req.ip || req.headers["x-forwarded-for"] || "unknown";
-  return crypto.createHash("sha256").update(String(ip)).digest("hex").slice(0, 16);
-}
 
 router.post(
   "/",
   contactLimiter,
   validateBody(contactSchema),
   asyncHandler(async (req, res) => {
-    const { botcheck, name, contact, subject, message, emailSent } = req.validated;
+    const { botcheck, name, contact, subject, message } = req.validated;
     if (botcheck) {
       return res.status(200).json({ ok: true, ignored: true });
     }
@@ -37,7 +34,7 @@ router.post(
       contact,
       subject,
       message,
-      emailSent: Boolean(emailSent),
+      emailSent: false, // Never trust unauthenticated client claims about email delivery
       ipHash: hashIp(req),
     });
 
@@ -64,6 +61,7 @@ router.get(
 router.patch(
   "/:id/status",
   verifyAdmin,
+  validateObjectId("id"),
   validateBody(contactStatusSchema),
   asyncHandler(async (req, res) => {
     const updated = await ContactMessage.findByIdAndUpdate(
@@ -81,6 +79,7 @@ router.patch(
 router.delete(
   "/:id",
   verifyAdmin,
+  validateObjectId("id"),
   asyncHandler(async (req, res) => {
     const deleted = await ContactMessage.findByIdAndDelete(req.params.id);
     if (!deleted) {

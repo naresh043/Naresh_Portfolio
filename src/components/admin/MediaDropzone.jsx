@@ -3,6 +3,7 @@ import { useDropzone } from "react-dropzone";
 import { UploadCloud, Loader2, X, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { uploadMediaFile } from "../../services/api";
+import { getSafeHref } from "../../utils/safeUrl";
 
 export default function MediaDropzone({
   folder = "general",
@@ -92,11 +93,11 @@ export default function MediaDropzone({
         )}
       </div>
 
-      {value && (
+      {value && getSafeHref(value) && (
         <div className="border border-white/10 bg-black/40 p-2">
           {acceptType === "pdf" ? (
             <a
-              href={value}
+              href={getSafeHref(value)}
               target="_blank"
               rel="noopener noreferrer"
               className="font-mono-code flex items-center gap-2 text-xs text-[#E8470A] hover:underline"
@@ -106,7 +107,7 @@ export default function MediaDropzone({
             </a>
           ) : (
             <img
-              src={value}
+              src={getSafeHref(value)}
               alt="Uploaded preview"
               className="h-28 w-full object-contain"
             />

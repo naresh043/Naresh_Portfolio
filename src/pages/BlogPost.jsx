@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { motion, useScroll, useSpring } from "framer-motion";
-import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,38 +11,22 @@ import {
   ThumbsDown,
   ThumbsUp,
 } from "lucide-react";
-import { toast } from "sonner";
 import PageMeta, { SITE_URL } from "../components/layout/PageMeta";
-import DevLogContent, { renderInlineCode } from "../components/blog/DevLogContent";
-import {
-  useAnalyticsCounts,
-  usePostBySlug,
-} from "../hooks/usePortfolioData";
-import { isApiConfigured, voteOnPost } from "../services/api";
-import { getOrCreateVoterId, trackSessionHit } from "../utils/analytics";
-
-const VOTES_KEY = "naresh_devlog_votes";
-const USER_VOTED_KEY = "naresh_devlog_voted";
-
-const readStorageMap = (key) => {
-  try {
-    return JSON.parse(localStorage.getItem(key) || "{}");
-  } catch {
-    return {};
-  }
-};
+import DevLogContent, {
+  renderInlineCode,
+} from "../components/blog/DevLogContent";
+import { useAnalyticsCounts, usePostBySlug } from "../hooks/usePortfolioData";
+import { usePostVote } from "../hooks/usePostVote";
+import { trackSessionHit } from "../utils/analytics";
+import { copyToClipboard } from "../utils/clipboard";
 
 export default function BlogPost() {
   const { slug } = useParams();
-  const queryClient = useQueryClient();
   const articleRef = useRef(null);
   const { post, prevPost, nextPost } = usePostBySlug(slug);
   const analyticsCounts = useAnalyticsCounts();
+  const { getVoteState, handleVote } = usePostVote();
   const [copiedLink, setCopiedLink] = useState(false);
-  const [localVotes, setLocalVotes] = useState(() => readStorageMap(VOTES_KEY));
-  const [userVotes, setUserVotes] = useState(() =>
-    readStorageMap(USER_VOTED_KEY)
-  );
 
   const { scrollYProgress } = useScroll({
     target: articleRef,
@@ -82,9 +65,24 @@ export default function BlogPost() {
         {
           "@type": "BreadcrumbList",
           itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
-            { "@type": "ListItem", position: 2, name: "Dev Log", item: `${SITE_URL}/blog` },
-            { "@type": "ListItem", position: 3, name: post.title, item: canonical },
+            {
+              "@type": "ListItem",
+              position: 1,
+              name: "Home",
+              item: `${SITE_URL}/`,
+            },
+            {
+              "@type": "ListItem",
+              position: 2,
+              name: "Dev Log",
+              item: `${SITE_URL}/blog`,
+            },
+            {
+              "@type": "ListItem",
+              position: 3,
+              name: post.title,
+              item: canonical,
+            },
           ],
         },
       ],
@@ -104,7 +102,7 @@ export default function BlogPost() {
           </h1>
           <Link
             to="/blog"
-            className="font-mono-code mt-6 inline-flex items-center gap-2 bg-[#E8470A] px-5 py-2.5 text-xs font-semibold tracking-[0.16em] text-white uppercase"
+            className="font-mono-code mt-6 inline-flex items-center gap-2 bg-[#c83a06] px-5 py-2.5 text-xs font-semibold tracking-[0.16em] text-white uppercase hover:bg-[#a83004]"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Dev Log
@@ -115,68 +113,17 @@ export default function BlogPost() {
   }
 
   const postSlug = post.slug || post.id;
-  const postKey = post.id || post._id;
-  const usesApi = Boolean(isApiConfigured() && post._id);
-  const local = !usesApi ? localVotes[postKey] || { agree: 0, disagree: 0 } : { agree: 0, disagree: 0 };
-  const agreeTotal = (post.agreeCount || 0) + (local.agree || 0);
-  const disagreeTotal = (post.disagreeCount || 0) + (local.disagree || 0);
-  const voted = userVotes[postKey];
+  const { agreeTotal, disagreeTotal, voted, isPending } = getVoteState(post);
   const viewCount = analyticsCounts[`post:${postSlug}`] || 0;
 
   const handleCopyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(`${SITE_URL}/blog/${postSlug}`);
+    const ok = await copyToClipboard(
+      `${SITE_URL}/blog/${postSlug}`,
+      "Article link"
+    );
+    if (ok) {
       setCopiedLink(true);
-      toast.success("Article link copied");
       setTimeout(() => setCopiedLink(false), 1800);
-    } catch {
-      toast.error("Could not copy link");
-    }
-  };
-
-  const handleVote = async (type) => {
-    if (userVotes[postKey]) {
-      toast.info("You already reacted to this note.");
-      return;
-    }
-
-    const nextUserVotes = { ...userVotes, [postKey]: type };
-    setUserVotes(nextUserVotes);
-    try {
-      localStorage.setItem(USER_VOTED_KEY, JSON.stringify(nextUserVotes));
-    } catch {
-      // ignore storage errors
-    }
-
-    if (usesApi) {
-      try {
-        await voteOnPost(post._id, type, getOrCreateVoterId());
-        await queryClient.invalidateQueries({
-          queryKey: ["portfolio-snapshot"],
-        });
-        toast.success("Reaction saved");
-        return;
-      } catch (err) {
-        if (err?.response?.status === 409) {
-          toast.info("You already reacted to this note.");
-          return;
-        }
-      }
-    }
-
-    const current = localVotes[postKey] || { agree: 0, disagree: 0 };
-    const nextVotes = {
-      ...localVotes,
-      [postKey]: {
-        ...current,
-        [type]: (current[type] || 0) + 1,
-      },
-    };
-    setLocalVotes(nextVotes);
-    try {
-      localStorage.setItem(VOTES_KEY, JSON.stringify(nextVotes));
-    } catch {
-      // ignore
     }
   };
 
@@ -195,11 +142,11 @@ export default function BlogPost() {
         ref={articleRef}
         className="mx-auto max-w-4xl px-4 py-10 sm:px-8 lg:py-14"
       >
-        <div className="sticky top-[68px] z-20 -mx-4 mb-2 border-b border-white/10 bg-[#0a0a0a]/90 px-4 py-3 backdrop-blur-md sm:-mx-8 sm:px-8">
+        <div className="sticky top-[var(--nav-height)] z-20 -mx-4 mb-2 border-b border-white/10 bg-[#0a0a0a]/92 px-4 py-3 backdrop-blur-md sm:-mx-8 sm:px-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <Link
               to="/blog"
-              className="font-mono-code inline-flex items-center gap-2 text-xs tracking-[0.18em] text-[#EAE4D5]/70 uppercase transition hover:text-[#E8470A]"
+              className="font-mono-code inline-flex items-center gap-2 text-xs tracking-[0.18em] text-[#EAE4D5]/75 uppercase transition hover:text-[#E8470A]"
             >
               <ArrowLeft className="h-4 w-4" />
               All Notes
@@ -242,7 +189,7 @@ export default function BlogPost() {
             {viewCount > 0 && (
               <>
                 <span>•</span>
-                <span className="inline-flex items-center gap-1 text-[#EAE4D5]/65">
+                <span className="inline-flex items-center gap-1 text-[#EAE4D5]/70">
                   <Eye className="h-3.5 w-3.5 text-[#E8470A]" />
                   {viewCount} reads
                 </span>
@@ -280,15 +227,17 @@ export default function BlogPost() {
             <p className="font-mono-code text-xs font-semibold text-[#EAE4D5] uppercase">
               Was this engineering note helpful?
             </p>
-            <p className="text-xs text-[#EAE4D5]/55">
+            <p className="text-xs text-[#EAE4D5]/65">
               Reactions persist directly to the portfolio database when online.
             </p>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => handleVote("agree")}
-              className={`font-mono-code inline-flex items-center gap-1.5 border px-3.5 py-2 text-xs transition ${
+              disabled={isPending}
+              aria-pressed={voted === "agree"}
+              onClick={() => handleVote(post, "agree")}
+              className={`font-mono-code inline-flex items-center gap-1.5 border px-3.5 py-2 text-xs transition disabled:opacity-50 ${
                 voted === "agree"
                   ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
                   : "border-white/15 bg-white/[0.02] text-[#EAE4D5]/80 hover:border-emerald-500/40"
@@ -299,8 +248,10 @@ export default function BlogPost() {
             </button>
             <button
               type="button"
-              onClick={() => handleVote("disagree")}
-              className={`font-mono-code inline-flex items-center gap-1.5 border px-3.5 py-2 text-xs transition ${
+              disabled={isPending}
+              aria-pressed={voted === "disagree"}
+              onClick={() => handleVote(post, "disagree")}
+              className={`font-mono-code inline-flex items-center gap-1.5 border px-3.5 py-2 text-xs transition disabled:opacity-50 ${
                 voted === "disagree"
                   ? "border-rose-500/50 bg-rose-500/15 text-rose-300"
                   : "border-white/15 bg-white/[0.02] text-[#EAE4D5]/80 hover:border-rose-500/40"

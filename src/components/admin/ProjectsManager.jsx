@@ -5,6 +5,7 @@ import { Plus, Pencil, Trash2, Star, Eye, EyeOff, Loader2 } from "lucide-react";
 import { adminApi, formatApiError } from "../../services/api";
 import { useSkillsData } from "../../hooks/usePortfolioData";
 import { PROJECT_CATEGORIES } from "../../data/projects";
+import { getSafeHref } from "../../utils/safeUrl";
 import MediaDropzone from "./MediaDropzone";
 import SelectOrCustom from "./SelectOrCustom";
 
@@ -93,7 +94,11 @@ export default function ProjectsManager() {
   const openCreate = () => {
     const nextOrder = String(projects.length + 1).padStart(2, "0");
     setEditingId(null);
-    setForm({ ...EMPTY_FORM, order: nextOrder, sortOrder: projects.length + 1 });
+    setForm({
+      ...EMPTY_FORM,
+      order: nextOrder,
+      sortOrder: projects.length + 1,
+    });
     setShowForm(true);
   };
 
@@ -265,17 +270,14 @@ export default function ProjectsManager() {
         <button
           type="button"
           onClick={openCreate}
-          className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#ff5719]"
+          className="font-mono-code inline-flex items-center gap-2 bg-[#c83a06] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#a83004]"
         >
           <Plus className="h-4 w-4" /> Add Project
         </button>
       </div>
 
       {showForm && (
-        <form
-          onSubmit={handleSave}
-          className="studio-panel space-y-4 p-6"
-        >
+        <form onSubmit={handleSave} className="studio-panel space-y-4 p-6">
           <div className="flex items-center justify-between border-b border-white/10 pb-3">
             <h3 className="font-display text-2xl font-bold text-[#EAE4D5]">
               {editingId ? "Edit Project" : "New Project"}
@@ -331,6 +333,7 @@ export default function ProjectsManager() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <input
               required
+              aria-label="Full Project Title"
               placeholder="Full Project Title"
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
@@ -338,6 +341,7 @@ export default function ProjectsManager() {
             />
             <input
               required
+              aria-label="Short Project Title"
               placeholder="Short Title"
               value={form.shortTitle}
               onChange={(e) => setForm({ ...form, shortTitle: e.target.value })}
@@ -372,6 +376,7 @@ export default function ProjectsManager() {
           <textarea
             required
             rows={2}
+            aria-label="Concise Project Summary"
             placeholder="Concise Project Summary (min 10 chars)"
             value={form.summary}
             onChange={(e) => setForm({ ...form, summary: e.target.value })}
@@ -381,6 +386,7 @@ export default function ProjectsManager() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <textarea
               rows={2}
+              aria-label="Problem or Challenge"
               placeholder="Problem / Challenge"
               value={form.problem}
               onChange={(e) => setForm({ ...form, problem: e.target.value })}
@@ -388,6 +394,7 @@ export default function ProjectsManager() {
             />
             <textarea
               rows={2}
+              aria-label="Solution and Engineering"
               placeholder="Solution & Engineering"
               value={form.solution}
               onChange={(e) => setForm({ ...form, solution: e.target.value })}
@@ -397,6 +404,7 @@ export default function ProjectsManager() {
 
           <textarea
             rows={3}
+            aria-label="Key Highlights (one bullet per line)"
             placeholder="Key Highlights (one bullet per line)"
             value={form.highlightsText}
             onChange={(e) =>
@@ -439,6 +447,7 @@ export default function ProjectsManager() {
                 })}
               </div>
               <input
+                aria-label="Tech Stack comma-separated"
                 placeholder="Tech Stack (comma-separated)"
                 value={form.techCsv}
                 onChange={(e) => setForm({ ...form, techCsv: e.target.value })}
@@ -479,6 +488,7 @@ export default function ProjectsManager() {
                 })}
               </div>
               <input
+                aria-label="Filter Tags comma-separated"
                 placeholder="Filter Tags (comma-separated)"
                 value={form.tagsCsv}
                 onChange={(e) => setForm({ ...form, tagsCsv: e.target.value })}
@@ -489,12 +499,14 @@ export default function ProjectsManager() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <input
+              aria-label="Live Demo URL"
               placeholder="Live Demo URL (optional)"
               value={form.liveUrl}
               onChange={(e) => setForm({ ...form, liveUrl: e.target.value })}
               className="border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
             />
             <input
+              aria-label="GitHub Repo URL"
               placeholder="GitHub Repo URL (optional)"
               value={form.repoUrl}
               onChange={(e) => setForm({ ...form, repoUrl: e.target.value })}
@@ -532,11 +544,12 @@ export default function ProjectsManager() {
                 className="flex flex-col gap-3 border border-white/10 bg-black/40 p-3 sm:flex-row sm:items-center"
               >
                 <img
-                  src={item.url}
+                  src={getSafeHref(item.url)}
                   alt={item.caption || "Gallery thumbnail"}
                   className="h-16 w-28 shrink-0 bg-black object-cover"
                 />
                 <input
+                  aria-label={`Gallery screenshot ${idx + 1} caption`}
                   placeholder="Optional caption (e.g. Role-based Dashboard)"
                   value={item.caption || ""}
                   onChange={(e) =>
@@ -596,13 +609,21 @@ export default function ProjectsManager() {
                 </button>
               </div>
               {(form.features || []).map((feat, idx) => (
-                <div key={idx} className="space-y-2 border border-white/10 bg-black/40 p-3">
+                <div
+                  key={idx}
+                  className="space-y-2 border border-white/10 bg-black/40 p-3"
+                >
                   <div className="flex gap-2">
                     <input
                       placeholder="01"
                       value={feat.num}
                       onChange={(e) =>
-                        updateNumberedRow("features", idx, "num", e.target.value)
+                        updateNumberedRow(
+                          "features",
+                          idx,
+                          "num",
+                          e.target.value
+                        )
                       }
                       className="w-14 border border-white/15 bg-black/40 px-2 py-1 text-xs text-[#EAE4D5]"
                     />
@@ -610,13 +631,19 @@ export default function ProjectsManager() {
                       placeholder="Feature title"
                       value={feat.title}
                       onChange={(e) =>
-                        updateNumberedRow("features", idx, "title", e.target.value)
+                        updateNumberedRow(
+                          "features",
+                          idx,
+                          "title",
+                          e.target.value
+                        )
                       }
                       className="flex-1 border border-white/15 bg-black/40 px-2 py-1 text-xs text-[#EAE4D5]"
                     />
                     <button
                       type="button"
                       onClick={() => removeNumberedRow("features", idx)}
+                      aria-label={`Remove feature ${idx + 1}`}
                       className="font-mono-code text-[11px] text-rose-400"
                     >
                       ×
@@ -627,7 +654,12 @@ export default function ProjectsManager() {
                     placeholder="Implementation detail"
                     value={feat.detail}
                     onChange={(e) =>
-                      updateNumberedRow("features", idx, "detail", e.target.value)
+                      updateNumberedRow(
+                        "features",
+                        idx,
+                        "detail",
+                        e.target.value
+                      )
                     }
                     className="w-full border border-white/15 bg-black/40 px-2 py-1 text-xs text-[#EAE4D5]"
                   />
@@ -649,13 +681,21 @@ export default function ProjectsManager() {
                 </button>
               </div>
               {(form.learnings || []).map((item, idx) => (
-                <div key={idx} className="space-y-2 border border-white/10 bg-black/40 p-3">
+                <div
+                  key={idx}
+                  className="space-y-2 border border-white/10 bg-black/40 p-3"
+                >
                   <div className="flex gap-2">
                     <input
                       placeholder="01"
                       value={item.num}
                       onChange={(e) =>
-                        updateNumberedRow("learnings", idx, "num", e.target.value)
+                        updateNumberedRow(
+                          "learnings",
+                          idx,
+                          "num",
+                          e.target.value
+                        )
                       }
                       className="w-14 border border-white/15 bg-black/40 px-2 py-1 text-xs text-[#EAE4D5]"
                     />
@@ -663,13 +703,19 @@ export default function ProjectsManager() {
                       placeholder="Learning title"
                       value={item.title}
                       onChange={(e) =>
-                        updateNumberedRow("learnings", idx, "title", e.target.value)
+                        updateNumberedRow(
+                          "learnings",
+                          idx,
+                          "title",
+                          e.target.value
+                        )
                       }
                       className="flex-1 border border-white/15 bg-black/40 px-2 py-1 text-xs text-[#EAE4D5]"
                     />
                     <button
                       type="button"
                       onClick={() => removeNumberedRow("learnings", idx)}
+                      aria-label={`Remove learning ${idx + 1}`}
                       className="font-mono-code text-[11px] text-rose-400"
                     >
                       ×
@@ -680,7 +726,12 @@ export default function ProjectsManager() {
                     placeholder="What you learned"
                     value={item.detail}
                     onChange={(e) =>
-                      updateNumberedRow("learnings", idx, "detail", e.target.value)
+                      updateNumberedRow(
+                        "learnings",
+                        idx,
+                        "detail",
+                        e.target.value
+                      )
                     }
                     className="w-full border border-white/15 bg-black/40 px-2 py-1 text-xs text-[#EAE4D5]"
                   />
@@ -715,7 +766,7 @@ export default function ProjectsManager() {
           <button
             type="submit"
             disabled={saving}
-            className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-5 py-2.5 text-xs font-semibold text-white uppercase hover:bg-[#ff5719] disabled:opacity-50"
+            className="font-mono-code inline-flex items-center gap-2 bg-[#c83a06] px-5 py-2.5 text-xs font-semibold text-white uppercase hover:bg-[#a83004] disabled:opacity-50"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
             {editingId ? "Save Changes" : "Create Project"}

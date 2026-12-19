@@ -1,13 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import {
-  Archive,
-  CheckCheck,
-  Mail,
-  MailOpen,
-  Trash2,
-} from "lucide-react";
+import { Archive, CheckCheck, Mail, MailOpen, Trash2 } from "lucide-react";
 import { adminApi, formatApiError } from "../../services/api";
 
 const STATUS_FILTERS = ["all", "new", "read", "archived"];
@@ -75,11 +69,12 @@ export default function InboxManager() {
             <button
               key={s}
               type="button"
+              aria-pressed={filter === s}
               onClick={() => setFilter(s)}
               className={`font-mono-code border px-3 py-1.5 text-[11px] font-semibold uppercase transition ${
                 filter === s
-                  ? "border-[#E8470A] bg-[#E8470A] text-white"
-                  : "border-white/15 bg-white/[0.02] text-[#EAE4D5]/70 hover:border-white/35"
+                  ? "border-[#E8470A] bg-[#c83a06] text-white"
+                  : "border-white/15 bg-white/[0.02] text-[#EAE4D5]/75 hover:border-white/35"
               }`}
             >
               {s}

@@ -143,15 +143,15 @@ export default function PostsManager() {
             DEV LOG EDITOR
           </h2>
           <p className="text-xs text-[#EAE4D5]/60">
-            Publish technical notes. Wrap inline code in `backticks`, or separate
-            fenced ```js ... ``` code blocks with blank lines.
+            Publish technical notes. Wrap inline code in `backticks`, or
+            separate fenced ```js ... ``` code blocks with blank lines.
           </p>
         </div>
 
         <button
           type="button"
           onClick={openCreate}
-          className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#ff5719]"
+          className="font-mono-code inline-flex items-center gap-2 bg-[#c83a06] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#a83004]"
         >
           <Plus className="h-4 w-4" /> New Note
         </button>
@@ -175,6 +175,7 @@ export default function PostsManager() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <input
               required
+              aria-label="Post Title"
               placeholder="Title"
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
@@ -182,6 +183,7 @@ export default function PostsManager() {
             />
             <input
               required
+              aria-label="Post URL Slug"
               placeholder="Slug (e.g. jwt-rbac-notes)"
               value={form.slug}
               onChange={(e) => setForm({ ...form, slug: e.target.value })}
@@ -191,10 +193,14 @@ export default function PostsManager() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="font-mono-code mb-1.5 block text-[11px] uppercase tracking-wider text-[#EAE4D5]/60">
+              <label
+                htmlFor="post-date"
+                className="font-mono-code mb-1.5 block text-[11px] uppercase tracking-wider text-[#EAE4D5]/70"
+              >
                 Year / Date
               </label>
               <input
+                id="post-date"
                 required
                 placeholder="Year / Date (e.g. 2026)"
                 value={form.date}
@@ -210,7 +216,10 @@ export default function PostsManager() {
               placeholder="e.g. 12 min read"
             />
             <div>
-              <label className="font-mono-code mb-1.5 block text-[11px] uppercase tracking-wider text-[#EAE4D5]/60">
+              <label
+                htmlFor="post-tags"
+                className="font-mono-code mb-1.5 block text-[11px] uppercase tracking-wider text-[#EAE4D5]/70"
+              >
                 Tags (click pills or type CSV)
               </label>
               <div className="mb-2 flex flex-wrap gap-1">
@@ -242,6 +251,7 @@ export default function PostsManager() {
                 })}
               </div>
               <input
+                id="post-tags"
                 placeholder="Tags (comma-separated)"
                 value={form.tagsCsv}
                 onChange={(e) => setForm({ ...form, tagsCsv: e.target.value })}
@@ -253,6 +263,7 @@ export default function PostsManager() {
           <textarea
             required
             rows={2}
+            aria-label="Short Excerpt"
             placeholder="Short Excerpt"
             value={form.excerpt}
             onChange={(e) => setForm({ ...form, excerpt: e.target.value })}
@@ -262,11 +273,10 @@ export default function PostsManager() {
           <textarea
             required
             rows={6}
+            aria-label="Full Article Body"
             placeholder="Full Article Body (separate paragraphs and ```js code blocks ``` with a blank line)"
             value={form.sectionsText}
-            onChange={(e) =>
-              setForm({ ...form, sectionsText: e.target.value })
-            }
+            onChange={(e) => setForm({ ...form, sectionsText: e.target.value })}
             className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
           />
 
@@ -284,7 +294,7 @@ export default function PostsManager() {
           <button
             type="submit"
             disabled={saving}
-            className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-5 py-2.5 text-xs font-semibold text-white uppercase hover:bg-[#ff5719] disabled:opacity-50"
+            className="font-mono-code inline-flex items-center gap-2 bg-[#c83a06] px-5 py-2.5 text-xs font-semibold text-white uppercase hover:bg-[#a83004] disabled:opacity-50"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
             {editingId ? "Save Changes" : "Publish Note"}

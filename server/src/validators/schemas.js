@@ -1,5 +1,85 @@
 import { z } from "zod";
 
+function hasControlCharsOrBackslash(value) {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code < 32 || code === 127 || code === 92) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isAllowedUrl(
+  raw,
+  {
+    protocols = ["http:", "https:"],
+    allowRootRelative = false,
+  } = {}
+) {
+  if (typeof raw !== "string") return false;
+  const trimmed = raw.trim();
+  if (!trimmed) return true;
+  if (hasControlCharsOrBackslash(trimmed)) return false;
+  if (allowRootRelative && trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+    return true;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return protocols.includes(parsed.protocol);
+  } catch {
+    return false;
+  }
+}
+
+const httpUrlOptional = z
+  .string()
+  .trim()
+  .refine((val) => isAllowedUrl(val, { protocols: ["http:", "https:"] }), {
+    message: "Must be a valid http(s) URL or empty",
+  })
+  .optional()
+  .default("");
+
+const mediaUrlOptional = z
+  .string()
+  .trim()
+  .refine(
+    (val) =>
+      isAllowedUrl(val, {
+        protocols: ["http:", "https:"],
+        allowRootRelative: true,
+      }),
+    { message: "Must be a valid http(s) URL or root-relative path" }
+  )
+  .optional()
+  .default("");
+
+const mediaUrlRequired = z
+  .string()
+  .trim()
+  .min(1, "Media URL is required")
+  .refine(
+    (val) =>
+      isAllowedUrl(val, {
+        protocols: ["http:", "https:"],
+        allowRootRelative: true,
+      }),
+    { message: "Must be a valid http(s) URL or root-relative path" }
+  );
+
+const socialUrlRequired = z
+  .string()
+  .trim()
+  .min(1, "Social URL is required")
+  .refine(
+    (val) =>
+      isAllowedUrl(val, {
+        protocols: ["http:", "https:", "mailto:", "tel:"],
+      }),
+    { message: "Must be a valid http(s), mailto:, or tel: URL" }
+  );
+
 export const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(6),
@@ -12,7 +92,7 @@ const numberedItemSchema = z.object({
 });
 
 const galleryItemSchema = z.object({
-  url: z.string().min(1),
+  url: mediaUrlRequired,
   publicId: z.string().optional().default(""),
   caption: z.string().optional().default(""),
 });
@@ -22,7 +102,10 @@ export const projectSchema = z.object({
   slug: z
     .string()
     .min(2)
-    .regex(/^[a-z0-9-]+$/, "Slug must contain lowercase letters, numbers, or hyphens"),
+    .regex(
+      /^[a-z0-9-]+$/,
+      "Slug must contain lowercase letters, numbers, or hyphens"
+    ),
   title: z.string().min(2),
   shortTitle: z.string().min(2),
   badge: z.string().default("Full-Stack App"),
@@ -45,11 +128,26 @@ export const projectSchema = z.object({
   features: z.array(numberedItemSchema).default([]),
   learnings: z.array(numberedItemSchema).default([]),
   tech: z.array(z.string()).default([]),
-  image: z.string().nullable().optional(),
+  image: z
+    .union([
+      z
+        .string()
+        .trim()
+        .refine(
+          (val) =>
+            isAllowedUrl(val, {
+              protocols: ["http:", "https:"],
+              allowRootRelative: true,
+            }),
+          { message: "Must be a valid http(s) URL or root-relative path" }
+        ),
+      z.null(),
+    ])
+    .optional(),
   imagePublicId: z.string().optional().default(""),
   gallery: z.array(galleryItemSchema).default([]),
-  liveUrl: z.string().optional().default(""),
-  repoUrl: z.string().optional().default(""),
+  liveUrl: httpUrlOptional,
+  repoUrl: httpUrlOptional,
   featured: z.boolean().default(false),
   published: z.boolean().default(true),
   sortOrder: z.number().int().default(0),
@@ -62,9 +160,9 @@ export const certificateSchema = z.object({
   category: z.enum(["tech", "other"]).default("tech"),
   tag: z.string().default("Certification"),
   description: z.string().default(""),
-  img: z.string().min(1),
+  img: mediaUrlRequired,
   imagePublicId: z.string().optional().default(""),
-  credentialUrl: z.string().optional().default(""),
+  credentialUrl: httpUrlOptional,
   published: z.boolean().default(true),
   sortOrder: z.number().int().default(0),
 });
@@ -94,7 +192,6 @@ export const contactSchema = z.object({
   contact: z.string().trim().min(5).max(160),
   subject: z.string().trim().min(2).max(200),
   message: z.string().trim().min(5).max(4000),
-  emailSent: z.boolean().optional().default(false),
   botcheck: z.string().optional().default(""),
 });
 
@@ -158,11 +255,11 @@ export const profileSchema = z.object({
   expertise: z.string().default("MERN & Role-Based Apps"),
   email: z.string().email(),
   phone: z.string().default(""),
-  resumeUrl: z.string().default("/nareshresume.pdf"),
+  resumeUrl: mediaUrlOptional.transform((v) => v || "/nareshresume.pdf"),
   resumePublicId: z.string().optional().default(""),
-  avatarUrl: z.string().optional().default(""),
+  avatarUrl: mediaUrlOptional,
   avatarPublicId: z.string().optional().default(""),
-  portfolioUrl: z.string().optional().default(""),
+  portfolioUrl: httpUrlOptional,
   professions: z.array(z.string()).default([]),
   highlights: z
     .array(z.object({ label: z.string(), value: z.string() }))
@@ -173,8 +270,8 @@ export const profileSchema = z.object({
         id: z.string(),
         title: z.string(),
         handle: z.string().optional().default(""),
-        url: z.string(),
-        img: z.string().optional().default(""),
+        url: socialUrlRequired,
+        img: mediaUrlOptional,
       })
     )
     .default([]),

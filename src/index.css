@@ -1,18 +1,27 @@
 @import "tailwindcss";
 
 :root {
+  --nav-height: 60px;
   --bg: #0a0a0a;
   --surface: #111111;
   --surface-elevated: #171717;
   --border-hairline: rgba(255, 255, 255, 0.08);
   --text-primary: #eae4d5;
-  --text-muted: rgba(234, 228, 213, 0.58);
+  --text-muted: rgba(234, 228, 213, 0.68);
   --accent: #e8470a;
+  --accent-btn: #c83a06;
+  --accent-btn-hover: #a83004;
   --accent-soft: rgba(232, 71, 10, 0.16);
   --accent-backend: #6366f1;
   --accent-tools: #10b981;
-  font-family: "Barlow", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    Roboto, sans-serif;
+  font-family:
+    "Barlow",
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
 }
 
 @layer base {
@@ -54,6 +63,33 @@
     background: rgba(232, 71, 10, 0.32);
     color: #fff;
   }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 10001;
+  transform: translateY(-200%);
+  background: var(--accent-btn);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  padding: 0.6rem 1rem;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  transition: transform 0.15s ease;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
 }
 
 .font-display {
@@ -181,7 +217,9 @@
   color: rgba(234, 228, 213, 0.82);
   cursor: pointer;
   user-select: none;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 
 [cmdk-item][data-selected="true"] {
@@ -207,6 +245,11 @@
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .animate-pulse,
+  .animate-spin {
+    animation: none !important;
   }
 }
 

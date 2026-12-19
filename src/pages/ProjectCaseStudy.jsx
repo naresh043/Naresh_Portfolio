@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   AnimatePresence,
@@ -21,7 +21,6 @@ import {
 import PageMeta, { SITE_URL } from "../components/layout/PageMeta";
 import {
   ScrollReveal,
-  ScrollScaleStage,
   SpotlightCard,
 } from "../components/motion/ScrollEffects";
 import ProjectPlaceholder from "../components/ui/ProjectPlaceholder";
@@ -30,6 +29,7 @@ import {
   useProjectBySlug,
 } from "../hooks/usePortfolioData";
 import { useModalLock } from "../hooks/useModalLock";
+import { useDialogFocus } from "../hooks/useDialogFocus";
 import { getSafeHref } from "../utils/safeUrl";
 import { trackSessionHit } from "../utils/analytics";
 
@@ -37,6 +37,7 @@ export default function ProjectCaseStudy() {
   const { slug } = useParams();
   const articleRef = useRef(null);
   const previewRef = useRef(null);
+  const lightboxRef = useRef(null);
   const { project, nextProject } = useProjectBySlug(slug);
   const analyticsCounts = useAnalyticsCounts();
   const [galleryIndex, setGalleryIndex] = useState(null);
@@ -46,7 +47,9 @@ export default function ProjectCaseStudy() {
     [project]
   );
 
+  const closeGallery = useCallback(() => setGalleryIndex(null), []);
   useModalLock(galleryIndex !== null);
+  useDialogFocus(galleryIndex !== null, lightboxRef, closeGallery);
 
   useEffect(() => {
     if (project?.slug) {
@@ -57,7 +60,6 @@ export default function ProjectCaseStudy() {
   useEffect(() => {
     if (galleryIndex === null || gallery.length === 0) return undefined;
     const onKeyDown = (e) => {
-      if (e.key === "Escape") setGalleryIndex(null);
       if (e.key === "ArrowRight") {
         setGalleryIndex((i) => (i + 1) % gallery.length);
       }
@@ -191,7 +193,7 @@ export default function ProjectCaseStudy() {
         ref={articleRef}
         className="mx-auto max-w-6xl px-4 py-10 sm:px-8 lg:py-14"
       >
-        <div className="sticky top-[68px] z-20 -mx-4 mb-2 border-b border-white/10 bg-[#0a0a0a]/90 px-4 py-3 backdrop-blur-md sm:-mx-8 sm:px-8">
+        <div className="sticky top-[var(--nav-height)] z-20 -mx-4 mb-2 border-b border-white/10 bg-[#0a0a0a]/92 px-4 py-3 backdrop-blur-md sm:-mx-8 sm:px-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <Link
               to="/projects"
@@ -250,7 +252,7 @@ export default function ProjectCaseStudy() {
                 href={getSafeHref(project.liveUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-5 py-3 text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#ff5719]"
+                className="font-mono-code inline-flex items-center gap-2 bg-[#c83a06] px-5 py-3 text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#a83004]"
               >
                 <ExternalLink className="h-4 w-4" />
                 Live Site
@@ -276,27 +278,25 @@ export default function ProjectCaseStudy() {
         </motion.header>
 
         {/* Scroll-Parallax Preview Frame */}
-        <ScrollScaleStage yRange={24} minScale={0.95} className="mt-10">
-          <div
-            ref={previewRef}
-            className="aspect-[16/9] overflow-hidden border border-white/10 bg-[#111]"
-          >
-            {project.image ? (
-              <motion.img
-                style={{ y: imageY, scale: 1.08 }}
-                src={project.image}
-                alt={`${project.title} — ${project.badge} built with ${project.tech.slice(0, 4).join(", ")} by Naresh Sanjeev`}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <ProjectPlaceholder
-                title={project.title}
-                order={project.order}
-                badge={project.badge}
-              />
-            )}
-          </div>
-        </ScrollScaleStage>
+        <div
+          ref={previewRef}
+          className="mt-10 aspect-[16/9] overflow-hidden border border-white/10 bg-[#111]"
+        >
+          {project.image && getSafeHref(project.image) ? (
+            <motion.img
+              style={{ y: imageY, scale: 1.08 }}
+              src={getSafeHref(project.image)}
+              alt={`${project.title} — ${project.badge} built with ${project.tech.slice(0, 4).join(", ")} by Naresh Sanjeev`}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <ProjectPlaceholder
+              title={project.title}
+              order={project.order}
+              badge={project.badge}
+            />
+          )}
+        </div>
 
         {/* Spec Table */}
         <ScrollReveal>
@@ -321,34 +321,30 @@ export default function ProjectCaseStudy() {
 
         {/* Challenge & Engineering Approach */}
         <section className="mt-14 grid grid-cols-1 gap-8 lg:grid-cols-2">
-          <ScrollScaleStage yRange={24} minScale={0.95}>
-            <ScrollReveal direction="right">
-              <SpotlightCard className="h-full border border-white/10 bg-white/[0.02] p-6 sm:p-8">
-                <p className="font-mono-code text-[11px] tracking-[0.22em] text-[#E8470A] uppercase">
-                  01 {"//"} THE CHALLENGE
-                </p>
-                <p className="mt-3 text-sm leading-relaxed text-[#EAE4D5]/80 sm:text-base">
-                  {project.problem}
-                </p>
-              </SpotlightCard>
-            </ScrollReveal>
-          </ScrollScaleStage>
+          <ScrollReveal>
+            <SpotlightCard className="h-full border border-white/10 bg-white/[0.02] p-6 sm:p-8">
+              <p className="font-mono-code text-[11px] tracking-[0.22em] text-[#E8470A] uppercase">
+                01 {"//"} THE CHALLENGE
+              </p>
+              <p className="mt-3 text-sm leading-relaxed text-[#EAE4D5]/80 sm:text-base">
+                {project.problem}
+              </p>
+            </SpotlightCard>
+          </ScrollReveal>
 
-          <ScrollScaleStage yRange={32} minScale={0.95}>
-            <ScrollReveal direction="left">
-              <SpotlightCard
-                accent="#10B981"
-                className="h-full border border-white/10 bg-white/[0.02] p-6 sm:p-8"
-              >
-                <p className="font-mono-code text-[11px] tracking-[0.22em] text-emerald-400 uppercase">
-                  02 {"//"} SYSTEM DESIGN & SOLUTION
-                </p>
-                <p className="mt-3 text-sm leading-relaxed text-[#EAE4D5]/80 sm:text-base">
-                  {project.solution}
-                </p>
-              </SpotlightCard>
-            </ScrollReveal>
-          </ScrollScaleStage>
+          <ScrollReveal delay={0.05}>
+            <SpotlightCard
+              accent="#10B981"
+              className="h-full border border-white/10 bg-white/[0.02] p-6 sm:p-8"
+            >
+              <p className="font-mono-code text-[11px] tracking-[0.22em] text-emerald-400 uppercase">
+                02 {"//"} SYSTEM DESIGN & SOLUTION
+              </p>
+              <p className="mt-3 text-sm leading-relaxed text-[#EAE4D5]/80 sm:text-base">
+                {project.solution}
+              </p>
+            </SpotlightCard>
+          </ScrollReveal>
         </section>
 
         {/* Features Breakdown */}
@@ -363,25 +359,23 @@ export default function ProjectCaseStudy() {
 
             <div className="mt-7 grid grid-cols-1 gap-4 md:grid-cols-2">
               {project.features.map((feat, idx) => (
-                <ScrollScaleStage
+                <ScrollReveal
                   key={feat.num}
-                  yRange={idx % 2 === 0 ? 22 : 34}
-                  minScale={0.94}
+                  delay={(idx % 2) * 0.05}
+                  className="h-full"
                 >
-                  <ScrollReveal delay={(idx % 2) * 0.05} className="h-full">
-                    <SpotlightCard className="h-full border border-white/10 bg-white/[0.02] p-6 transition hover:border-[#E8470A]/45">
-                      <span className="font-mono-code text-xs text-[#E8470A]">
-                        {feat.num}
-                      </span>
-                      <h3 className="font-display mt-2 text-2xl font-bold text-[#EAE4D5]">
-                        {feat.title}
-                      </h3>
-                      <p className="mt-2 text-sm leading-relaxed text-[#EAE4D5]/70">
-                        {feat.detail}
-                      </p>
-                    </SpotlightCard>
-                  </ScrollReveal>
-                </ScrollScaleStage>
+                  <SpotlightCard className="h-full border border-white/10 bg-white/[0.02] p-6 transition hover:border-[#E8470A]/45">
+                    <span className="font-mono-code text-xs text-[#E8470A]">
+                      {feat.num}
+                    </span>
+                    <h3 className="font-display mt-2 text-2xl font-bold text-[#EAE4D5]">
+                      {feat.title}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-[#EAE4D5]/70">
+                      {feat.detail}
+                    </p>
+                  </SpotlightCard>
+                </ScrollReveal>
               ))}
             </div>
           </section>
@@ -404,7 +398,10 @@ export default function ProjectCaseStudy() {
 
             <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {gallery.map((item, idx) => (
-                <ScrollReveal key={`${item.url}-${idx}`} delay={(idx % 3) * 0.05}>
+                <ScrollReveal
+                  key={`${item.url}-${idx}`}
+                  delay={(idx % 3) * 0.05}
+                >
                   <button
                     type="button"
                     onClick={() => setGalleryIndex(idx)}
@@ -412,8 +409,11 @@ export default function ProjectCaseStudy() {
                   >
                     <div className="aspect-[16/10] overflow-hidden bg-black">
                       <img
-                        src={item.url}
-                        alt={item.caption || `${project.title} screenshot ${idx + 1}`}
+                        src={getSafeHref(item.url)}
+                        alt={
+                          item.caption ||
+                          `${project.title} screenshot ${idx + 1}`
+                        }
                         loading="lazy"
                         className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                       />
@@ -464,30 +464,28 @@ export default function ProjectCaseStudy() {
 
         {/* Next Project Transition */}
         {nextProject && (
-          <ScrollScaleStage yRange={24} minScale={0.95} className="mt-20">
-            <section className="border-t border-white/10 pt-10">
-              <SpotlightCard className="border border-white/10 bg-white/[0.02] transition hover:border-[#E8470A]">
-                <Link
-                  to={`/projects/${nextProject.slug}`}
-                  className="group flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center sm:p-8"
-                >
-                  <div>
-                    <p className="font-mono-code text-[11px] tracking-[0.22em] text-[#E8470A] uppercase">
-                      NEXT PROJECT {"//"} {nextProject.order}
-                    </p>
-                    <h3 className="font-display mt-1 text-3xl font-black text-[#EAE4D5] transition group-hover:text-white sm:text-4xl">
-                      {nextProject.title}
-                    </h3>
-                  </div>
+          <section className="mt-20 border-t border-white/10 pt-10">
+            <SpotlightCard className="border border-white/10 bg-white/[0.02] transition hover:border-[#E8470A]">
+              <Link
+                to={`/projects/${nextProject.slug}`}
+                className="group flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center sm:p-8"
+              >
+                <div>
+                  <p className="font-mono-code text-[11px] tracking-[0.22em] text-[#E8470A] uppercase">
+                    NEXT PROJECT {"//"} {nextProject.order}
+                  </p>
+                  <h3 className="font-display mt-1 text-3xl font-black text-[#EAE4D5] transition group-hover:text-white sm:text-4xl">
+                    {nextProject.title}
+                  </h3>
+                </div>
 
-                  <span className="font-mono-code inline-flex items-center gap-2 text-xs tracking-[0.18em] text-[#EAE4D5] uppercase transition group-hover:translate-x-1 group-hover:text-[#E8470A]">
-                    View Case Study
-                    <ArrowRight className="h-4 w-4" />
-                  </span>
-                </Link>
-              </SpotlightCard>
-            </section>
-          </ScrollScaleStage>
+                <span className="font-mono-code inline-flex items-center gap-2 text-xs tracking-[0.18em] text-[#EAE4D5] uppercase transition group-hover:translate-x-1 group-hover:text-[#E8470A]">
+                  View Case Study
+                  <ArrowRight className="h-4 w-4" />
+                </span>
+              </Link>
+            </SpotlightCard>
+          </section>
         )}
       </article>
 
@@ -502,15 +500,17 @@ export default function ProjectCaseStudy() {
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-md"
           >
             <motion.div
+              ref={lightboxRef}
               role="dialog"
               aria-modal="true"
               aria-label="Project screenshot gallery"
+              tabIndex={-1}
               data-lenis-prevent
               initial={{ scale: 0.94, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.94, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-y-auto border border-white/15 bg-[#101010] p-4 sm:p-6"
+              className="relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-y-auto border border-white/15 bg-[#101010] p-4 outline-none sm:p-6"
             >
               <div className="flex items-center justify-between gap-4 pb-3">
                 <p className="font-mono-code text-xs text-[#E8470A] uppercase">
@@ -529,7 +529,7 @@ export default function ProjectCaseStudy() {
 
               <div className="flex flex-1 items-center justify-center bg-black p-2">
                 <img
-                  src={gallery[galleryIndex].url}
+                  src={getSafeHref(gallery[galleryIndex].url)}
                   alt={
                     gallery[galleryIndex].caption ||
                     `${project.title} screenshot`

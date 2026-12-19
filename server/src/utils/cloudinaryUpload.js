@@ -14,7 +14,6 @@ export function uploadBufferToCloudinary(buffer, options = {}) {
       {
         folder: options.folder || "naresh_portfolio",
         resource_type: options.resourceType || "auto",
-        ...options,
       },
       (error, result) => {
         if (error) return reject(error);

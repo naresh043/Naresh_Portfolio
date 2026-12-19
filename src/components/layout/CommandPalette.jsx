@@ -23,6 +23,7 @@ import {
 } from "../../hooks/usePortfolioData";
 import { getSafeHref } from "../../utils/safeUrl";
 import { trackSessionHit } from "../../utils/analytics";
+import { copyToClipboard } from "../../utils/clipboard";
 
 const NAV_COMMANDS = [
   { label: "Home", to: "/", icon: Home },
@@ -46,15 +47,6 @@ export default function CommandPalette({ open, setOpen }) {
     setOpen(false);
     setSearch("");
     fn();
-  };
-
-  const copyText = async (value, label) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      toast.success(`${label} copied to clipboard`);
-    } catch {
-      toast.error(`Could not copy ${label.toLowerCase()}`);
-    }
   };
 
   return (
@@ -141,9 +133,9 @@ export default function CommandPalette({ open, setOpen }) {
 
         <Command.Group heading="Quick Actions">
           <Command.Item
-            value="copy email naresh732003@gmail.com"
+            value={`copy email ${profile.email}`}
             onSelect={() =>
-              runAction(() => copyText(profile.email, "Email address"))
+              runAction(() => copyToClipboard(profile.email, "Email address"))
             }
           >
             <span className="flex items-center gap-2.5">

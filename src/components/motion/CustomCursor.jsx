@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useMotionValue, useSpring } from "framer-motion";
 
 function checkFinePointer() {
@@ -10,9 +10,11 @@ function checkFinePointer() {
 }
 
 export default function CustomCursor() {
-  const [enabled] = useState(checkFinePointer);
+  const [enabled, setEnabled] = useState(checkFinePointer);
   const [visible, setVisible] = useState(false);
   const [hovering, setHovering] = useState(false);
+  const visibleRef = useRef(false);
+  const hoveringRef = useRef(false);
 
   const mouseX = useMotionValue(-100);
   const mouseY = useMotionValue(-100);
@@ -21,23 +23,59 @@ export default function CustomCursor() {
   const ringY = useSpring(mouseY, { stiffness: 320, damping: 28, mass: 0.4 });
 
   useEffect(() => {
-    if (!enabled) return undefined;
+    const pointerMedia = window.matchMedia("(pointer: fine)");
+    const motionMedia = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setEnabled(pointerMedia.matches && !motionMedia.matches);
+
+    pointerMedia.addEventListener("change", sync);
+    motionMedia.addEventListener("change", sync);
+    return () => {
+      pointerMedia.removeEventListener("change", sync);
+      motionMedia.removeEventListener("change", sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!enabled) {
+      document.documentElement.classList.remove("has-custom-cursor");
+      return undefined;
+    }
 
     document.documentElement.classList.add("has-custom-cursor");
 
     const onMove = (e) => {
       mouseX.set(e.clientX);
       mouseY.set(e.clientY);
-      setVisible(true);
 
       const target = e.target;
-      const interactive = target?.closest?.(
-        'a, button, [role="button"], input, textarea, [data-cursor="pointer"]'
+      const inFormControl = Boolean(
+        target?.closest?.("input, textarea, select")
       );
-      setHovering(Boolean(interactive));
+      const nextVisible = !inFormControl;
+      if (visibleRef.current !== nextVisible) {
+        visibleRef.current = nextVisible;
+        setVisible(nextVisible);
+      }
+
+      const nextHovering =
+        !inFormControl &&
+        Boolean(
+          target?.closest?.(
+            'a, button, [role="button"], [data-cursor="pointer"]'
+          )
+        );
+      if (hoveringRef.current !== nextHovering) {
+        hoveringRef.current = nextHovering;
+        setHovering(nextHovering);
+      }
     };
 
-    const onLeave = () => setVisible(false);
+    const onLeave = () => {
+      if (visibleRef.current) {
+        visibleRef.current = false;
+        setVisible(false);
+      }
+    };
 
     window.addEventListener("mousemove", onMove, { passive: true });
     document.addEventListener("mouseleave", onLeave);

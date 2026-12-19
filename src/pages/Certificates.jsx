@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Search,
@@ -9,17 +9,22 @@ import {
   ExternalLink,
 } from "lucide-react";
 import EditorialPageHeader from "../components/motion/EditorialPageHeader";
-import { ScrollReveal, SpotlightCard } from "../components/motion/ScrollEffects";
+import {
+  ScrollReveal,
+  SpotlightCard,
+} from "../components/motion/ScrollEffects";
 import PageMeta, { SITE_URL } from "../components/layout/PageMeta";
 import { CERTIFICATE_TABS } from "../data/certificates";
 import { useCertificates } from "../hooks/usePortfolioData";
 import { useModalLock } from "../hooks/useModalLock";
+import { useDialogFocus } from "../hooks/useDialogFocus";
 import { getSafeHref } from "../utils/safeUrl";
 
 export default function Certificates() {
   const [tab, setTab] = useState("all");
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(null);
+  const lightboxRef = useRef(null);
   const certificates = useCertificates();
 
   const filtered = useMemo(() => {
@@ -36,14 +41,15 @@ export default function Certificates() {
   }, [tab, query, certificates]);
 
   const selectedCert =
-    selectedIndex !== null ? filtered[selectedIndex] ?? null : null;
+    selectedIndex !== null ? (filtered[selectedIndex] ?? null) : null;
 
+  const closeLightbox = useCallback(() => setSelectedIndex(null), []);
   useModalLock(Boolean(selectedCert));
+  useDialogFocus(Boolean(selectedCert), lightboxRef, closeLightbox);
 
   useEffect(() => {
     if (selectedIndex === null) return undefined;
     const onKeyDown = (e) => {
-      if (e.key === "Escape") setSelectedIndex(null);
       if (e.key === "ArrowRight") {
         setSelectedIndex((i) => (i + 1) % filtered.length);
       }
@@ -66,8 +72,18 @@ export default function Certificates() {
           "@context": "https://schema.org",
           "@type": "BreadcrumbList",
           itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
-            { "@type": "ListItem", position: 2, name: "Certificates", item: `${SITE_URL}/certificates` },
+            {
+              "@type": "ListItem",
+              position: 1,
+              name: "Home",
+              item: `${SITE_URL}/`,
+            },
+            {
+              "@type": "ListItem",
+              position: 2,
+              name: "Certificates",
+              item: `${SITE_URL}/certificates`,
+            },
           ],
         }}
       />
@@ -84,6 +100,7 @@ export default function Certificates() {
               <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#E8470A]" />
               <input
                 type="search"
+                aria-label="Search certificate or issuer"
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
@@ -97,11 +114,16 @@ export default function Certificates() {
         />
 
         {/* Category Tabs */}
-        <div className="mt-6 flex flex-wrap gap-2">
+        <div
+          role="group"
+          aria-label="Filter certificates by category"
+          className="mt-6 flex flex-wrap gap-2"
+        >
           {CERTIFICATE_TABS.map((t) => (
             <button
               key={t.id}
               type="button"
+              aria-pressed={tab === t.id}
               onClick={() => {
                 setTab(t.id);
                 setSelectedIndex(null);
@@ -109,7 +131,7 @@ export default function Certificates() {
               className={`font-mono-code border px-4 py-1.5 text-[11px] font-semibold tracking-wider uppercase transition ${
                 tab === t.id
                   ? "border-[#E8470A] bg-[#E8470A]/15 text-[#EAE4D5]"
-                  : "border-white/10 bg-white/[0.02] text-[#EAE4D5]/55 hover:border-white/25 hover:text-[#EAE4D5]"
+                  : "border-white/15 bg-white/[0.02] text-[#EAE4D5]/70 hover:border-white/30 hover:text-[#EAE4D5]"
               }`}
             >
               {t.label}
@@ -135,10 +157,11 @@ export default function Certificates() {
                       <button
                         type="button"
                         onClick={() => setSelectedIndex(idx)}
+                        aria-label={`Preview ${cert.title}`}
                         className="relative h-44 w-full overflow-hidden bg-[#050505] p-2 text-left"
                       >
                         <img
-                          src={cert.img}
+                          src={getSafeHref(cert.img)}
                           alt={cert.title}
                           loading="lazy"
                           className="h-full w-full object-contain transition duration-300 group-hover:scale-105"
@@ -201,15 +224,17 @@ export default function Certificates() {
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-md"
           >
             <motion.div
+              ref={lightboxRef}
               role="dialog"
               aria-modal="true"
               aria-label={selectedCert.title}
+              tabIndex={-1}
               data-lenis-prevent
               initial={{ scale: 0.92, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.92, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-y-auto border border-white/15 bg-[#101010] p-4 sm:p-6"
+              className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-y-auto border border-white/15 bg-[#101010] p-4 outline-none sm:p-6"
             >
               <div className="flex items-start justify-between gap-4 pb-3">
                 <div>
@@ -226,7 +251,7 @@ export default function Certificates() {
                       href={getSafeHref(selectedCert.credentialUrl)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-mono-code inline-flex items-center gap-1.5 bg-[#E8470A] px-3 py-2 text-xs font-semibold text-white uppercase hover:bg-[#ff5719]"
+                      className="font-mono-code inline-flex items-center gap-1.5 bg-[#c83a06] px-3 py-2 text-xs font-semibold text-white uppercase hover:bg-[#a83004]"
                     >
                       Verify
                       <ExternalLink className="h-3.5 w-3.5" />
@@ -245,7 +270,7 @@ export default function Certificates() {
 
               <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-black p-2">
                 <img
-                  src={selectedCert.img}
+                  src={getSafeHref(selectedCert.img)}
                   alt={selectedCert.title}
                   className="max-h-[68vh] w-auto object-contain"
                 />

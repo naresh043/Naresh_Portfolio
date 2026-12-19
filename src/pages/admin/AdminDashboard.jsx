@@ -17,11 +17,7 @@ import {
   Download,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-import {
-  adminApi,
-  fetchApiHealth,
-  isApiConfigured,
-} from "../../services/api";
+import { adminApi, fetchApiHealth, isApiConfigured } from "../../services/api";
 import PageMeta from "../../components/layout/PageMeta";
 import ProjectsManager from "../../components/admin/ProjectsManager";
 import CertificatesManager from "../../components/admin/CertificatesManager";
@@ -112,9 +108,11 @@ export default function AdminDashboard() {
               <Link
                 to="/"
                 target="_blank"
+                rel="noopener noreferrer"
                 className="font-mono-code inline-flex items-center gap-1.5 border border-white/15 px-3 py-1.5 text-[11px] uppercase hover:border-[#E8470A]"
               >
-                Live Site <ExternalLink className="h-3.5 w-3.5 text-[#E8470A]" />
+                Live Site{" "}
+                <ExternalLink className="h-3.5 w-3.5 text-[#E8470A]" />
               </Link>
               <button
                 type="button"
@@ -142,8 +140,8 @@ export default function AdminDashboard() {
                   onClick={() => setTab(t.id)}
                   className={`font-mono-code inline-flex items-center gap-2 border px-3.5 py-2 text-xs font-semibold tracking-wider uppercase transition ${
                     tab === t.id
-                      ? "border-[#E8470A] bg-[#E8470A] text-white"
-                      : "border-white/10 bg-white/[0.02] text-[#EAE4D5]/65 hover:border-white/30 hover:text-white"
+                      ? "border-[#E8470A] bg-[#c83a06] text-white"
+                      : "border-white/15 bg-white/[0.02] text-[#EAE4D5]/75 hover:border-white/35 hover:text-white"
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -257,7 +255,7 @@ export default function AdminDashboard() {
                     <button
                       type="button"
                       onClick={() => setTab("projects")}
-                      className="font-mono-code bg-[#E8470A] px-4 py-2 text-xs font-semibold text-white uppercase"
+                      className="font-mono-code bg-[#c83a06] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#a83004]"
                     >
                       Manage Projects
                     </button>

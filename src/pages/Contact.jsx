@@ -15,13 +15,13 @@ import { SiInstagram, SiX } from "react-icons/si";
 import EditorialPageHeader from "../components/motion/EditorialPageHeader";
 import {
   ScrollReveal,
-  ScrollScaleStage,
   SpotlightCard,
 } from "../components/motion/ScrollEffects";
 import PageMeta, { SITE_URL } from "../components/layout/PageMeta";
 import { useProfile } from "../hooks/usePortfolioData";
 import { isApiConfigured, submitContactMessage } from "../services/api";
 import { getSafeHref } from "../utils/safeUrl";
+import { copyToClipboard } from "../utils/clipboard";
 
 export default function Contact() {
   const profile = useProfile();
@@ -39,14 +39,7 @@ export default function Contact() {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const copyValue = async (val, label) => {
-    try {
-      await navigator.clipboard.writeText(val);
-      toast.success(`${label} copied to clipboard`);
-    } catch {
-      toast.error(`Unable to copy ${label.toLowerCase()}`);
-    }
-  };
+  const copyValue = (val, label) => copyToClipboard(val, label);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -125,7 +118,6 @@ export default function Contact() {
           contact: form.contact.trim(),
           subject: form.subject.trim(),
           message: form.message.trim(),
-          emailSent,
           botcheck: form.botcheck,
         });
         dbSaved = true;
@@ -140,7 +132,13 @@ export default function Contact() {
         type: "success",
         text: "Thanks for reaching out! I will get back to you soon.",
       });
-      setForm({ name: "", contact: "", subject: "", message: "", botcheck: "" });
+      setForm({
+        name: "",
+        contact: "",
+        subject: "",
+        message: "",
+        botcheck: "",
+      });
     } else {
       toast.error("Failed to send via form. Try direct email instead.");
       setStatus({
@@ -178,13 +176,8 @@ export default function Contact() {
 
         <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Left: Direct Details */}
-          <ScrollScaleStage
-            yRange={24}
-            minScale={0.95}
-            className="flex flex-col gap-4 lg:col-span-5"
-          >
-            <ScrollReveal direction="right" className="flex flex-col gap-4">
-              <SpotlightCard className="studio-panel p-6">
+          <ScrollReveal className="flex flex-col gap-4 lg:col-span-5">
+            <SpotlightCard className="studio-panel p-6">
               <h2 className="font-display text-2xl font-bold text-[#EAE4D5]">
                 DIRECT DETAILS
               </h2>
@@ -245,9 +238,9 @@ export default function Contact() {
                   </div>
                 </div>
               </div>
-              </SpotlightCard>
+            </SpotlightCard>
 
-              <SpotlightCard className="studio-panel p-6">
+            <SpotlightCard className="studio-panel p-6">
               <h2 className="font-mono-code text-xs font-bold tracking-[0.2em] text-[#EAE4D5]/70 uppercase">
                 SOCIAL PROFILES
               </h2>
@@ -263,12 +256,18 @@ export default function Contact() {
                     className="font-mono-code flex items-center gap-2 border border-white/10 bg-white/[0.02] px-3 py-2 text-xs text-[#EAE4D5] transition hover:border-[#E8470A]"
                   >
                     {item.id === "x" ? (
-                      <SiX className="h-3.5 w-3.5 text-[#EAE4D5]" aria-hidden="true" />
+                      <SiX
+                        className="h-3.5 w-3.5 text-[#EAE4D5]"
+                        aria-hidden="true"
+                      />
                     ) : item.id === "instagram" && !item.img ? (
-                      <SiInstagram className="h-4 w-4 text-[#E4405F]" aria-hidden="true" />
-                    ) : item.img ? (
+                      <SiInstagram
+                        className="h-4 w-4 text-[#E4405F]"
+                        aria-hidden="true"
+                      />
+                    ) : item.img && getSafeHref(item.img) ? (
                       <img
-                        src={item.img}
+                        src={getSafeHref(item.img)}
                         alt={item.title}
                         className="h-4 w-4 rounded-full object-cover"
                       />
@@ -277,151 +276,143 @@ export default function Contact() {
                   </motion.a>
                 ))}
               </div>
-              </SpotlightCard>
-            </ScrollReveal>
-          </ScrollScaleStage>
+            </SpotlightCard>
+          </ScrollReveal>
 
           {/* Right: Form */}
-          <ScrollScaleStage
-            yRange={30}
-            minScale={0.95}
-            className="lg:col-span-7"
-          >
-            <ScrollReveal direction="left">
-              <SpotlightCard className="studio-panel p-6 sm:p-8">
-                <form
-                  onSubmit={handleSubmit}
-                  className="flex flex-col gap-4"
-                >
-            <h2 className="font-display text-2xl font-bold text-[#EAE4D5]">
-              SEND A MESSAGE
-            </h2>
+          <ScrollReveal delay={0.05} className="lg:col-span-7">
+            <SpotlightCard className="studio-panel p-6 sm:p-8">
+              <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+                <h2 className="font-display text-2xl font-bold text-[#EAE4D5]">
+                  SEND A MESSAGE
+                </h2>
 
-            <input
-              type="text"
-              name="botcheck"
-              value={form.botcheck}
-              onChange={handleChange}
-              tabIndex={-1}
-              autoComplete="off"
-              className="hidden"
-              aria-hidden="true"
-            />
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="contact-name"
-                  className="font-mono-code mb-1.5 block text-[11px] text-[#EAE4D5]/70 uppercase"
-                >
-                  Your Name
-                </label>
                 <input
-                  id="contact-name"
                   type="text"
-                  name="name"
-                  placeholder="Jane Doe"
-                  value={form.name}
+                  name="botcheck"
+                  value={form.botcheck}
                   onChange={handleChange}
-                  required
-                  className="w-full border border-white/15 bg-white/[0.02] px-3.5 py-2.5 text-sm text-[#EAE4D5] placeholder-[#EAE4D5]/35 outline-none transition focus:border-[#E8470A]"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  className="hidden"
+                  aria-hidden="true"
                 />
-              </div>
 
-              <div>
-                <label
-                  htmlFor="contact-info"
-                  className="font-mono-code mb-1.5 block text-[11px] text-[#EAE4D5]/70 uppercase"
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="contact-name"
+                      className="font-mono-code mb-1.5 block text-[11px] text-[#EAE4D5]/70 uppercase"
+                    >
+                      Your Name
+                    </label>
+                    <input
+                      id="contact-name"
+                      type="text"
+                      name="name"
+                      placeholder="Jane Doe"
+                      value={form.name}
+                      onChange={handleChange}
+                      required
+                      className="w-full border border-white/15 bg-white/[0.02] px-3.5 py-2.5 text-sm text-[#EAE4D5] placeholder-[#EAE4D5]/35 outline-none transition focus:border-[#E8470A]"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="contact-info"
+                      className="font-mono-code mb-1.5 block text-[11px] text-[#EAE4D5]/70 uppercase"
+                    >
+                      Email or Phone
+                    </label>
+                    <input
+                      id="contact-info"
+                      type="text"
+                      name="contact"
+                      placeholder="recruiter@company.com"
+                      value={form.contact}
+                      onChange={handleChange}
+                      required
+                      className="w-full border border-white/15 bg-white/[0.02] px-3.5 py-2.5 text-sm text-[#EAE4D5] placeholder-[#EAE4D5]/35 outline-none transition focus:border-[#E8470A]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="contact-subject"
+                    className="font-mono-code mb-1.5 block text-[11px] text-[#EAE4D5]/70 uppercase"
+                  >
+                    Subject
+                  </label>
+                  <input
+                    id="contact-subject"
+                    type="text"
+                    name="subject"
+                    placeholder="Frontend / MERN Developer Opportunity"
+                    value={form.subject}
+                    onChange={handleChange}
+                    required
+                    className="w-full border border-white/15 bg-white/[0.02] px-3.5 py-2.5 text-sm text-[#EAE4D5] placeholder-[#EAE4D5]/35 outline-none transition focus:border-[#E8470A]"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="contact-message"
+                    className="font-mono-code mb-1.5 block text-[11px] text-[#EAE4D5]/70 uppercase"
+                  >
+                    Message
+                  </label>
+                  <textarea
+                    id="contact-message"
+                    name="message"
+                    rows={5}
+                    placeholder="Write your message here..."
+                    value={form.message}
+                    onChange={handleChange}
+                    required
+                    className="w-full resize-y border border-white/15 bg-white/[0.02] px-3.5 py-2.5 text-sm text-[#EAE4D5] placeholder-[#EAE4D5]/35 outline-none transition focus:border-[#E8470A]"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={sending}
+                  className="font-mono-code mt-1 inline-flex items-center justify-center gap-2 bg-[#c83a06] px-5 py-3 text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#a83004] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Email or Phone
-                </label>
-                <input
-                  id="contact-info"
-                  type="text"
-                  name="contact"
-                  placeholder="recruiter@company.com"
-                  value={form.contact}
-                  onChange={handleChange}
-                  required
-                  className="w-full border border-white/15 bg-white/[0.02] px-3.5 py-2.5 text-sm text-[#EAE4D5] placeholder-[#EAE4D5]/35 outline-none transition focus:border-[#E8470A]"
-                />
-              </div>
-            </div>
+                  {sending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Sending...
+                    </>
+                  ) : (
+                    <>
+                      <Send className="h-4 w-4" />
+                      Send Message
+                    </>
+                  )}
+                </button>
 
-            <div>
-              <label
-                htmlFor="contact-subject"
-                className="font-mono-code mb-1.5 block text-[11px] text-[#EAE4D5]/70 uppercase"
-              >
-                Subject
-              </label>
-              <input
-                id="contact-subject"
-                type="text"
-                name="subject"
-                placeholder="Frontend / MERN Developer Opportunity"
-                value={form.subject}
-                onChange={handleChange}
-                required
-                className="w-full border border-white/15 bg-white/[0.02] px-3.5 py-2.5 text-sm text-[#EAE4D5] placeholder-[#EAE4D5]/35 outline-none transition focus:border-[#E8470A]"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="contact-message"
-                className="font-mono-code mb-1.5 block text-[11px] text-[#EAE4D5]/70 uppercase"
-              >
-                Message
-              </label>
-              <textarea
-                id="contact-message"
-                name="message"
-                rows={5}
-                placeholder="Write your message here..."
-                value={form.message}
-                onChange={handleChange}
-                required
-                className="w-full resize-y border border-white/15 bg-white/[0.02] px-3.5 py-2.5 text-sm text-[#EAE4D5] placeholder-[#EAE4D5]/35 outline-none transition focus:border-[#E8470A]"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={sending}
-              className="font-mono-code mt-1 inline-flex items-center justify-center gap-2 bg-[#E8470A] px-5 py-3 text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#ff5719] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {sending ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Sending...
-                </>
-              ) : (
-                <>
-                  <Send className="h-4 w-4" />
-                  Send Message
-                </>
-              )}
-            </button>
-
-            {status.text && (
-              <div
-                className={`flex items-center gap-2 border px-4 py-3 text-xs sm:text-sm ${
-                  status.type === "success"
-                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                    : "border-rose-500/30 bg-rose-500/10 text-rose-300"
-                }`}
-              >
-                {status.type === "success" && (
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                {status.text && (
+                  <div
+                    role={status.type === "error" ? "alert" : "status"}
+                    aria-live={status.type === "error" ? "assertive" : "polite"}
+                    className={`flex items-center gap-2 border px-4 py-3 text-xs sm:text-sm ${
+                      status.type === "success"
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                        : "border-rose-500/30 bg-rose-500/10 text-rose-300"
+                    }`}
+                  >
+                    {status.type === "success" && (
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    )}
+                    <span>{status.text}</span>
+                  </div>
                 )}
-                <span>{status.text}</span>
-              </div>
-            )}
-                </form>
-              </SpotlightCard>
-            </ScrollReveal>
-          </ScrollScaleStage>
+              </form>
+            </SpotlightCard>
+          </ScrollReveal>
         </div>
       </div>
     </>

@@ -60,6 +60,7 @@ const EMPTY_EXP = {
   period: "2026 – Present",
   stackCsv: "React, Node.js, MongoDB",
   bulletsText: "",
+  sortOrder: null,
 };
 
 const EMPTY_EDU = {
@@ -70,6 +71,7 @@ const EMPTY_EDU = {
   scoreValue: "",
   year: "2026",
   iconType: "university",
+  sortOrder: null,
 };
 
 const EMPTY_SKILL = {
@@ -78,6 +80,7 @@ const EMPTY_SKILL = {
   iconKey: "react",
   color: "#E8470A",
   usedInCsv: "inventory-order-system",
+  sortOrder: null,
 };
 
 const EMPTY_LAYER = {
@@ -87,6 +90,7 @@ const EMPTY_LAYER = {
   title: "",
   description: "",
   patternsCsv: "",
+  sortOrder: null,
 };
 
 export default function CareerManager() {
@@ -104,7 +108,7 @@ export default function CareerManager() {
     queryKey: ["admin-education"],
     queryFn: adminApi.getEducation,
   });
-  const { data: dbSkills, isLoading: skillsLoading } = useQuery({
+  const { data: dbSkillsData, isLoading: skillsLoading } = useQuery({
     queryKey: ["admin-skills"],
     queryFn: adminApi.getSkills,
   });
@@ -115,8 +119,8 @@ export default function CareerManager() {
 
   const experience = dbExperience ?? fallbackExp;
   const education = dbEducation ?? fallbackEdu;
-  const skills = dbSkills ?? fallbackSkills;
-  const architectureFlow = fallbackArch;
+  const skills = dbSkillsData?.skills ?? fallbackSkills;
+  const architectureFlow = dbSkillsData?.architectureFlow ?? fallbackArch;
   const projects = dbProjects ?? fallbackProjects;
 
   const [editingExpId, setEditingExpId] = useState(null);
@@ -163,7 +167,10 @@ export default function CareerManager() {
         .split("\n")
         .map((b) => b.trim())
         .filter(Boolean),
-      sortOrder: experience.length + 1,
+      sortOrder:
+        typeof expForm.sortOrder === "number"
+          ? expForm.sortOrder
+          : experience.length + 1,
     };
 
     try {
@@ -195,7 +202,10 @@ export default function CareerManager() {
       scoreValue: eduForm.scoreValue.trim(),
       year: eduForm.year.trim(),
       iconType: eduForm.iconType,
-      sortOrder: education.length + 1,
+      sortOrder:
+        typeof eduForm.sortOrder === "number"
+          ? eduForm.sortOrder
+          : education.length + 1,
     };
 
     try {
@@ -225,7 +235,10 @@ export default function CareerManager() {
       iconKey: skillForm.iconKey.trim(),
       color: skillForm.color.trim(),
       usedIn: splitCsv(skillForm.usedInCsv),
-      sortOrder: skills.length + 1,
+      sortOrder:
+        typeof skillForm.sortOrder === "number"
+          ? skillForm.sortOrder
+          : skills.length + 1,
     };
 
     try {
@@ -259,7 +272,10 @@ export default function CareerManager() {
       title: layerForm.title.trim(),
       description: layerForm.description.trim(),
       patterns: splitCsv(layerForm.patternsCsv),
-      sortOrder: Number(layerForm.step) || architectureFlow.length + 1,
+      sortOrder:
+        typeof layerForm.sortOrder === "number"
+          ? layerForm.sortOrder
+          : Number(layerForm.step) || architectureFlow.length + 1,
     };
 
     try {
@@ -315,6 +331,10 @@ export default function CareerManager() {
                         period: exp.period || "",
                         stackCsv: (exp.stack || []).join(", "),
                         bulletsText: (exp.bullets || []).join("\n"),
+                        sortOrder:
+                          typeof exp.sortOrder === "number"
+                            ? exp.sortOrder
+                            : null,
                       });
                     }}
                     className="font-mono-code inline-flex items-center gap-1 border border-white/15 px-3 py-1 text-xs text-[#EAE4D5] hover:border-[#E8470A]"
@@ -344,10 +364,15 @@ export default function CareerManager() {
           ))}
         </div>
 
-        <form onSubmit={handleSaveExperience} className="studio-panel space-y-3 p-5">
+        <form
+          onSubmit={handleSaveExperience}
+          className="studio-panel space-y-3 p-5"
+        >
           <div className="flex items-center justify-between">
             <h3 className="font-mono-code text-xs font-semibold text-[#E8470A] uppercase">
-              {editingExpId ? "Edit Role / Internship" : "Add New Role / Internship"}
+              {editingExpId
+                ? "Edit Role / Internship"
+                : "Add New Role / Internship"}
             </h3>
             {editingExpId && (
               <button
@@ -365,6 +390,7 @@ export default function CareerManager() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <input
               required
+              aria-label="Role Title"
               placeholder="Role Title"
               value={expForm.role}
               onChange={(e) => setExpForm({ ...expForm, role: e.target.value })}
@@ -372,6 +398,7 @@ export default function CareerManager() {
             />
             <input
               required
+              aria-label="Company"
               placeholder="Company"
               value={expForm.company}
               onChange={(e) =>
@@ -402,6 +429,7 @@ export default function CareerManager() {
             </div>
           </div>
           <input
+            aria-label="Experience Tech Stack"
             placeholder="Tech Stack (comma-separated, e.g. React, Node.js, MongoDB)"
             value={expForm.stackCsv}
             onChange={(e) =>
@@ -411,6 +439,7 @@ export default function CareerManager() {
           />
           <textarea
             rows={3}
+            aria-label="Impact bullets"
             placeholder="Impact bullets (one per line)"
             value={expForm.bulletsText}
             onChange={(e) =>
@@ -421,7 +450,7 @@ export default function CareerManager() {
           <button
             type="submit"
             disabled={savingExp}
-            className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-4 py-2 text-xs font-semibold text-white uppercase"
+            className="font-mono-code inline-flex items-center gap-2 bg-[#c83a06] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#a83004]"
           >
             {savingExp ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -466,6 +495,10 @@ export default function CareerManager() {
                         scoreValue: edu.scoreValue || "",
                         year: edu.year || "",
                         iconType: edu.iconType || "university",
+                        sortOrder:
+                          typeof edu.sortOrder === "number"
+                            ? edu.sortOrder
+                            : null,
                       });
                     }}
                     className="font-mono-code inline-flex items-center gap-1 border border-white/15 px-3 py-1 text-xs text-[#EAE4D5] hover:border-[#E8470A]"
@@ -493,7 +526,10 @@ export default function CareerManager() {
           ))}
         </div>
 
-        <form onSubmit={handleSaveEducation} className="studio-panel space-y-3 p-5">
+        <form
+          onSubmit={handleSaveEducation}
+          className="studio-panel space-y-3 p-5"
+        >
           <div className="flex items-center justify-between">
             <h3 className="font-mono-code text-xs font-semibold text-[#E8470A] uppercase">
               {editingEduId ? "Edit Education" : "Add Education"}
@@ -514,13 +550,17 @@ export default function CareerManager() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <input
               required
+              aria-label="Degree or Certificate"
               placeholder="Degree / Certificate"
               value={eduForm.degree}
-              onChange={(e) => setEduForm({ ...eduForm, degree: e.target.value })}
+              onChange={(e) =>
+                setEduForm({ ...eduForm, degree: e.target.value })
+              }
               className="border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5]"
             />
             <input
               required
+              aria-label="Institution"
               placeholder="Institution"
               value={eduForm.institution}
               onChange={(e) =>
@@ -529,6 +569,7 @@ export default function CareerManager() {
               className="border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5]"
             />
             <input
+              aria-label="Location"
               placeholder="Location"
               value={eduForm.location}
               onChange={(e) =>
@@ -537,13 +578,17 @@ export default function CareerManager() {
               className="border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5]"
             />
             <input
+              aria-label="University or Board"
               placeholder="University / Board"
               value={eduForm.board}
-              onChange={(e) => setEduForm({ ...eduForm, board: e.target.value })}
+              onChange={(e) =>
+                setEduForm({ ...eduForm, board: e.target.value })
+              }
               className="border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5]"
             />
             <input
               required
+              aria-label="Score"
               placeholder="Score (e.g. 7.95 CGPA)"
               value={eduForm.scoreValue}
               onChange={(e) =>
@@ -554,12 +599,16 @@ export default function CareerManager() {
             <div className="grid grid-cols-2 gap-2">
               <input
                 required
+                aria-label="Year"
                 placeholder="Year"
                 value={eduForm.year}
-                onChange={(e) => setEduForm({ ...eduForm, year: e.target.value })}
+                onChange={(e) =>
+                  setEduForm({ ...eduForm, year: e.target.value })
+                }
                 className="border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5]"
               />
               <select
+                aria-label="Education icon type"
                 value={eduForm.iconType}
                 onChange={(e) =>
                   setEduForm({ ...eduForm, iconType: e.target.value })
@@ -577,7 +626,7 @@ export default function CareerManager() {
           <button
             type="submit"
             disabled={savingEdu}
-            className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-4 py-2 text-xs font-semibold text-white uppercase"
+            className="font-mono-code inline-flex items-center gap-2 bg-[#c83a06] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#a83004]"
           >
             {savingEdu ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -618,6 +667,8 @@ export default function CareerManager() {
                         iconKey: s.iconKey || "react",
                         color: s.color || "#E8470A",
                         usedInCsv: (s.usedIn || []).join(", "),
+                        sortOrder:
+                          typeof s.sortOrder === "number" ? s.sortOrder : null,
                       });
                     }}
                     aria-label={`Edit ${s.name}`}
@@ -633,7 +684,9 @@ export default function CareerManager() {
                         toast.success("Skill removed");
                         await refresh();
                       } catch (err) {
-                        toast.error(formatApiError(err, "Failed to remove skill"));
+                        toast.error(
+                          formatApiError(err, "Failed to remove skill")
+                        );
                       }
                     }}
                     aria-label={`Remove ${s.name}`}
@@ -672,6 +725,7 @@ export default function CareerManager() {
               </label>
               <input
                 required
+                aria-label="Skill Name"
                 placeholder="Name (e.g. Docker)"
                 value={skillForm.name}
                 onChange={(e) =>
@@ -711,6 +765,7 @@ export default function CareerManager() {
               <div className="flex items-center gap-2">
                 <input
                   type="color"
+                  aria-label="Pick orb color"
                   value={
                     /^#[0-9A-Fa-f]{6}$/.test(skillForm.color)
                       ? skillForm.color
@@ -722,6 +777,7 @@ export default function CareerManager() {
                   className="h-9 w-11 shrink-0 border border-white/15 bg-black/40 p-0.5"
                 />
                 <input
+                  aria-label="Orb color hex code"
                   placeholder="#E8470A"
                   value={skillForm.color}
                   onChange={(e) =>
@@ -749,7 +805,10 @@ export default function CareerManager() {
                       const next = selected
                         ? current.filter((s) => s !== p.slug)
                         : [...current, p.slug];
-                      setSkillForm({ ...skillForm, usedInCsv: next.join(", ") });
+                      setSkillForm({
+                        ...skillForm,
+                        usedInCsv: next.join(", "),
+                      });
                     }}
                     className={`font-mono-code border px-2.5 py-1 text-xs transition ${
                       selected
@@ -763,6 +822,7 @@ export default function CareerManager() {
               })}
             </div>
             <input
+              aria-label="Used in project slugs"
               placeholder="Project Slugs (comma-sep)"
               value={skillForm.usedInCsv}
               onChange={(e) =>
@@ -774,7 +834,7 @@ export default function CareerManager() {
           <button
             type="submit"
             disabled={savingSkill}
-            className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#ff5719] disabled:opacity-50"
+            className="font-mono-code inline-flex items-center gap-2 bg-[#c83a06] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#a83004] disabled:opacity-50"
           >
             {savingSkill ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -798,7 +858,10 @@ export default function CareerManager() {
               className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
             >
               <div>
-                <p className="font-mono-code text-xs" style={{ color: layer.accent }}>
+                <p
+                  className="font-mono-code text-xs"
+                  style={{ color: layer.accent }}
+                >
                   {layer.step} {"//"} {layer.layer}
                 </p>
                 <p className="font-display text-xl font-bold text-[#EAE4D5]">
@@ -818,6 +881,10 @@ export default function CareerManager() {
                         title: layer.title || "",
                         description: layer.description || "",
                         patternsCsv: (layer.patterns || []).join(", "),
+                        sortOrder:
+                          typeof layer.sortOrder === "number"
+                            ? layer.sortOrder
+                            : null,
                       });
                     }}
                     className="font-mono-code inline-flex items-center gap-1 border border-white/15 px-3 py-1 text-xs text-[#EAE4D5] hover:border-[#E8470A]"
@@ -868,13 +935,17 @@ export default function CareerManager() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <input
               required
+              aria-label="Architecture step number"
               placeholder="Step (e.g. 05)"
               value={layerForm.step}
-              onChange={(e) => setLayerForm({ ...layerForm, step: e.target.value })}
+              onChange={(e) =>
+                setLayerForm({ ...layerForm, step: e.target.value })
+              }
               className="border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5]"
             />
             <input
               required
+              aria-label="Architecture layer name"
               placeholder="Layer Name (e.g. Edge CDN)"
               value={layerForm.layer}
               onChange={(e) =>
@@ -883,6 +954,7 @@ export default function CareerManager() {
               className="border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5]"
             />
             <input
+              aria-label="Architecture accent hex color"
               placeholder="Accent Hex (#E8470A)"
               value={layerForm.accent}
               onChange={(e) =>
@@ -893,14 +965,18 @@ export default function CareerManager() {
           </div>
           <input
             required
+            aria-label="Architecture layer title"
             placeholder="Title"
             value={layerForm.title}
-            onChange={(e) => setLayerForm({ ...layerForm, title: e.target.value })}
+            onChange={(e) =>
+              setLayerForm({ ...layerForm, title: e.target.value })
+            }
             className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5]"
           />
           <textarea
             required
             rows={2}
+            aria-label="Architecture layer description"
             placeholder="Description"
             value={layerForm.description}
             onChange={(e) =>
@@ -909,6 +985,7 @@ export default function CareerManager() {
             className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5]"
           />
           <input
+            aria-label="Architecture patterns comma-separated"
             placeholder="Patterns (comma-separated, e.g. Caching, Rate Limit)"
             value={layerForm.patternsCsv}
             onChange={(e) =>
@@ -919,7 +996,7 @@ export default function CareerManager() {
           <button
             type="submit"
             disabled={savingLayer}
-            className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-4 py-2 text-xs font-semibold text-white uppercase"
+            className="font-mono-code inline-flex items-center gap-2 bg-[#c83a06] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#a83004]"
           >
             {savingLayer ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

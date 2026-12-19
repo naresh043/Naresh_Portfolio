@@ -3,6 +3,7 @@ import { Project } from "../models/Project.js";
 import { verifyAdmin } from "../middleware/auth.js";
 import { asyncHandler } from "../middleware/errorHandler.js";
 import { validateBody } from "../middleware/validate.js";
+import { validateObjectId } from "../middleware/validateObjectId.js";
 import { projectSchema } from "../validators/schemas.js";
 import { deleteFromCloudinary } from "../utils/cloudinaryUpload.js";
 
@@ -56,6 +57,7 @@ router.post(
 router.put(
   "/:id",
   verifyAdmin,
+  validateObjectId("id"),
   validateBody(projectSchema),
   asyncHandler(async (req, res) => {
     const existing = await Project.findById(req.params.id);
@@ -90,6 +92,7 @@ router.put(
 router.delete(
   "/:id",
   verifyAdmin,
+  validateObjectId("id"),
   asyncHandler(async (req, res) => {
     const project = await Project.findByIdAndDelete(req.params.id);
     if (!project) {
