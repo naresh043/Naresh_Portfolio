@@ -1,6 +1,7 @@
 import axios from "axios";
 
 export const TOKEN_STORAGE_KEY = "naresh_admin_token";
+export const AUTH_EXPIRED_EVENT = "naresh-auth-expired";
 
 export const API_BASE_URL = (import.meta.env.VITE_API_URL || "").replace(
   /\/+$/,
@@ -44,10 +45,15 @@ api.interceptors.response.use(
     const status = error?.response?.status;
     const reqUrl = error?.config?.url || "";
     if (status === 401 && !reqUrl.includes("/auth/login")) {
+      let hadToken = false;
       try {
+        hadToken = Boolean(localStorage.getItem(TOKEN_STORAGE_KEY));
         localStorage.removeItem(TOKEN_STORAGE_KEY);
       } catch {
         // ignore storage errors
+      }
+      if (hadToken && typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT));
       }
     }
     return Promise.reject(error);
@@ -65,7 +71,7 @@ export function formatApiError(err, fallback = "Request failed") {
 
 // Public read endpoints
 export async function fetchPortfolioSnapshot() {
-  const { data } = await api.get("/portfolio");
+  const { data } = await api.get("/portfolio", { timeout: 8000 });
   return data;
 }
 

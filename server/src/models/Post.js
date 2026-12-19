@@ -17,4 +17,6 @@ const postSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+postSchema.index({ published: 1, sortOrder: 1, date: -1 });
+
 export const Post = mongoose.model("Post", postSchema);

@@ -41,6 +41,8 @@ export default function ProjectCaseStudy() {
   const { project, nextProject } = useProjectBySlug(slug);
   const analyticsCounts = useAnalyticsCounts();
   const [galleryIndex, setGalleryIndex] = useState(null);
+  const [coverBroken, setCoverBroken] = useState(false);
+  const [brokenGalleryUrls, setBrokenGalleryUrls] = useState({});
 
   const gallery = useMemo(
     () => (Array.isArray(project?.gallery) ? project.gallery : []),
@@ -282,11 +284,12 @@ export default function ProjectCaseStudy() {
           ref={previewRef}
           className="mt-10 aspect-[16/9] overflow-hidden border border-white/10 bg-[#111]"
         >
-          {project.image && getSafeHref(project.image) ? (
+          {project.image && getSafeHref(project.image) && !coverBroken ? (
             <motion.img
               style={{ y: imageY, scale: 1.08 }}
               src={getSafeHref(project.image)}
               alt={`${project.title} — ${project.badge} built with ${project.tech.slice(0, 4).join(", ")} by Naresh Sanjeev`}
+              onError={() => setCoverBroken(true)}
               className="h-full w-full object-cover"
             />
           ) : (
@@ -320,32 +323,38 @@ export default function ProjectCaseStudy() {
         </ScrollReveal>
 
         {/* Challenge & Engineering Approach */}
-        <section className="mt-14 grid grid-cols-1 gap-8 lg:grid-cols-2">
-          <ScrollReveal>
-            <SpotlightCard className="h-full border border-white/10 bg-white/[0.02] p-6 sm:p-8">
-              <p className="font-mono-code text-[11px] tracking-[0.22em] text-[#E8470A] uppercase">
-                01 {"//"} THE CHALLENGE
-              </p>
-              <p className="mt-3 text-sm leading-relaxed text-[#EAE4D5]/80 sm:text-base">
-                {project.problem}
-              </p>
-            </SpotlightCard>
-          </ScrollReveal>
+        {(project.problem || project.solution) && (
+          <section className="mt-14 grid grid-cols-1 gap-8 lg:grid-cols-2">
+            {project.problem && (
+              <ScrollReveal>
+                <SpotlightCard className="h-full border border-white/10 bg-white/[0.02] p-6 sm:p-8">
+                  <p className="font-mono-code text-[11px] tracking-[0.22em] text-[#E8470A] uppercase">
+                    01 {"//"} THE CHALLENGE
+                  </p>
+                  <p className="mt-3 text-sm leading-relaxed text-[#EAE4D5]/80 sm:text-base">
+                    {project.problem}
+                  </p>
+                </SpotlightCard>
+              </ScrollReveal>
+            )}
 
-          <ScrollReveal delay={0.05}>
-            <SpotlightCard
-              accent="#10B981"
-              className="h-full border border-white/10 bg-white/[0.02] p-6 sm:p-8"
-            >
-              <p className="font-mono-code text-[11px] tracking-[0.22em] text-emerald-400 uppercase">
-                02 {"//"} SYSTEM DESIGN & SOLUTION
-              </p>
-              <p className="mt-3 text-sm leading-relaxed text-[#EAE4D5]/80 sm:text-base">
-                {project.solution}
-              </p>
-            </SpotlightCard>
-          </ScrollReveal>
-        </section>
+            {project.solution && (
+              <ScrollReveal delay={0.05}>
+                <SpotlightCard
+                  accent="#10B981"
+                  className="h-full border border-white/10 bg-white/[0.02] p-6 sm:p-8"
+                >
+                  <p className="font-mono-code text-[11px] tracking-[0.22em] text-emerald-400 uppercase">
+                    02 {"//"} SYSTEM DESIGN & SOLUTION
+                  </p>
+                  <p className="mt-3 text-sm leading-relaxed text-[#EAE4D5]/80 sm:text-base">
+                    {project.solution}
+                  </p>
+                </SpotlightCard>
+              </ScrollReveal>
+            )}
+          </section>
+        )}
 
         {/* Features Breakdown */}
         {Array.isArray(project.features) && project.features.length > 0 && (
@@ -408,15 +417,29 @@ export default function ProjectCaseStudy() {
                     className="group block w-full overflow-hidden border border-white/10 bg-[#111] text-left transition hover:border-[#E8470A]/60"
                   >
                     <div className="aspect-[16/10] overflow-hidden bg-black">
-                      <img
-                        src={getSafeHref(item.url)}
-                        alt={
-                          item.caption ||
-                          `${project.title} screenshot ${idx + 1}`
-                        }
-                        loading="lazy"
-                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                      />
+                      {brokenGalleryUrls[item.url] ? (
+                        <ProjectPlaceholder
+                          title={item.caption || project.shortTitle}
+                          order={String(idx + 1).padStart(2, "0")}
+                          badge="Image Unavailable"
+                        />
+                      ) : (
+                        <img
+                          src={getSafeHref(item.url)}
+                          alt={
+                            item.caption ||
+                            `${project.title} screenshot ${idx + 1}`
+                          }
+                          loading="lazy"
+                          onError={() =>
+                            setBrokenGalleryUrls((prev) => ({
+                              ...prev,
+                              [item.url]: true,
+                            }))
+                          }
+                          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                        />
+                      )}
                     </div>
                     {item.caption && (
                       <p className="font-mono-code border-t border-white/10 px-3 py-2 text-[11px] text-[#EAE4D5]/75">
@@ -528,14 +551,27 @@ export default function ProjectCaseStudy() {
               </div>
 
               <div className="flex flex-1 items-center justify-center bg-black p-2">
-                <img
-                  src={getSafeHref(gallery[galleryIndex].url)}
-                  alt={
-                    gallery[galleryIndex].caption ||
-                    `${project.title} screenshot`
-                  }
-                  className="max-h-[70vh] w-auto object-contain"
-                />
+                {brokenGalleryUrls[gallery[galleryIndex].url] ||
+                !getSafeHref(gallery[galleryIndex].url) ? (
+                  <div className="flex h-64 w-full items-center justify-center border border-white/10 bg-white/[0.02] px-4 text-center font-mono-code text-xs text-[#EAE4D5]/65">
+                    Screenshot preview unavailable
+                  </div>
+                ) : (
+                  <img
+                    src={getSafeHref(gallery[galleryIndex].url)}
+                    alt={
+                      gallery[galleryIndex].caption ||
+                      `${project.title} screenshot`
+                    }
+                    onError={() =>
+                      setBrokenGalleryUrls((prev) => ({
+                        ...prev,
+                        [gallery[galleryIndex].url]: true,
+                      }))
+                    }
+                    className="max-h-[70vh] w-auto object-contain"
+                  />
+                )}
               </div>
 
               {gallery[galleryIndex].caption && (

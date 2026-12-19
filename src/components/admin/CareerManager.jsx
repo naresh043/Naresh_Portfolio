@@ -100,15 +100,28 @@ export default function CareerManager() {
     useSkillsData();
   const fallbackProjects = useProjects();
 
-  const { data: dbExperience } = useQuery({
+  const {
+    data: dbExperience,
+    isError: errExp,
+    refetch: refetchExp,
+  } = useQuery({
     queryKey: ["admin-experience"],
     queryFn: adminApi.getExperience,
   });
-  const { data: dbEducation } = useQuery({
+  const {
+    data: dbEducation,
+    isError: errEdu,
+    refetch: refetchEdu,
+  } = useQuery({
     queryKey: ["admin-education"],
     queryFn: adminApi.getEducation,
   });
-  const { data: dbSkillsData, isLoading: skillsLoading } = useQuery({
+  const {
+    data: dbSkillsData,
+    isLoading: skillsLoading,
+    isError: errSkills,
+    refetch: refetchSkills,
+  } = useQuery({
     queryKey: ["admin-skills"],
     queryFn: adminApi.getSkills,
   });
@@ -116,6 +129,13 @@ export default function CareerManager() {
     queryKey: ["admin-projects"],
     queryFn: adminApi.getAllProjects,
   });
+
+  const hasCareerError = errExp || errEdu || errSkills;
+  const retryCareer = () => {
+    refetchExp();
+    refetchEdu();
+    refetchSkills();
+  };
 
   const experience = dbExperience ?? fallbackExp;
   const education = dbEducation ?? fallbackEdu;
@@ -298,6 +318,25 @@ export default function CareerManager() {
 
   return (
     <div className="space-y-10">
+      {hasCareerError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 border border-rose-500/40 bg-rose-500/10 p-4 text-xs text-rose-200"
+        >
+          <span>
+            Some career records failed to load from the API. Showing fallback
+            preview data — retry before editing.
+          </span>
+          <button
+            type="button"
+            onClick={retryCareer}
+            className="font-mono-code bg-[#c83a06] px-3 py-1.5 text-[11px] font-semibold text-white uppercase hover:bg-[#a83004]"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* Experience */}
       <section className="space-y-4">
         <h2 className="font-display text-3xl font-black text-[#EAE4D5]">
@@ -305,63 +344,76 @@ export default function CareerManager() {
         </h2>
 
         <div className="divide-y divide-white/10 border border-white/10 bg-white/[0.02]">
-          {experience.map((exp) => (
-            <div
-              key={exp._id || exp.id}
-              className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
-            >
-              <div>
-                <p className="font-display text-xl font-bold text-[#EAE4D5]">
-                  {exp.role} — {exp.company}
-                </p>
-                <p className="font-mono-code text-xs text-[#E8470A]">
-                  {exp.period} • {exp.type}
-                </p>
-              </div>
-              {exp._id && (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingExpId(exp._id);
-                      setExpForm({
-                        role: exp.role || "",
-                        company: exp.company || "",
-                        type: exp.type || "Full-Time",
-                        period: exp.period || "",
-                        stackCsv: (exp.stack || []).join(", "),
-                        bulletsText: (exp.bullets || []).join("\n"),
-                        sortOrder:
-                          typeof exp.sortOrder === "number"
-                            ? exp.sortOrder
-                            : null,
-                      });
-                    }}
-                    className="font-mono-code inline-flex items-center gap-1 border border-white/15 px-3 py-1 text-xs text-[#EAE4D5] hover:border-[#E8470A]"
-                  >
-                    <Pencil className="h-3.5 w-3.5" /> Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        await adminApi.deleteExperience(exp._id);
-                        toast.success("Removed experience");
-                        await refresh();
-                      } catch (err) {
-                        toast.error(
-                          formatApiError(err, "Failed to remove experience")
-                        );
-                      }
-                    }}
-                    className="font-mono-code inline-flex items-center gap-1 border border-rose-500/30 px-3 py-1 text-xs text-rose-400 hover:bg-rose-500/10"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" /> Delete
-                  </button>
+          {experience.length === 0 ? (
+            <p className="p-6 text-center text-xs text-[#EAE4D5]/60">
+              No experience entries yet. Add one below.
+            </p>
+          ) : (
+            experience.map((exp) => (
+              <div
+                key={exp._id || exp.id}
+                className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
+              >
+                <div>
+                  <p className="font-display text-xl font-bold text-[#EAE4D5]">
+                    {exp.role} — {exp.company}
+                  </p>
+                  <p className="font-mono-code text-xs text-[#E8470A]">
+                    {exp.period} • {exp.type}
+                  </p>
                 </div>
-              )}
-            </div>
-          ))}
+                {exp._id && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingExpId(exp._id);
+                        setExpForm({
+                          role: exp.role || "",
+                          company: exp.company || "",
+                          type: exp.type || "Full-Time",
+                          period: exp.period || "",
+                          stackCsv: (exp.stack || []).join(", "),
+                          bulletsText: (exp.bullets || []).join("\n"),
+                          sortOrder:
+                            typeof exp.sortOrder === "number"
+                              ? exp.sortOrder
+                              : null,
+                        });
+                      }}
+                      className="font-mono-code inline-flex items-center gap-1 border border-white/15 px-3 py-1 text-xs text-[#EAE4D5] hover:border-[#E8470A]"
+                    >
+                      <Pencil className="h-3.5 w-3.5" /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (
+                          !window.confirm(
+                            `Delete experience "${exp.role} — ${exp.company}"?`
+                          )
+                        ) {
+                          return;
+                        }
+                        try {
+                          await adminApi.deleteExperience(exp._id);
+                          toast.success("Removed experience");
+                          await refresh();
+                        } catch (err) {
+                          toast.error(
+                            formatApiError(err, "Failed to remove experience")
+                          );
+                        }
+                      }}
+                      className="font-mono-code inline-flex items-center gap-1 border border-rose-500/30 px-3 py-1 text-xs text-rose-400 hover:bg-rose-500/10"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Delete
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))
+          )}
         </div>
 
         <form
@@ -468,62 +520,75 @@ export default function CareerManager() {
           EDUCATION ({education.length})
         </h2>
         <div className="divide-y divide-white/10 border border-white/10 bg-white/[0.02]">
-          {education.map((edu) => (
-            <div
-              key={edu._id || edu.id}
-              className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
-            >
-              <div>
-                <p className="font-display text-xl font-bold text-[#EAE4D5]">
-                  {edu.degree} — {edu.scoreValue}
-                </p>
-                <p className="font-mono-code text-xs text-[#EAE4D5]/60">
-                  {edu.institution} • {edu.year}
-                </p>
-              </div>
-              {edu._id && (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingEduId(edu._id);
-                      setEduForm({
-                        degree: edu.degree || "",
-                        institution: edu.institution || "",
-                        location: edu.location || "",
-                        board: edu.board || "",
-                        scoreValue: edu.scoreValue || "",
-                        year: edu.year || "",
-                        iconType: edu.iconType || "university",
-                        sortOrder:
-                          typeof edu.sortOrder === "number"
-                            ? edu.sortOrder
-                            : null,
-                      });
-                    }}
-                    className="font-mono-code inline-flex items-center gap-1 border border-white/15 px-3 py-1 text-xs text-[#EAE4D5] hover:border-[#E8470A]"
-                  >
-                    <Pencil className="h-3.5 w-3.5" /> Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        await adminApi.deleteEducation(edu._id);
-                        toast.success("Education removed");
-                        await refresh();
-                      } catch (err) {
-                        toast.error(formatApiError(err, "Delete failed"));
-                      }
-                    }}
-                    className="font-mono-code inline-flex items-center gap-1 border border-rose-500/30 px-3 py-1 text-xs text-rose-400 hover:bg-rose-500/10"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" /> Delete
-                  </button>
+          {education.length === 0 ? (
+            <p className="p-6 text-center text-xs text-[#EAE4D5]/60">
+              No education entries yet. Add one below.
+            </p>
+          ) : (
+            education.map((edu) => (
+              <div
+                key={edu._id || edu.id}
+                className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
+              >
+                <div>
+                  <p className="font-display text-xl font-bold text-[#EAE4D5]">
+                    {edu.degree} — {edu.scoreValue}
+                  </p>
+                  <p className="font-mono-code text-xs text-[#EAE4D5]/60">
+                    {edu.institution} • {edu.year}
+                  </p>
                 </div>
-              )}
-            </div>
-          ))}
+                {edu._id && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingEduId(edu._id);
+                        setEduForm({
+                          degree: edu.degree || "",
+                          institution: edu.institution || "",
+                          location: edu.location || "",
+                          board: edu.board || "",
+                          scoreValue: edu.scoreValue || "",
+                          year: edu.year || "",
+                          iconType: edu.iconType || "university",
+                          sortOrder:
+                            typeof edu.sortOrder === "number"
+                              ? edu.sortOrder
+                              : null,
+                        });
+                      }}
+                      className="font-mono-code inline-flex items-center gap-1 border border-white/15 px-3 py-1 text-xs text-[#EAE4D5] hover:border-[#E8470A]"
+                    >
+                      <Pencil className="h-3.5 w-3.5" /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (
+                          !window.confirm(
+                            `Delete education "${edu.degree} — ${edu.institution}"?`
+                          )
+                        ) {
+                          return;
+                        }
+                        try {
+                          await adminApi.deleteEducation(edu._id);
+                          toast.success("Education removed");
+                          await refresh();
+                        } catch (err) {
+                          toast.error(formatApiError(err, "Delete failed"));
+                        }
+                      }}
+                      className="font-mono-code inline-flex items-center gap-1 border border-rose-500/30 px-3 py-1 text-xs text-rose-400 hover:bg-rose-500/10"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Delete
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))
+          )}
         </div>
 
         <form
@@ -649,55 +714,66 @@ export default function CareerManager() {
           </p>
         )}
         <div className="flex flex-wrap gap-2">
-          {skills.map((s) => (
-            <div
-              key={s._id || s.name}
-              className="font-mono-code inline-flex items-center gap-2 border border-white/15 bg-white/[0.02] px-3 py-1.5 text-xs text-[#EAE4D5]"
-            >
-              <span>{s.name}</span>
-              {s._id && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingSkillId(s._id);
-                      setSkillForm({
-                        name: s.name || "",
-                        category: s.category || "Backend",
-                        iconKey: s.iconKey || "react",
-                        color: s.color || "#E8470A",
-                        usedInCsv: (s.usedIn || []).join(", "),
-                        sortOrder:
-                          typeof s.sortOrder === "number" ? s.sortOrder : null,
-                      });
-                    }}
-                    aria-label={`Edit ${s.name}`}
-                    className="text-[#E8470A] hover:text-white"
-                  >
-                    <Pencil className="h-3 w-3" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        await adminApi.deleteSkill(s._id);
-                        toast.success("Skill removed");
-                        await refresh();
-                      } catch (err) {
-                        toast.error(
-                          formatApiError(err, "Failed to remove skill")
-                        );
-                      }
-                    }}
-                    aria-label={`Remove ${s.name}`}
-                    className="text-rose-400 hover:text-rose-300"
-                  >
-                    ×
-                  </button>
-                </>
-              )}
-            </div>
-          ))}
+          {skills.length === 0 ? (
+            <p className="w-full border border-white/10 bg-white/[0.02] p-4 text-center text-xs text-[#EAE4D5]/60">
+              No skills yet. Add a skill orb below.
+            </p>
+          ) : (
+            skills.map((s) => (
+              <div
+                key={s._id || s.name}
+                className="font-mono-code inline-flex items-center gap-2 border border-white/15 bg-white/[0.02] px-3 py-1.5 text-xs text-[#EAE4D5]"
+              >
+                <span>{s.name}</span>
+                {s._id && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingSkillId(s._id);
+                        setSkillForm({
+                          name: s.name || "",
+                          category: s.category || "Backend",
+                          iconKey: s.iconKey || "react",
+                          color: s.color || "#E8470A",
+                          usedInCsv: (s.usedIn || []).join(", "),
+                          sortOrder:
+                            typeof s.sortOrder === "number"
+                              ? s.sortOrder
+                              : null,
+                        });
+                      }}
+                      aria-label={`Edit ${s.name}`}
+                      className="text-[#E8470A] hover:text-white"
+                    >
+                      <Pencil className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!window.confirm(`Delete skill "${s.name}"?`)) {
+                          return;
+                        }
+                        try {
+                          await adminApi.deleteSkill(s._id);
+                          toast.success("Skill removed");
+                          await refresh();
+                        } catch (err) {
+                          toast.error(
+                            formatApiError(err, "Failed to remove skill")
+                          );
+                        }
+                      }}
+                      aria-label={`Remove ${s.name}`}
+                      className="text-rose-400 hover:text-rose-300"
+                    >
+                      ×
+                    </button>
+                  </>
+                )}
+              </div>
+            ))
+          )}
         </div>
 
         <form onSubmit={handleSaveSkill} className="studio-panel space-y-4 p-5">
@@ -852,64 +928,77 @@ export default function CareerManager() {
           ARCHITECTURE FLOW LAYERS ({architectureFlow.length})
         </h2>
         <div className="divide-y divide-white/10 border border-white/10 bg-white/[0.02]">
-          {architectureFlow.map((layer) => (
-            <div
-              key={layer._id || layer.step}
-              className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
-            >
-              <div>
-                <p
-                  className="font-mono-code text-xs"
-                  style={{ color: layer.accent }}
-                >
-                  {layer.step} {"//"} {layer.layer}
-                </p>
-                <p className="font-display text-xl font-bold text-[#EAE4D5]">
-                  {layer.title}
-                </p>
-              </div>
-              {layer._id && (
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingLayerId(layer._id);
-                      setLayerForm({
-                        step: layer.step || "01",
-                        layer: layer.layer || "",
-                        accent: layer.accent || "#E8470A",
-                        title: layer.title || "",
-                        description: layer.description || "",
-                        patternsCsv: (layer.patterns || []).join(", "),
-                        sortOrder:
-                          typeof layer.sortOrder === "number"
-                            ? layer.sortOrder
-                            : null,
-                      });
-                    }}
-                    className="font-mono-code inline-flex items-center gap-1 border border-white/15 px-3 py-1 text-xs text-[#EAE4D5] hover:border-[#E8470A]"
+          {architectureFlow.length === 0 ? (
+            <p className="p-6 text-center text-xs text-[#EAE4D5]/60">
+              No architecture layers yet. Add one below.
+            </p>
+          ) : (
+            architectureFlow.map((layer) => (
+              <div
+                key={layer._id || layer.step}
+                className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
+              >
+                <div>
+                  <p
+                    className="font-mono-code text-xs"
+                    style={{ color: layer.accent }}
                   >
-                    <Pencil className="h-3.5 w-3.5" /> Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        await adminApi.deleteArchitectureLayer(layer._id);
-                        toast.success("Layer deleted");
-                        await refresh();
-                      } catch (err) {
-                        toast.error(formatApiError(err, "Delete failed"));
-                      }
-                    }}
-                    className="font-mono-code inline-flex items-center gap-1 border border-rose-500/30 px-3 py-1 text-xs text-rose-400 hover:bg-rose-500/10"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" /> Delete
-                  </button>
+                    {layer.step} {"//"} {layer.layer}
+                  </p>
+                  <p className="font-display text-xl font-bold text-[#EAE4D5]">
+                    {layer.title}
+                  </p>
                 </div>
-              )}
-            </div>
-          ))}
+                {layer._id && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingLayerId(layer._id);
+                        setLayerForm({
+                          step: layer.step || "01",
+                          layer: layer.layer || "",
+                          accent: layer.accent || "#E8470A",
+                          title: layer.title || "",
+                          description: layer.description || "",
+                          patternsCsv: (layer.patterns || []).join(", "),
+                          sortOrder:
+                            typeof layer.sortOrder === "number"
+                              ? layer.sortOrder
+                              : null,
+                        });
+                      }}
+                      className="font-mono-code inline-flex items-center gap-1 border border-white/15 px-3 py-1 text-xs text-[#EAE4D5] hover:border-[#E8470A]"
+                    >
+                      <Pencil className="h-3.5 w-3.5" /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (
+                          !window.confirm(
+                            `Delete architecture layer "${layer.step} — ${layer.title}"?`
+                          )
+                        ) {
+                          return;
+                        }
+                        try {
+                          await adminApi.deleteArchitectureLayer(layer._id);
+                          toast.success("Layer deleted");
+                          await refresh();
+                        } catch (err) {
+                          toast.error(formatApiError(err, "Delete failed"));
+                        }
+                      }}
+                      className="font-mono-code inline-flex items-center gap-1 border border-rose-500/30 px-3 py-1 text-xs text-rose-400 hover:bg-rose-500/10"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Delete
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))
+          )}
         </div>
 
         <form onSubmit={handleSaveLayer} className="studio-panel space-y-3 p-5">

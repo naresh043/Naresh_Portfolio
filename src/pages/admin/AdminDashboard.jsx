@@ -41,26 +41,56 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
   const [tab, setTab] = useState("overview");
 
-  const { data: projects = [] } = useQuery({
+  const {
+    data: projects = [],
+    isLoading: loadingProjects,
+    isError: errProjects,
+    refetch: refetchProjects,
+  } = useQuery({
     queryKey: ["admin-projects"],
     queryFn: adminApi.getAllProjects,
     enabled: isAuthenticated && isApiConfigured(),
   });
-  const { data: certificates = [] } = useQuery({
+  const {
+    data: certificates = [],
+    isLoading: loadingCertificates,
+    isError: errCertificates,
+    refetch: refetchCertificates,
+  } = useQuery({
     queryKey: ["admin-certificates"],
     queryFn: adminApi.getAllCertificates,
     enabled: isAuthenticated && isApiConfigured(),
   });
-  const { data: posts = [] } = useQuery({
+  const {
+    data: posts = [],
+    isLoading: loadingPosts,
+    isError: errPosts,
+    refetch: refetchPosts,
+  } = useQuery({
     queryKey: ["admin-posts"],
     queryFn: adminApi.getAllPosts,
     enabled: isAuthenticated && isApiConfigured(),
   });
-  const { data: analytics } = useQuery({
+  const {
+    data: analytics,
+    isLoading: loadingAnalytics,
+    isError: errAnalytics,
+    refetch: refetchAnalytics,
+  } = useQuery({
     queryKey: ["admin-analytics"],
     queryFn: adminApi.getAnalyticsSummary,
     enabled: isAuthenticated && isApiConfigured(),
   });
+
+  const hasOverviewError =
+    errProjects || errCertificates || errPosts || errAnalytics;
+
+  const retryOverview = () => {
+    refetchProjects();
+    refetchCertificates();
+    refetchPosts();
+    refetchAnalytics();
+  };
 
   const { data: health } = useQuery({
     queryKey: ["api-health"],
@@ -130,13 +160,19 @@ export default function AdminDashboard() {
 
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8">
           {/* Tab Nav */}
-          <div className="flex flex-wrap gap-2 border-b border-white/10 pb-4">
+          <div
+            role="tablist"
+            aria-label="Admin CMS sections"
+            className="flex flex-wrap gap-2 border-b border-white/10 pb-4"
+          >
             {TABS.map((t) => {
               const Icon = t.icon;
               return (
                 <button
                   key={t.id}
                   type="button"
+                  role="tab"
+                  aria-selected={tab === t.id}
                   onClick={() => setTab(t.id)}
                   className={`font-mono-code inline-flex items-center gap-2 border px-3.5 py-2 text-xs font-semibold tracking-wider uppercase transition ${
                     tab === t.id
@@ -160,13 +196,32 @@ export default function AdminDashboard() {
           <div className="mt-8">
             {tab === "overview" && (
               <div className="space-y-6">
+                {hasOverviewError && (
+                  <div
+                    role="alert"
+                    className="flex flex-wrap items-center justify-between gap-3 border border-rose-500/40 bg-rose-500/10 p-4 text-xs text-rose-200"
+                  >
+                    <span>
+                      Some dashboard metrics failed to load from the API. Check
+                      server connectivity and retry.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={retryOverview}
+                      className="font-mono-code bg-[#c83a06] px-3 py-1.5 text-[11px] font-semibold text-white uppercase hover:bg-[#a83004]"
+                    >
+                      Retry
+                    </button>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:grid-cols-6">
                   <div className="studio-panel p-5">
                     <p className="font-mono-code text-[11px] text-[#E8470A] uppercase">
                       Projects
                     </p>
                     <p className="font-display mt-2 text-4xl font-black">
-                      {projects.length}
+                      {loadingProjects ? "—" : projects.length}
                     </p>
                   </div>
                   <div className="studio-panel p-5">
@@ -174,7 +229,7 @@ export default function AdminDashboard() {
                       Certificates
                     </p>
                     <p className="font-display mt-2 text-4xl font-black">
-                      {certificates.length}
+                      {loadingCertificates ? "—" : certificates.length}
                     </p>
                   </div>
                   <div className="studio-panel p-5">
@@ -182,7 +237,7 @@ export default function AdminDashboard() {
                       Dev Log Notes
                     </p>
                     <p className="font-display mt-2 text-4xl font-black">
-                      {posts.length}
+                      {loadingPosts ? "—" : posts.length}
                     </p>
                   </div>
                   <div className="studio-panel p-5">
@@ -190,7 +245,9 @@ export default function AdminDashboard() {
                       <Eye className="h-3.5 w-3.5" /> Project Views
                     </p>
                     <p className="font-display mt-2 text-4xl font-black">
-                      {analytics?.totalProjectViews ?? 0}
+                      {loadingAnalytics
+                        ? "—"
+                        : (analytics?.totalProjectViews ?? 0)}
                     </p>
                   </div>
                   <div className="studio-panel p-5">
@@ -198,7 +255,9 @@ export default function AdminDashboard() {
                       <Download className="h-3.5 w-3.5" /> CV Downloads
                     </p>
                     <p className="font-display mt-2 text-4xl font-black">
-                      {analytics?.resumeDownloads ?? 0}
+                      {loadingAnalytics
+                        ? "—"
+                        : (analytics?.resumeDownloads ?? 0)}
                     </p>
                   </div>
                   <div className="studio-panel p-5">
@@ -206,7 +265,9 @@ export default function AdminDashboard() {
                       <Mail className="h-3.5 w-3.5" /> Unread Inbox
                     </p>
                     <p className="font-display mt-2 text-4xl font-black">
-                      {analytics?.unreadMessages ?? 0}
+                      {loadingAnalytics
+                        ? "—"
+                        : (analytics?.unreadMessages ?? 0)}
                     </p>
                   </div>
                 </div>

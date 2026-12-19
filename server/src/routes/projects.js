@@ -13,6 +13,7 @@ router.get(
   "/",
   asyncHandler(async (_req, res) => {
     const projects = await Project.find({ published: true })
+      .select("-imagePublicId -gallery.publicId -__v")
       .sort({ sortOrder: 1, order: 1 })
       .lean();
     res.json({ projects });
@@ -36,7 +37,9 @@ router.get(
     const project = await Project.findOne({
       slug: req.params.slug,
       published: true,
-    }).lean();
+    })
+      .select("-imagePublicId -gallery.publicId -__v")
+      .lean();
     if (!project) {
       return res.status(404).json({ message: "Project not found" });
     }
@@ -73,9 +76,7 @@ router.put(
     }
 
     const nextGalleryIds = new Set(
-      (req.validated.gallery || [])
-        .map((g) => g.publicId)
-        .filter(Boolean)
+      (req.validated.gallery || []).map((g) => g.publicId).filter(Boolean)
     );
     for (const oldItem of existing.gallery || []) {
       if (oldItem.publicId && !nextGalleryIds.has(oldItem.publicId)) {

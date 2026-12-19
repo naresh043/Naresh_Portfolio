@@ -127,6 +127,7 @@ export function ScrollParallaxImage({
   alt,
   className = "",
   loading = "lazy",
+  onError,
 }) {
   const ref = useRef(null);
   const { scrollYProgress } = useScroll({
@@ -144,6 +145,7 @@ export function ScrollParallaxImage({
         alt={alt}
         loading={loading}
         decoding="async"
+        onError={onError}
         style={{ y, scale }}
         className="h-full w-full object-cover will-change-transform"
       />

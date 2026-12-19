@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { motion, useMotionValue, useTransform } from "framer-motion";
+import {
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+} from "framer-motion";
 import {
   FaReact,
   FaGitAlt,
@@ -36,12 +41,13 @@ const techIcons = [
 export default function CurvedIconLoop() {
   const orbitRotation = useMotionValue(0);
   const [paused, setPaused] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
 
   return (
     <div className="icon-orbit-wrapper" aria-hidden="true">
       <motion.div
         className="icon-orbit"
-        animate={paused ? {} : { rotate: 360 }}
+        animate={paused || shouldReduceMotion ? {} : { rotate: 360 }}
         transition={{ duration: 32, repeat: Infinity, ease: "linear" }}
         style={{ rotate: orbitRotation }}
         onHoverStart={() => setPaused(true)}
@@ -84,10 +90,7 @@ function OrbitIcon({
       style={{ "--i": index, "--total": total }}
       title={label}
     >
-      <motion.div
-        className="orbit-icon-face"
-        style={{ rotate: iconRotation }}
-      >
+      <motion.div className="orbit-icon-face" style={{ rotate: iconRotation }}>
         <Icon className="h-4 w-4 sm:h-5 sm:w-5" color={color} />
       </motion.div>
     </div>

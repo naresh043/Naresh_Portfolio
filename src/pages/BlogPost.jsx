@@ -53,7 +53,9 @@ export default function BlogPost() {
           headline: post.title,
           description: post.excerpt,
           url: canonical,
-          datePublished: post.date,
+          ...(/^\d{4}-\d{2}-\d{2}$/.test(String(post.date || "").trim())
+            ? { datePublished: String(post.date).trim() }
+            : {}),
           keywords: (post.tags || []).join(", "),
           author: {
             "@type": "Person",
@@ -113,7 +115,8 @@ export default function BlogPost() {
   }
 
   const postSlug = post.slug || post.id;
-  const { agreeTotal, disagreeTotal, voted, isPending } = getVoteState(post);
+  const { agreeTotal, disagreeTotal, voted, alreadyRecorded, isPending } =
+    getVoteState(post);
   const viewCount = analyticsCounts[`post:${postSlug}`] || 0;
 
   const handleCopyLink = async () => {
@@ -234,7 +237,7 @@ export default function BlogPost() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              disabled={isPending}
+              disabled={isPending || alreadyRecorded}
               aria-pressed={voted === "agree"}
               onClick={() => handleVote(post, "agree")}
               className={`font-mono-code inline-flex items-center gap-1.5 border px-3.5 py-2 text-xs transition disabled:opacity-50 ${
@@ -248,7 +251,7 @@ export default function BlogPost() {
             </button>
             <button
               type="button"
-              disabled={isPending}
+              disabled={isPending || alreadyRecorded}
               aria-pressed={voted === "disagree"}
               onClick={() => handleVote(post, "disagree")}
               className={`font-mono-code inline-flex items-center gap-1.5 border px-3.5 py-2 text-xs transition disabled:opacity-50 ${
@@ -260,6 +263,11 @@ export default function BlogPost() {
               <ThumbsDown className="h-3.5 w-3.5" />
               Not helpful ({disagreeTotal})
             </button>
+            {alreadyRecorded && (
+              <span className="font-mono-code text-[11px] text-[#EAE4D5]/65 uppercase">
+                Reaction recorded
+              </span>
+            )}
           </div>
         </div>
 

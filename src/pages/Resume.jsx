@@ -129,10 +129,12 @@ export default function Resume() {
               </div>
 
               <div className="flex flex-col gap-1 font-mono-code text-xs text-[#EAE4D5]/75">
-                <span className="inline-flex items-center gap-2">
-                  <MapPin className="h-3.5 w-3.5 text-[#E8470A]" />
-                  {profile.location}
-                </span>
+                {profile.location && (
+                  <span className="inline-flex items-center gap-2">
+                    <MapPin className="h-3.5 w-3.5 text-[#E8470A]" />
+                    {profile.location}
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={handleCopyEmail}
@@ -143,10 +145,12 @@ export default function Resume() {
                   {profile.email}
                   <Copy className="h-3 w-3 opacity-60" />
                 </button>
-                <span className="inline-flex items-center gap-2">
-                  <Phone className="h-3.5 w-3.5 text-[#E8470A]" />
-                  {profile.phone}
-                </span>
+                {profile.phone && (
+                  <span className="inline-flex items-center gap-2">
+                    <Phone className="h-3.5 w-3.5 text-[#E8470A]" />
+                    {profile.phone}
+                  </span>
+                )}
               </div>
             </div>
 
@@ -164,8 +168,9 @@ export default function Resume() {
                           <p className="font-display text-xl font-bold text-[#EAE4D5]">
                             {item.role} — {item.company}
                           </p>
-                          <p className="font-mono-code text-xs text-[#EAE4D5]/55">
-                            {item.period} • {item.type}
+                          <p className="font-mono-code text-xs text-[#EAE4D5]/65">
+                            {item.period}
+                            {item.type ? ` • ${item.type}` : ""}
                           </p>
                         </div>
                       ))}
@@ -184,8 +189,9 @@ export default function Resume() {
                           <p className="font-display text-xl font-bold text-[#EAE4D5]">
                             {edu.degree} — {edu.scoreValue}
                           </p>
-                          <p className="font-mono-code text-xs text-[#EAE4D5]/55">
-                            {edu.institution} • {edu.year}
+                          <p className="font-mono-code text-xs text-[#EAE4D5]/65">
+                            {edu.institution}
+                            {edu.year ? ` • ${edu.year}` : ""}
                           </p>
                         </div>
                       ))}
@@ -288,19 +294,21 @@ export default function Resume() {
               title="Naresh Sanjeev Resume PDF"
               className="h-[82vh] w-full border-0"
             />
-            {isRemotePdf && (
-              <div className="flex items-center justify-between border-t border-white/10 bg-[#0b0b0b] px-4 py-2 font-mono-code text-[11px] text-[#EAE4D5]/60">
-                <span>Remote Cloud PDF Preview</span>
-                <a
-                  href={safeResumeUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[#E8470A] hover:underline"
-                >
-                  Open Direct PDF ↗
-                </a>
-              </div>
-            )}
+            <div className="flex items-center justify-between border-t border-white/10 bg-[#0b0b0b] px-4 py-2 font-mono-code text-[11px] text-[#EAE4D5]/65">
+              <span>
+                {isRemotePdf
+                  ? "Remote Cloud PDF Preview"
+                  : "Inline PDF Preview — if blank in your browser, open directly."}
+              </span>
+              <a
+                href={safeResumeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#E8470A] hover:underline"
+              >
+                Open Direct PDF ↗
+              </a>
+            </div>
           </div>
 
           <div className="studio-panel p-5 text-center md:hidden">

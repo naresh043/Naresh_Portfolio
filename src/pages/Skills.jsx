@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion, useScroll, useSpring } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { Cpu, ArrowUpRight, KeyRound, ShieldCheck } from "lucide-react";
 import {
   FaReact,
@@ -47,9 +47,24 @@ const SKILL_ICONS = {
 
 export default function Skills() {
   const flowRef = useRef(null);
+  const shouldReduceMotion = useReducedMotion();
   const [selectedSkill, setSelectedSkill] = useState(null);
+  const [selectedCategory, setSelectedCategory] = useState("All");
   const { skills, architectureFlow } = useSkillsData();
   const projects = useProjects();
+
+  const categories = useMemo(() => {
+    const set = new Set(["All"]);
+    (skills || []).forEach((s) => {
+      if (s.category) set.add(s.category);
+    });
+    return Array.from(set);
+  }, [skills]);
+
+  const visibleSkills = useMemo(() => {
+    if (selectedCategory === "All") return skills || [];
+    return (skills || []).filter((s) => s.category === selectedCategory);
+  }, [skills, selectedCategory]);
 
   const { scrollYProgress: flowProgress } = useScroll({
     target: flowRef,
@@ -112,117 +127,164 @@ export default function Skills() {
             </span>
           </div>
 
-          <div className="relative pl-6 sm:pl-10">
-            {/* Scroll-driven vertical progress rail */}
-            <div className="absolute top-2 bottom-2 left-1.5 w-[2px] bg-white/10 sm:left-3">
-              <motion.div
-                style={{ scaleY: lineScale, transformOrigin: "50% 0%" }}
-                className="h-full w-full bg-gradient-to-b from-[#E8470A] via-[#6366F1] to-[#10B981]"
-              />
+          {architectureFlow.length === 0 ? (
+            <div className="studio-panel p-8 text-center text-sm text-[#EAE4D5]/70">
+              No architecture layers published yet.
             </div>
+          ) : (
+            <div className="relative pl-6 sm:pl-10">
+              {/* Scroll-driven vertical progress rail */}
+              <div className="absolute top-2 bottom-2 left-1.5 w-[2px] bg-white/10 sm:left-3">
+                <motion.div
+                  style={{ scaleY: lineScale, transformOrigin: "50% 0%" }}
+                  className="h-full w-full bg-gradient-to-b from-[#E8470A] via-[#6366F1] to-[#10B981]"
+                />
+              </div>
 
-            <div className="space-y-6">
-              {architectureFlow.map((node, idx) => (
-                <div key={node.step} className="relative">
-                  {/* Pulsing Rail dot anchored directly to timeline rail */}
-                  <motion.span
-                    initial={{ scale: 0.7 }}
-                    whileInView={{
-                      scale: 1,
-                      boxShadow: `0 0 18px ${node.accent}`,
-                    }}
-                    viewport={{ amount: 0.5 }}
-                    className="pointer-events-none absolute top-8 -left-6 z-20 h-3.5 w-3.5 rounded-full border-2 border-[#0a0a0a] sm:-left-[34px]"
-                    style={{ backgroundColor: node.accent }}
-                  />
+              <div className="space-y-6">
+                {architectureFlow.map((node, idx) => (
+                  <div key={node.step} className="relative">
+                    {/* Pulsing Rail dot anchored directly to timeline rail */}
+                    <motion.span
+                      initial={{ scale: 0.7 }}
+                      whileInView={{
+                        scale: 1,
+                        boxShadow: `0 0 18px ${node.accent}`,
+                      }}
+                      viewport={{ amount: 0.5 }}
+                      className="pointer-events-none absolute top-8 -left-6 z-20 h-3.5 w-3.5 rounded-full border-2 border-[#0a0a0a] sm:-left-[34px]"
+                      style={{ backgroundColor: node.accent }}
+                    />
 
-                  <ScrollReveal delay={idx * 0.04} className="w-full">
-                    <SpotlightCard
-                      accent={node.accent}
-                      className="studio-panel relative p-6 sm:p-8"
-                    >
-                      <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                        <span
-                          className="font-mono-code text-[11px] font-semibold tracking-[0.22em] uppercase"
-                          style={{ color: node.accent }}
-                        >
-                          {node.step} {"//"} {node.layer}
-                        </span>
-                        <div className="flex flex-wrap gap-1.5">
-                          {node.patterns.map((pat) => (
-                            <span
-                              key={pat}
-                              className="font-mono-code border border-white/10 bg-black/40 px-2.5 py-0.5 text-[10px] text-[#EAE4D5]/75 uppercase"
-                            >
-                              {pat}
-                            </span>
-                          ))}
+                    <ScrollReveal delay={idx * 0.04} className="w-full">
+                      <SpotlightCard
+                        accent={node.accent}
+                        className="studio-panel relative p-6 sm:p-8"
+                      >
+                        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                          <span
+                            className="font-mono-code text-[11px] font-semibold tracking-[0.22em] uppercase"
+                            style={{ color: node.accent }}
+                          >
+                            {node.step} {"//"} {node.layer}
+                          </span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {node.patterns.map((pat) => (
+                              <span
+                                key={pat}
+                                className="font-mono-code border border-white/10 bg-black/40 px-2.5 py-0.5 text-[10px] text-[#EAE4D5]/75 uppercase"
+                              >
+                                {pat}
+                              </span>
+                            ))}
+                          </div>
                         </div>
-                      </div>
 
-                      <h3 className="font-display mt-2 text-2xl font-bold text-[#EAE4D5] sm:text-3xl">
-                        {node.title}
-                      </h3>
-                      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#EAE4D5]/70 sm:text-base">
-                        {node.description}
-                      </p>
-                    </SpotlightCard>
-                  </ScrollReveal>
-                </div>
-              ))}
+                        <h3 className="font-display mt-2 text-2xl font-bold text-[#EAE4D5] sm:text-3xl">
+                          {node.title}
+                        </h3>
+                        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[#EAE4D5]/70 sm:text-base">
+                          {node.description}
+                        </p>
+                      </SpotlightCard>
+                    </ScrollReveal>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </section>
 
         {/* Interactive Tech Traceability Orbs */}
         <section className="mt-20">
-          <div className="mb-6">
-            <p className="font-mono-code text-[11px] tracking-[0.24em] text-[#E8470A] uppercase">
-              INTERACTIVE TRACEABILITY
-            </p>
-            <h2 className="font-display mt-1 text-3xl font-black text-[#EAE4D5] sm:text-4xl">
-              CLICK A TECHNOLOGY TO TRACE PROJECTS
-            </h2>
+          <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <p className="font-mono-code text-[11px] tracking-[0.24em] text-[#E8470A] uppercase">
+                INTERACTIVE TRACEABILITY
+              </p>
+              <h2 className="font-display mt-1 text-3xl font-black text-[#EAE4D5] sm:text-4xl">
+                CLICK A TECHNOLOGY TO TRACE PROJECTS
+              </h2>
+            </div>
+
+            {categories.length > 2 && (
+              <div
+                role="group"
+                aria-label="Filter technologies by category"
+                className="flex flex-wrap gap-1.5"
+              >
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    aria-pressed={selectedCategory === cat}
+                    onClick={() => {
+                      setSelectedCategory(cat);
+                      setSelectedSkill(null);
+                    }}
+                    className={`font-mono-code border px-3 py-1 text-[10px] font-semibold tracking-wider uppercase transition ${
+                      selectedCategory === cat
+                        ? "border-[#E8470A] bg-[#E8470A]/15 text-[#EAE4D5]"
+                        : "border-white/15 bg-white/[0.02] text-[#EAE4D5]/70 hover:border-white/30 hover:text-[#EAE4D5]"
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          <div className="dot-grid-bg relative grid grid-cols-3 gap-3 border border-white/10 bg-[#0d0d0d] p-4 sm:grid-cols-5 md:flex md:flex-wrap md:items-center md:justify-center md:gap-5 md:p-8">
-            {skills.map((skill, idx) => {
-              const isSelected = selectedSkill?.name === skill.name;
-              const Icon = SKILL_ICONS[skill.iconKey] || Cpu;
-              return (
-                <motion.button
-                  key={skill._id || skill.name}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => setSelectedSkill(isSelected ? null : skill)}
-                  animate={{
-                    y: [0, idx % 2 === 0 ? -5 : 5, 0],
-                  }}
-                  transition={{
-                    duration: 4 + (idx % 3),
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                  }}
-                  whileHover={{ scale: 1.08 }}
-                  whileTap={{ scale: 0.94 }}
-                  className={`skill-orb flex flex-col items-center justify-center border p-3 transition md:h-24 md:w-24 md:rounded-full ${
-                    isSelected
-                      ? "border-[#E8470A] bg-[#E8470A]/15 shadow-[0_0_28px_rgba(232,71,10,0.45)]"
-                      : "border-white/15 bg-[#111]/90 hover:border-[#E8470A]/70"
-                  }`}
-                >
-                  <Icon
-                    className="h-7 w-7 md:h-8 md:w-8"
-                    style={{ color: skill.color }}
-                    aria-hidden="true"
-                  />
-                  <span className="font-mono-code mt-1.5 text-center text-[10px] font-medium text-[#EAE4D5]">
-                    {skill.name}
-                  </span>
-                </motion.button>
-              );
-            })}
-          </div>
+          {visibleSkills.length === 0 ? (
+            <div className="studio-panel p-8 text-center text-sm text-[#EAE4D5]/70">
+              No technologies found for this category.
+            </div>
+          ) : (
+            <div className="dot-grid-bg relative grid grid-cols-3 gap-3 border border-white/10 bg-[#0d0d0d] p-4 sm:grid-cols-5 md:flex md:flex-wrap md:items-center md:justify-center md:gap-5 md:p-8">
+              {visibleSkills.map((skill, idx) => {
+                const isSelected = selectedSkill?.name === skill.name;
+                const Icon = SKILL_ICONS[skill.iconKey] || Cpu;
+                return (
+                  <motion.button
+                    key={skill._id || skill.name}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => setSelectedSkill(isSelected ? null : skill)}
+                    animate={
+                      shouldReduceMotion
+                        ? {}
+                        : {
+                            y: [0, idx % 2 === 0 ? -5 : 5, 0],
+                          }
+                    }
+                    transition={{
+                      duration: 4 + (idx % 3),
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
+                    whileHover={
+                      shouldReduceMotion ? undefined : { scale: 1.08 }
+                    }
+                    whileTap={shouldReduceMotion ? undefined : { scale: 0.94 }}
+                    className={`skill-orb flex flex-col items-center justify-center border p-3 transition md:h-24 md:w-24 md:rounded-full ${
+                      isSelected
+                        ? "border-[#E8470A] bg-[#E8470A]/15 shadow-[0_0_28px_rgba(232,71,10,0.45)]"
+                        : "border-white/15 bg-[#111]/90 hover:border-[#E8470A]/70"
+                    }`}
+                  >
+                    <Icon
+                      className="h-7 w-7 md:h-8 md:w-8"
+                      style={{ color: skill.color }}
+                      aria-hidden="true"
+                    />
+                    <span className="font-mono-code mt-1.5 text-center text-[10px] font-medium text-[#EAE4D5]">
+                      {skill.name}
+                    </span>
+                  </motion.button>
+                );
+              })}
+            </div>
+          )}
 
           {selectedSkill && (
             <motion.div

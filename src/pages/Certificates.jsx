@@ -24,6 +24,7 @@ export default function Certificates() {
   const [tab, setTab] = useState("all");
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(null);
+  const [brokenImages, setBrokenImages] = useState({});
   const lightboxRef = useRef(null);
   const certificates = useCertificates();
 
@@ -140,8 +141,23 @@ export default function Certificates() {
         </div>
 
         {filtered.length === 0 ? (
-          <div className="studio-panel mt-8 p-10 text-center text-sm text-[#EAE4D5]/60">
-            No certificates found matching “{query}”.
+          <div className="studio-panel mt-8 p-10 text-center">
+            <p className="text-sm text-[#EAE4D5]/75">
+              {query.trim()
+                ? `No certificates found matching “${query.trim()}”.`
+                : "No certificates found in this category."}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setTab("all");
+                setQuery("");
+                setSelectedIndex(null);
+              }}
+              className="font-mono-code mt-4 bg-[#c83a06] px-4 py-2 text-xs font-semibold tracking-wider text-white uppercase hover:bg-[#a83004]"
+            >
+              Reset Filters
+            </button>
           </div>
         ) : (
           <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -160,12 +176,24 @@ export default function Certificates() {
                         aria-label={`Preview ${cert.title}`}
                         className="relative h-44 w-full overflow-hidden bg-[#050505] p-2 text-left"
                       >
-                        <img
-                          src={getSafeHref(cert.img)}
-                          alt={cert.title}
-                          loading="lazy"
-                          className="h-full w-full object-contain transition duration-300 group-hover:scale-105"
-                        />
+                        {brokenImages[cert.id] ? (
+                          <div className="flex h-full w-full items-center justify-center border border-white/10 bg-white/[0.02] px-4 text-center font-mono-code text-[11px] text-[#EAE4D5]/65">
+                            Preview unavailable
+                          </div>
+                        ) : (
+                          <img
+                            src={getSafeHref(cert.img)}
+                            alt={cert.title}
+                            loading="lazy"
+                            onError={() =>
+                              setBrokenImages((prev) => ({
+                                ...prev,
+                                [cert.id]: true,
+                              }))
+                            }
+                            className="h-full w-full object-contain transition duration-300 group-hover:scale-105"
+                          />
+                        )}
                         <span className="font-mono-code absolute top-3 right-3 border border-[#E8470A]/40 bg-black/90 px-2 py-0.5 text-[10px] font-semibold text-[#E8470A] uppercase">
                           {cert.tag}
                         </span>
@@ -269,11 +297,24 @@ export default function Certificates() {
               </div>
 
               <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-black p-2">
-                <img
-                  src={getSafeHref(selectedCert.img)}
-                  alt={selectedCert.title}
-                  className="max-h-[68vh] w-auto object-contain"
-                />
+                {brokenImages[selectedCert.id] ||
+                !getSafeHref(selectedCert.img) ? (
+                  <div className="flex h-64 w-full items-center justify-center border border-white/10 bg-white/[0.02] px-4 text-center font-mono-code text-xs text-[#EAE4D5]/65">
+                    Certificate preview unavailable
+                  </div>
+                ) : (
+                  <img
+                    src={getSafeHref(selectedCert.img)}
+                    alt={selectedCert.title}
+                    onError={() =>
+                      setBrokenImages((prev) => ({
+                        ...prev,
+                        [selectedCert.id]: true,
+                      }))
+                    }
+                    className="max-h-[68vh] w-auto object-contain"
+                  />
+                )}
               </div>
 
               {filtered.length > 1 && (

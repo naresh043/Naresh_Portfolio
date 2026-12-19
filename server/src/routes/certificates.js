@@ -13,6 +13,7 @@ router.get(
   "/",
   asyncHandler(async (_req, res) => {
     const certificates = await Certificate.find({ published: true })
+      .select("-imagePublicId -__v")
       .sort({ sortOrder: 1, date: -1 })
       .lean();
     res.json({ certificates });

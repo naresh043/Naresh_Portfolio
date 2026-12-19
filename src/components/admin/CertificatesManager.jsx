@@ -39,8 +39,14 @@ export default function CertificatesManager() {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY_CERT);
   const [saving, setSaving] = useState(false);
+  const [brokenImages, setBrokenImages] = useState({});
 
-  const { data: certs = [], isLoading } = useQuery({
+  const {
+    data: certs = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["admin-certificates"],
     queryFn: adminApi.getAllCertificates,
   });
@@ -261,16 +267,32 @@ export default function CertificatesManager() {
             className="w-full border border-white/15 bg-black/40 px-3 py-2 text-xs text-[#EAE4D5] outline-none focus:border-[#E8470A]"
           />
 
-          <label className="flex items-center gap-2 text-xs text-[#EAE4D5]">
-            <input
-              type="checkbox"
-              checked={form.published}
-              onChange={(e) =>
-                setForm({ ...form, published: e.target.checked })
-              }
-            />
-            Published
-          </label>
+          <div className="flex flex-wrap items-center gap-6 text-xs text-[#EAE4D5]">
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={form.published}
+                onChange={(e) =>
+                  setForm({ ...form, published: e.target.checked })
+                }
+              />
+              Published
+            </label>
+            <label className="flex items-center gap-2">
+              <span className="font-mono-code text-[11px] text-[#EAE4D5]/70 uppercase">
+                Sort Order
+              </span>
+              <input
+                type="number"
+                min={0}
+                value={form.sortOrder}
+                onChange={(e) =>
+                  setForm({ ...form, sortOrder: e.target.value })
+                }
+                className="w-20 border border-white/15 bg-black/40 px-2 py-1 text-xs text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+              />
+            </label>
+          </div>
 
           <button
             type="submit"
@@ -284,18 +306,54 @@ export default function CertificatesManager() {
       )}
 
       {isLoading ? (
-        <div className="py-10 text-center text-sm text-[#EAE4D5]/60">
+        <div className="py-10 text-center text-sm text-[#EAE4D5]/65">
           Loading certificates...
+        </div>
+      ) : isError ? (
+        <div
+          role="alert"
+          className="studio-panel space-y-3 border-rose-500/40 bg-rose-500/10 p-6 text-center"
+        >
+          <p className="text-sm text-rose-200">
+            Could not load certificates from the API.
+          </p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="font-mono-code bg-[#c83a06] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#a83004]"
+          >
+            Retry
+          </button>
+        </div>
+      ) : certs.length === 0 ? (
+        <div className="studio-panel p-10 text-center text-sm text-[#EAE4D5]/65">
+          No certificates yet. Click “Add Certificate” to create one.
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {certs.map((c) => (
             <div key={c._id} className="studio-panel flex flex-col p-4">
-              <img
-                src={getSafeHref(c.img)}
-                alt={c.title}
-                className="h-32 w-full bg-black object-contain p-1"
-              />
+              <div className="relative bg-black p-1">
+                {brokenImages[c._id] || !getSafeHref(c.img) ? (
+                  <div className="flex h-32 w-full items-center justify-center border border-white/10 bg-white/[0.02] px-3 text-center font-mono-code text-[11px] text-[#EAE4D5]/60">
+                    Preview unavailable
+                  </div>
+                ) : (
+                  <img
+                    src={getSafeHref(c.img)}
+                    alt={c.title}
+                    onError={() =>
+                      setBrokenImages((prev) => ({ ...prev, [c._id]: true }))
+                    }
+                    className="h-32 w-full object-contain"
+                  />
+                )}
+                {c.published === false && (
+                  <span className="font-mono-code absolute top-2 right-2 border border-rose-500/40 bg-black/85 px-2 py-0.5 text-[10px] text-rose-300 uppercase">
+                    Draft
+                  </span>
+                )}
+              </div>
               <h3 className="font-display mt-3 text-xl font-bold text-[#EAE4D5]">
                 {c.title}
               </h3>

@@ -4,6 +4,7 @@ import {
   AnimatePresence,
   motion,
   useMotionValueEvent,
+  useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
@@ -114,6 +115,7 @@ function ScrubWord({ word, index, total, progress }) {
 
 export default function Home() {
   const { scrollTo } = useLenis();
+  const shouldReduceMotion = useReducedMotion();
   const profile = useProfile();
   const projects = useProjects();
 
@@ -303,9 +305,8 @@ export default function Home() {
                 <span className="hidden h-px w-8 bg-gradient-to-l from-transparent to-[#E8470A] sm:block" />
               </div>
 
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#EAE4D5]/65 sm:text-base">
-                {profile.tagline} Experienced with React, Redux Toolkit, RTK
-                Query, Node.js, Express, MongoDB, and 4-role JWT RBAC.
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#EAE4D5]/70 sm:text-base">
+                {profile.tagline}
               </p>
 
               <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 lg:justify-start">
@@ -348,7 +349,7 @@ export default function Home() {
               <CurvedLoop />
 
               <motion.div
-                animate={{ y: [0, -7, 0] }}
+                animate={shouldReduceMotion ? {} : { y: [0, -7, 0] }}
                 transition={{
                   duration: 5,
                   repeat: Infinity,
@@ -514,7 +515,7 @@ export default function Home() {
       {/* ================= ACT 02: UNIFIED RESPONSIVE PINNED STACK BREAKDOWN (MOBILE + DESKTOP) ================= */}
       <section
         ref={stackSectionRef}
-        className="relative z-10 h-[230vh] border-t border-white/10 bg-[#0a0a0a] md:h-[280vh]"
+        className="relative z-10 h-[210vh] border-t border-white/10 bg-[#0a0a0a] md:h-[260vh]"
       >
         <div className="sticky top-[var(--nav-height)] mx-auto flex h-[calc(100dvh-var(--nav-height))] max-w-7xl flex-col justify-between overflow-hidden px-4 py-5 sm:px-8 md:py-10">
           {/* Header + Interactive Pills + Mobile Horizontal Progress Bar */}

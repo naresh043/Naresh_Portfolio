@@ -16,6 +16,13 @@ const hitLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+const countsLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 router.post(
   "/hit",
   hitLimiter,
@@ -40,8 +47,13 @@ router.post(
 
 router.get(
   "/counts",
+  countsLimiter,
   asyncHandler(async (_req, res) => {
-    const rows = await Analytics.find().lean();
+    const rows = await Analytics.find()
+      .select("metricKey count -_id")
+      .sort({ count: -1 })
+      .limit(200)
+      .lean();
     const counts = Object.fromEntries(rows.map((r) => [r.metricKey, r.count]));
     res.json({ counts });
   })

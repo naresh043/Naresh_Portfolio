@@ -62,6 +62,9 @@ export function usePostVote() {
         voted:
           userVotes[canonicalKey] ||
           (legacyIdKey ? userVotes[legacyIdKey] : undefined),
+        alreadyRecorded:
+          userVotes[canonicalKey] === "voted" ||
+          (legacyIdKey ? userVotes[legacyIdKey] === "voted" : false),
         isPending: pendingKey === canonicalKey,
       };
     },

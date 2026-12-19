@@ -47,7 +47,12 @@ export default function PostsManager() {
   const [form, setForm] = useState(EMPTY_POST);
   const [saving, setSaving] = useState(false);
 
-  const { data: posts = [], isLoading } = useQuery({
+  const {
+    data: posts = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["admin-posts"],
     queryFn: adminApi.getAllPosts,
   });
@@ -280,16 +285,32 @@ export default function PostsManager() {
             className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
           />
 
-          <label className="flex items-center gap-2 text-xs text-[#EAE4D5]">
-            <input
-              type="checkbox"
-              checked={form.published}
-              onChange={(e) =>
-                setForm({ ...form, published: e.target.checked })
-              }
-            />
-            Published
-          </label>
+          <div className="flex flex-wrap items-center gap-6 text-xs text-[#EAE4D5]">
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={form.published}
+                onChange={(e) =>
+                  setForm({ ...form, published: e.target.checked })
+                }
+              />
+              Published
+            </label>
+            <label className="flex items-center gap-2">
+              <span className="font-mono-code text-[11px] text-[#EAE4D5]/70 uppercase">
+                Sort Order
+              </span>
+              <input
+                type="number"
+                min={0}
+                value={form.sortOrder}
+                onChange={(e) =>
+                  setForm({ ...form, sortOrder: e.target.value })
+                }
+                className="w-20 border border-white/15 bg-black/40 px-2 py-1 text-xs text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+              />
+            </label>
+          </div>
 
           <button
             type="submit"
@@ -303,8 +324,28 @@ export default function PostsManager() {
       )}
 
       {isLoading ? (
-        <div className="py-10 text-center text-sm text-[#EAE4D5]/60">
+        <div className="py-10 text-center text-sm text-[#EAE4D5]/65">
           Loading Dev Log...
+        </div>
+      ) : isError ? (
+        <div
+          role="alert"
+          className="studio-panel space-y-3 border-rose-500/40 bg-rose-500/10 p-6 text-center"
+        >
+          <p className="text-sm text-rose-200">
+            Could not load Dev Log notes from the API.
+          </p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="font-mono-code bg-[#c83a06] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#a83004]"
+          >
+            Retry
+          </button>
+        </div>
+      ) : posts.length === 0 ? (
+        <div className="studio-panel p-10 text-center text-sm text-[#EAE4D5]/65">
+          No Dev Log notes yet. Click “New Note” to publish one.
         </div>
       ) : (
         <div className="divide-y divide-white/10 border border-white/10 bg-white/[0.02]">
@@ -314,9 +355,16 @@ export default function PostsManager() {
               className="flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center"
             >
               <div>
-                <p className="font-mono-code text-xs text-[#E8470A]">
-                  {p.date} • {p.readTime} • 👍 {p.agreeCount || 0} / 👎{" "}
-                  {p.disagreeCount || 0}
+                <p className="font-mono-code flex flex-wrap items-center gap-2 text-xs text-[#E8470A]">
+                  <span>
+                    {p.date} • {p.readTime} • 👍 {p.agreeCount || 0} / 👎{" "}
+                    {p.disagreeCount || 0}
+                  </span>
+                  {p.published === false && (
+                    <span className="border border-rose-500/40 bg-rose-500/10 px-1.5 py-0.5 text-[10px] text-rose-300 uppercase">
+                      Draft
+                    </span>
+                  )}
                 </p>
                 <h3 className="font-display mt-1 text-2xl font-bold text-[#EAE4D5]">
                   {p.title}

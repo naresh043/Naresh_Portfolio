@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import emailjs from "@emailjs/browser";
 import { toast } from "sonner";
@@ -34,36 +34,50 @@ export default function Contact() {
   });
   const [sending, setSending] = useState(false);
   const [status, setStatus] = useState({ type: "", text: "" });
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [brokenIcons, setBrokenIcons] = useState({});
+  const submittingRef = useRef(false);
 
   const handleChange = (e) => {
-    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+    if (fieldErrors[name]) {
+      setFieldErrors((prev) => ({ ...prev, [name]: "" }));
+    }
   };
 
   const copyValue = (val, label) => copyToClipboard(val, label);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (form.botcheck) return;
+    if (form.botcheck || submittingRef.current) return;
 
-    if (
-      !form.name.trim() ||
-      !form.contact.trim() ||
-      !form.subject.trim() ||
-      !form.message.trim()
-    ) {
-      setStatus({ type: "error", text: "Please fill in all required fields." });
-      return;
+    const nextErrors = {};
+    if (form.name.trim().length < 2) {
+      nextErrors.name = "Please enter your name (at least 2 characters).";
     }
-
     const emailPattern = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
     const phoneDigits = form.contact.replace(/[\s+\-()]/g, "");
     const isValidEmail = emailPattern.test(form.contact.trim());
     const isValidPhone = /^\d{7,15}$/.test(phoneDigits);
+    if (!form.contact.trim()) {
+      nextErrors.contact = "Please enter an email address or phone number.";
+    } else if (!isValidEmail && !isValidPhone) {
+      nextErrors.contact =
+        "Enter a valid email address or 7–15 digit phone number.";
+    }
+    if (form.subject.trim().length < 2) {
+      nextErrors.subject = "Please add a brief subject.";
+    }
+    if (form.message.trim().length < 5) {
+      nextErrors.message = "Please write a message (at least 5 characters).";
+    }
 
-    if (!isValidEmail && !isValidPhone) {
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) {
       setStatus({
         type: "error",
-        text: "Please enter a valid email address or phone number.",
+        text: "Please fix the highlighted fields before sending.",
       });
       return;
     }
@@ -85,6 +99,7 @@ export default function Contact() {
       return;
     }
 
+    submittingRef.current = true;
     setSending(true);
     setStatus({ type: "", text: "" });
 
@@ -147,6 +162,7 @@ export default function Contact() {
       });
     }
 
+    submittingRef.current = false;
     setSending(false);
   };
 
@@ -265,10 +281,18 @@ export default function Contact() {
                         className="h-4 w-4 text-[#E4405F]"
                         aria-hidden="true"
                       />
-                    ) : item.img && getSafeHref(item.img) ? (
+                    ) : item.img &&
+                      getSafeHref(item.img) &&
+                      !brokenIcons[item.id] ? (
                       <img
                         src={getSafeHref(item.img)}
-                        alt={item.title}
+                        alt=""
+                        onError={() =>
+                          setBrokenIcons((prev) => ({
+                            ...prev,
+                            [item.id]: true,
+                          }))
+                        }
                         className="h-4 w-4 rounded-full object-cover"
                       />
                     ) : null}
@@ -282,7 +306,11 @@ export default function Contact() {
           {/* Right: Form */}
           <ScrollReveal delay={0.05} className="lg:col-span-7">
             <SpotlightCard className="studio-panel p-6 sm:p-8">
-              <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+              <form
+                onSubmit={handleSubmit}
+                noValidate
+                className="flex flex-col gap-4"
+              >
                 <h2 className="font-display text-2xl font-bold text-[#EAE4D5]">
                   SEND A MESSAGE
                 </h2>
@@ -313,9 +341,23 @@ export default function Contact() {
                       placeholder="Jane Doe"
                       value={form.name}
                       onChange={handleChange}
+                      disabled={sending}
                       required
-                      className="w-full border border-white/15 bg-white/[0.02] px-3.5 py-2.5 text-sm text-[#EAE4D5] placeholder-[#EAE4D5]/35 outline-none transition focus:border-[#E8470A]"
+                      aria-invalid={Boolean(fieldErrors.name)}
+                      aria-describedby={
+                        fieldErrors.name ? "contact-name-error" : undefined
+                      }
+                      className="w-full border border-white/15 bg-white/[0.02] px-3.5 py-2.5 text-sm text-[#EAE4D5] placeholder-[#EAE4D5]/45 outline-none transition focus:border-[#E8470A] disabled:opacity-60"
                     />
+                    {fieldErrors.name && (
+                      <p
+                        id="contact-name-error"
+                        role="alert"
+                        className="mt-1 text-xs text-rose-400"
+                      >
+                        {fieldErrors.name}
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -332,9 +374,23 @@ export default function Contact() {
                       placeholder="recruiter@company.com"
                       value={form.contact}
                       onChange={handleChange}
+                      disabled={sending}
                       required
-                      className="w-full border border-white/15 bg-white/[0.02] px-3.5 py-2.5 text-sm text-[#EAE4D5] placeholder-[#EAE4D5]/35 outline-none transition focus:border-[#E8470A]"
+                      aria-invalid={Boolean(fieldErrors.contact)}
+                      aria-describedby={
+                        fieldErrors.contact ? "contact-info-error" : undefined
+                      }
+                      className="w-full border border-white/15 bg-white/[0.02] px-3.5 py-2.5 text-sm text-[#EAE4D5] placeholder-[#EAE4D5]/45 outline-none transition focus:border-[#E8470A] disabled:opacity-60"
                     />
+                    {fieldErrors.contact && (
+                      <p
+                        id="contact-info-error"
+                        role="alert"
+                        className="mt-1 text-xs text-rose-400"
+                      >
+                        {fieldErrors.contact}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -352,9 +408,23 @@ export default function Contact() {
                     placeholder="Frontend / MERN Developer Opportunity"
                     value={form.subject}
                     onChange={handleChange}
+                    disabled={sending}
                     required
-                    className="w-full border border-white/15 bg-white/[0.02] px-3.5 py-2.5 text-sm text-[#EAE4D5] placeholder-[#EAE4D5]/35 outline-none transition focus:border-[#E8470A]"
+                    aria-invalid={Boolean(fieldErrors.subject)}
+                    aria-describedby={
+                      fieldErrors.subject ? "contact-subject-error" : undefined
+                    }
+                    className="w-full border border-white/15 bg-white/[0.02] px-3.5 py-2.5 text-sm text-[#EAE4D5] placeholder-[#EAE4D5]/45 outline-none transition focus:border-[#E8470A] disabled:opacity-60"
                   />
+                  {fieldErrors.subject && (
+                    <p
+                      id="contact-subject-error"
+                      role="alert"
+                      className="mt-1 text-xs text-rose-400"
+                    >
+                      {fieldErrors.subject}
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -371,9 +441,23 @@ export default function Contact() {
                     placeholder="Write your message here..."
                     value={form.message}
                     onChange={handleChange}
+                    disabled={sending}
                     required
-                    className="w-full resize-y border border-white/15 bg-white/[0.02] px-3.5 py-2.5 text-sm text-[#EAE4D5] placeholder-[#EAE4D5]/35 outline-none transition focus:border-[#E8470A]"
+                    aria-invalid={Boolean(fieldErrors.message)}
+                    aria-describedby={
+                      fieldErrors.message ? "contact-message-error" : undefined
+                    }
+                    className="w-full resize-y border border-white/15 bg-white/[0.02] px-3.5 py-2.5 text-sm text-[#EAE4D5] placeholder-[#EAE4D5]/45 outline-none transition focus:border-[#E8470A] disabled:opacity-60"
                   />
+                  {fieldErrors.message && (
+                    <p
+                      id="contact-message-error"
+                      role="alert"
+                      className="mt-1 text-xs text-rose-400"
+                    >
+                      {fieldErrors.message}
+                    </p>
+                  )}
                 </div>
 
                 <button

@@ -12,16 +12,17 @@ function hasControlCharsOrBackslash(value) {
 
 function isAllowedUrl(
   raw,
-  {
-    protocols = ["http:", "https:"],
-    allowRootRelative = false,
-  } = {}
+  { protocols = ["http:", "https:"], allowRootRelative = false } = {}
 ) {
   if (typeof raw !== "string") return false;
   const trimmed = raw.trim();
   if (!trimmed) return true;
   if (hasControlCharsOrBackslash(trimmed)) return false;
-  if (allowRootRelative && trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+  if (
+    allowRootRelative &&
+    trimmed.startsWith("/") &&
+    !trimmed.startsWith("//")
+  ) {
     return true;
   }
   try {
@@ -187,9 +188,22 @@ export const voteSchema = z.object({
   voterId: z.string().max(128).optional().default(""),
 });
 
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
 export const contactSchema = z.object({
   name: z.string().trim().min(2).max(120),
-  contact: z.string().trim().min(5).max(160),
+  contact: z
+    .string()
+    .trim()
+    .min(5)
+    .max(160)
+    .refine(
+      (val) => {
+        const digits = val.replace(/[\s+\-()]/g, "");
+        return EMAIL_RE.test(val) || /^\d{7,15}$/.test(digits);
+      },
+      { message: "Please provide a valid email address or phone number" }
+    ),
   subject: z.string().trim().min(2).max(200),
   message: z.string().trim().min(5).max(4000),
   botcheck: z.string().optional().default(""),
@@ -221,7 +235,9 @@ export const educationSchema = z.object({
   board: z.string().default(""),
   scoreValue: z.string().min(1),
   year: z.string().min(2),
-  iconType: z.enum(["university", "graduation", "school"]).default("university"),
+  iconType: z
+    .enum(["university", "graduation", "school"])
+    .default("university"),
   sortOrder: z.number().int().default(0),
 });
 

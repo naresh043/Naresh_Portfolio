@@ -24,17 +24,33 @@ router.get(
       posts,
       analyticsRows,
     ] = await Promise.all([
-      Profile.findOne({ singletonKey: "primary" }).lean(),
-      Project.find({ published: true }).sort({ sortOrder: 1, order: 1 }).lean(),
+      Profile.findOne({ singletonKey: "primary" })
+        .select("-avatarPublicId -resumePublicId -__v")
+        .lean(),
+      Project.find({ published: true })
+        .select("-imagePublicId -gallery.publicId -__v")
+        .sort({ sortOrder: 1, order: 1 })
+        .lean(),
       Certificate.find({ published: true })
+        .select("-imagePublicId -__v")
         .sort({ sortOrder: 1, date: -1 })
         .lean(),
-      Skill.find().sort({ sortOrder: 1 }).lean(),
-      ArchitectureLayer.find().sort({ sortOrder: 1, step: 1 }).lean(),
-      Experience.find().sort({ sortOrder: 1 }).lean(),
-      Education.find().sort({ sortOrder: 1 }).lean(),
-      Post.find({ published: true }).sort({ sortOrder: 1, date: -1 }).lean(),
-      Analytics.find().lean(),
+      Skill.find().select("-__v").sort({ sortOrder: 1 }).lean(),
+      ArchitectureLayer.find()
+        .select("-__v")
+        .sort({ sortOrder: 1, step: 1 })
+        .lean(),
+      Experience.find().select("-__v").sort({ sortOrder: 1 }).lean(),
+      Education.find().select("-__v").sort({ sortOrder: 1 }).lean(),
+      Post.find({ published: true })
+        .select("-__v")
+        .sort({ sortOrder: 1, date: -1 })
+        .lean(),
+      Analytics.find()
+        .select("metricKey count -_id")
+        .sort({ count: -1 })
+        .limit(200)
+        .lean(),
     ]);
 
     const analyticsCounts = Object.fromEntries(

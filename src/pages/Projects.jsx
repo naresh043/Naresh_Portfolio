@@ -29,12 +29,32 @@ import { getSafeHref } from "../utils/safeUrl";
 
 export default function Projects() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [category, setCategory] = useState("All");
-  const [query, setQuery] = useState("");
-  const [viewMode, setViewMode] = useState("grid");
   const [spotlightIndex, setSpotlightIndex] = useState(0);
+  const [brokenImages, setBrokenImages] = useState({});
   const quickViewRef = useRef(null);
   const projects = useProjects();
+
+  const category = searchParams.get("category") || "All";
+  const query = searchParams.get("q") || "";
+  const viewMode =
+    searchParams.get("view") === "spotlight" ? "spotlight" : "grid";
+
+  const updateFilterParam = useCallback(
+    (key, value, defaultValue = "") => {
+      const next = new URLSearchParams(searchParams);
+      if (!value || value === defaultValue) {
+        next.delete(key);
+      } else {
+        next.set(key, value);
+      }
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams]
+  );
+
+  const markBroken = useCallback((id) => {
+    setBrokenImages((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+  }, []);
 
   const activeProjectId = searchParams.get("project");
   const activeProject = useMemo(
@@ -127,7 +147,7 @@ export default function Projects() {
               <button
                 type="button"
                 aria-pressed={viewMode === "grid"}
-                onClick={() => setViewMode("grid")}
+                onClick={() => updateFilterParam("view", "grid", "grid")}
                 className={`font-mono-code inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold tracking-wider uppercase transition ${
                   viewMode === "grid"
                     ? "bg-[#c83a06] text-white"
@@ -140,7 +160,7 @@ export default function Projects() {
               <button
                 type="button"
                 aria-pressed={viewMode === "spotlight"}
-                onClick={() => setViewMode("spotlight")}
+                onClick={() => updateFilterParam("view", "spotlight", "grid")}
                 className={`font-mono-code inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold tracking-wider uppercase transition ${
                   viewMode === "spotlight"
                     ? "bg-[#c83a06] text-white"
@@ -167,7 +187,7 @@ export default function Projects() {
                 type="button"
                 aria-pressed={category === cat}
                 onClick={() => {
-                  setCategory(cat);
+                  updateFilterParam("category", cat, "All");
                   setSpotlightIndex(0);
                 }}
                 className={`font-mono-code border px-3.5 py-1.5 text-[11px] font-semibold tracking-wider uppercase transition ${
@@ -188,7 +208,7 @@ export default function Projects() {
               aria-label="Filter projects by tech or name"
               value={query}
               onChange={(e) => {
-                setQuery(e.target.value);
+                updateFilterParam("q", e.target.value, "");
                 setSpotlightIndex(0);
               }}
               placeholder="Filter by tech or project name..."
@@ -200,13 +220,18 @@ export default function Projects() {
         {filtered.length === 0 ? (
           <div className="studio-panel mt-10 p-10 text-center">
             <p className="text-base font-medium text-[#EAE4D5]/80">
-              No projects matched “{query}”.
+              {query.trim()
+                ? `No projects matched “${query.trim()}”.`
+                : `No projects found in “${category}”.`}
             </p>
             <button
               type="button"
               onClick={() => {
-                setCategory("All");
-                setQuery("");
+                const next = new URLSearchParams(searchParams);
+                next.delete("category");
+                next.delete("q");
+                setSearchParams(next, { replace: true });
+                setSpotlightIndex(0);
               }}
               className="font-mono-code mt-4 bg-[#c83a06] px-4 py-2 text-xs font-semibold tracking-wider text-white uppercase hover:bg-[#a83004]"
             >
@@ -227,10 +252,13 @@ export default function Projects() {
                       to={`/projects/${project.slug}`}
                       className="relative block aspect-[16/10] overflow-hidden bg-[#111]"
                     >
-                      {project.image && getSafeHref(project.image) ? (
+                      {project.image &&
+                      getSafeHref(project.image) &&
+                      !brokenImages[project.id] ? (
                         <ScrollParallaxImage
                           src={getSafeHref(project.image)}
                           alt={`${project.title} — ${project.badge} (${project.tech.slice(0, 3).join(", ")}) by Naresh Sanjeev`}
+                          onError={() => markBroken(project.id)}
                         />
                       ) : (
                         <ProjectPlaceholder
@@ -349,10 +377,12 @@ export default function Projects() {
                 >
                   <div className="relative aspect-[16/10] bg-[#111] lg:col-span-6 lg:aspect-auto">
                     {currentSpotlight.image &&
-                    getSafeHref(currentSpotlight.image) ? (
+                    getSafeHref(currentSpotlight.image) &&
+                    !brokenImages[currentSpotlight.id] ? (
                       <img
                         src={getSafeHref(currentSpotlight.image)}
                         alt={currentSpotlight.title}
+                        onError={() => markBroken(currentSpotlight.id)}
                         className="h-full w-full object-cover"
                       />
                     ) : (
@@ -505,10 +535,13 @@ export default function Projects() {
               </div>
 
               <div className="mt-5 aspect-[16/9] overflow-hidden border border-white/10 bg-[#0a0a0a]">
-                {activeProject.image && getSafeHref(activeProject.image) ? (
+                {activeProject.image &&
+                getSafeHref(activeProject.image) &&
+                !brokenImages[activeProject.id] ? (
                   <img
                     src={getSafeHref(activeProject.image)}
                     alt={activeProject.title}
+                    onError={() => markBroken(activeProject.id)}
                     className="h-full w-full object-cover"
                   />
                 ) : (

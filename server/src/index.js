@@ -57,6 +57,16 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
+app.use("/api", (req, res, next) => {
+  if (req.path === "/health") return next();
+  if (mongoose.connection.readyState !== 1) {
+    return res.status(503).json({
+      message: "Database temporarily unavailable. Please try again shortly.",
+    });
+  }
+  return next();
+});
+
 app.use("/api/auth", authRoutes);
 app.use("/api/portfolio", portfolioRoutes);
 app.use("/api/projects", projectRoutes);

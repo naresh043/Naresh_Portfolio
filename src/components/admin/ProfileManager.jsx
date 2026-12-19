@@ -541,10 +541,44 @@ export default function ProfileManager() {
   const queryClient = useQueryClient();
   const fallbackProfile = useProfile();
 
-  const { data: dbProfile } = useQuery({
+  const {
+    data: dbProfile,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["admin-profile"],
     queryFn: adminApi.getProfile,
   });
+
+  if (isLoading) {
+    return (
+      <div className="py-10 text-center text-sm text-[#EAE4D5]/65">
+        Loading profile settings...
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div
+        role="alert"
+        className="studio-panel space-y-3 border-rose-500/40 bg-rose-500/10 p-6 text-center"
+      >
+        <p className="text-sm text-rose-200">
+          Could not load live profile from the API. Editing is paused to avoid
+          overwriting database values with static fallback data.
+        </p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="font-mono-code bg-[#c83a06] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#a83004]"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   const activeProfile = dbProfile || fallbackProfile;
   const formKey = `${activeProfile?._id || "static"}-${activeProfile?.updatedAt || ""}`;
