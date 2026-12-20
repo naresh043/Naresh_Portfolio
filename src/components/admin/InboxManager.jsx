@@ -1,13 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import {
-  Archive,
-  CheckCheck,
-  Mail,
-  MailOpen,
-  Trash2,
-} from "lucide-react";
+import { Archive, CheckCheck, Mail, MailOpen, Trash2 } from "lucide-react";
 import { adminApi, formatApiError } from "../../services/api";
 
 const STATUS_FILTERS = ["all", "new", "read", "archived"];
@@ -15,8 +9,9 @@ const STATUS_FILTERS = ["all", "new", "read", "archived"];
 export default function InboxManager() {
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState("all");
+  const [busyId, setBusyId] = useState(null);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["admin-inbox"],
     queryFn: adminApi.getContactMessages,
   });
@@ -37,23 +32,29 @@ export default function InboxManager() {
   };
 
   const handleStatus = async (id, status) => {
+    setBusyId(id);
     try {
       await adminApi.updateContactStatus(id, status);
       toast.success(`Marked as ${status}`);
       await refreshInbox();
     } catch (err) {
       toast.error(formatApiError(err, "Failed to update status"));
+    } finally {
+      setBusyId(null);
     }
   };
 
   const handleDelete = async (id, name) => {
     if (!window.confirm(`Delete inquiry from "${name}"?`)) return;
+    setBusyId(id);
     try {
       await adminApi.deleteContactMessage(id);
       toast.success("Inquiry deleted");
       await refreshInbox();
     } catch (err) {
       toast.error(formatApiError(err, "Failed to delete inquiry"));
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -75,11 +76,12 @@ export default function InboxManager() {
             <button
               key={s}
               type="button"
+              aria-pressed={filter === s}
               onClick={() => setFilter(s)}
               className={`font-mono-code border px-3 py-1.5 text-[11px] font-semibold uppercase transition ${
                 filter === s
-                  ? "border-[#E8470A] bg-[#E8470A] text-white"
-                  : "border-white/15 bg-white/[0.02] text-[#EAE4D5]/70 hover:border-white/35"
+                  ? "border-[#E8470A] bg-[#c83a06] text-white"
+                  : "border-white/15 bg-white/[0.02] text-[#EAE4D5]/75 hover:border-white/35"
               }`}
             >
               {s}
@@ -89,8 +91,24 @@ export default function InboxManager() {
       </div>
 
       {isLoading ? (
-        <div className="py-10 text-center text-sm text-[#EAE4D5]/60">
+        <div className="py-10 text-center text-sm text-[#EAE4D5]/65">
           Loading inquiries...
+        </div>
+      ) : isError ? (
+        <div
+          role="alert"
+          className="studio-panel space-y-3 border-rose-500/40 bg-rose-500/10 p-6 text-center"
+        >
+          <p className="text-sm text-rose-200">
+            Could not load contact inquiries from the API.
+          </p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="font-mono-code bg-[#c83a06] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#a83004]"
+          >
+            Retry
+          </button>
         </div>
       ) : filtered.length === 0 ? (
         <div className="studio-panel p-10 text-center text-sm text-[#EAE4D5]/60">
@@ -148,8 +166,9 @@ export default function InboxManager() {
                   {item.status !== "read" && (
                     <button
                       type="button"
+                      disabled={busyId === item._id}
                       onClick={() => handleStatus(item._id, "read")}
-                      className="font-mono-code inline-flex items-center gap-1 border border-emerald-500/35 px-2.5 py-1 text-[11px] text-emerald-300 uppercase hover:bg-emerald-500/10"
+                      className="font-mono-code inline-flex items-center gap-1 border border-emerald-500/35 px-2.5 py-1 text-[11px] text-emerald-300 uppercase hover:bg-emerald-500/10 disabled:opacity-50"
                     >
                       <CheckCheck className="h-3.5 w-3.5" /> Read
                     </button>
@@ -157,24 +176,27 @@ export default function InboxManager() {
                   {item.status !== "archived" ? (
                     <button
                       type="button"
+                      disabled={busyId === item._id}
                       onClick={() => handleStatus(item._id, "archived")}
-                      className="font-mono-code inline-flex items-center gap-1 border border-white/15 px-2.5 py-1 text-[11px] text-[#EAE4D5]/75 uppercase hover:border-white/40"
+                      className="font-mono-code inline-flex items-center gap-1 border border-white/15 px-2.5 py-1 text-[11px] text-[#EAE4D5]/75 uppercase hover:border-white/40 disabled:opacity-50"
                     >
                       <Archive className="h-3.5 w-3.5" /> Archive
                     </button>
                   ) : (
                     <button
                       type="button"
+                      disabled={busyId === item._id}
                       onClick={() => handleStatus(item._id, "new")}
-                      className="font-mono-code inline-flex items-center gap-1 border border-white/15 px-2.5 py-1 text-[11px] text-[#EAE4D5]/75 uppercase hover:border-[#E8470A]"
+                      className="font-mono-code inline-flex items-center gap-1 border border-white/15 px-2.5 py-1 text-[11px] text-[#EAE4D5]/75 uppercase hover:border-[#E8470A] disabled:opacity-50"
                     >
                       <MailOpen className="h-3.5 w-3.5" /> Reopen
                     </button>
                   )}
                   <button
                     type="button"
+                    disabled={busyId === item._id}
                     onClick={() => handleDelete(item._id, item.name)}
-                    className="font-mono-code inline-flex items-center gap-1 border border-rose-500/30 px-2.5 py-1 text-[11px] text-rose-400 uppercase hover:bg-rose-500/10"
+                    className="font-mono-code inline-flex items-center gap-1 border border-rose-500/30 px-2.5 py-1 text-[11px] text-rose-400 uppercase hover:bg-rose-500/10 disabled:opacity-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" /> Delete
                   </button>

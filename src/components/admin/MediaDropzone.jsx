@@ -2,7 +2,10 @@ import { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import { UploadCloud, Loader2, X, FileText } from "lucide-react";
 import { toast } from "sonner";
-import { uploadMediaFile } from "../../services/api";
+import { formatApiError, uploadMediaFile } from "../../services/api";
+import { getSafeHref } from "../../utils/safeUrl";
+
+const MAX_FILE_BYTES = 10 * 1024 * 1024; // Matches server Multer 10 MB limit
 
 export default function MediaDropzone({
   folder = "general",
@@ -13,6 +16,7 @@ export default function MediaDropzone({
   label = "Upload Media",
 }) {
   const [uploading, setUploading] = useState(false);
+  const [brokenUrl, setBrokenUrl] = useState("");
 
   const onDrop = useCallback(
     async (acceptedFiles) => {
@@ -25,12 +29,30 @@ export default function MediaDropzone({
         onUploaded({ url: res.url, publicId: res.publicId });
         toast.success("Uploaded to Cloudinary");
       } catch (err) {
-        toast.error(err.response?.data?.message || "Upload failed");
+        toast.error(formatApiError(err, "Upload failed"));
       } finally {
         setUploading(false);
       }
     },
     [folder, onUploaded]
+  );
+
+  const onDropRejected = useCallback(
+    (rejections) => {
+      const firstErr = rejections?.[0]?.errors?.[0];
+      if (firstErr?.code === "file-too-large") {
+        toast.error("File exceeds the 10 MB upload limit.");
+      } else if (firstErr?.code === "file-invalid-type") {
+        toast.error(
+          acceptType === "pdf"
+            ? "Unsupported file type. Upload a PDF file."
+            : "Unsupported file type. Upload JPG, PNG, or WebP."
+        );
+      } else {
+        toast.error(firstErr?.message || "Selected file was rejected.");
+      }
+    },
+    [acceptType]
   );
 
   const accept =
@@ -44,10 +66,14 @@ export default function MediaDropzone({
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
+    onDropRejected,
     accept,
+    maxSize: MAX_FILE_BYTES,
     multiple: false,
     disabled: uploading,
   });
+
+  const safeValue = value ? getSafeHref(value) : "";
 
   return (
     <div className="space-y-2">
@@ -58,8 +84,9 @@ export default function MediaDropzone({
         {value && onClear && (
           <button
             type="button"
+            disabled={uploading}
             onClick={onClear}
-            className="font-mono-code inline-flex items-center gap-1 text-[10px] text-rose-400 uppercase hover:underline"
+            className="font-mono-code inline-flex items-center gap-1 text-[10px] text-rose-400 uppercase hover:underline disabled:opacity-50"
           >
             <X className="h-3 w-3" /> Remove
           </button>
@@ -72,7 +99,7 @@ export default function MediaDropzone({
           isDragActive
             ? "border-[#E8470A] bg-[#E8470A]/10"
             : "border-white/20 bg-white/[0.02] hover:border-[#E8470A]/60"
-        }`}
+        } ${uploading ? "cursor-not-allowed opacity-70" : ""}`}
       >
         <input {...getInputProps()} />
         {uploading ? (
@@ -86,28 +113,33 @@ export default function MediaDropzone({
             <p className="text-xs text-[#EAE4D5]/75">
               {isDragActive
                 ? "Drop file here..."
-                : `Drag & drop ${acceptType === "pdf" ? "PDF" : "JPG / PNG / WebP"} or click to browse`}
+                : `Drag & drop ${acceptType === "pdf" ? "PDF" : "JPG / PNG / WebP"} (max 10 MB) or click to browse`}
             </p>
           </div>
         )}
       </div>
 
-      {value && (
+      {safeValue && (
         <div className="border border-white/10 bg-black/40 p-2">
           {acceptType === "pdf" ? (
             <a
-              href={value}
+              href={safeValue}
               target="_blank"
               rel="noopener noreferrer"
               className="font-mono-code flex items-center gap-2 text-xs text-[#E8470A] hover:underline"
             >
-              <FileText className="h-4 w-4" />
+              <FileText className="h-4 w-4 shrink-0" />
               <span className="truncate">{value}</span>
             </a>
+          ) : brokenUrl === safeValue ? (
+            <p className="py-4 text-center font-mono-code text-[11px] text-[#EAE4D5]/60">
+              Preview unavailable — verify image URL.
+            </p>
           ) : (
             <img
-              src={value}
+              src={safeValue}
               alt="Uploaded preview"
+              onError={() => setBrokenUrl(safeValue)}
               className="h-28 w-full object-contain"
             />
           )}

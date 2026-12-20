@@ -6,7 +6,9 @@ import {
   useMemo,
   useState,
 } from "react";
+import { toast } from "sonner";
 import {
+  AUTH_EXPIRED_EVENT,
   TOKEN_STORAGE_KEY,
   fetchAdminMe,
   isApiConfigured,
@@ -80,6 +82,17 @@ export function AuthProvider({ children }) {
     }
     setToken(null);
     setUser(null);
+  }, []);
+
+  useEffect(() => {
+    const onExpired = () => {
+      setToken(null);
+      setUser(null);
+      setChecking(false);
+      toast.error("Admin session expired. Please sign in again.");
+    };
+    window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
   }, []);
 
   const value = useMemo(

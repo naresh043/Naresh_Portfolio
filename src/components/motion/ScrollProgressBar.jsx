@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   AnimatePresence,
   motion,
@@ -14,6 +14,8 @@ export default function ScrollProgressBar() {
   const { scrollTo } = useLenis();
   const [percent, setPercent] = useState(0);
   const [showTop, setShowTop] = useState(false);
+  const percentRef = useRef(0);
+  const showTopRef = useRef(false);
 
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 180,
@@ -22,11 +24,19 @@ export default function ScrollProgressBar() {
   });
 
   useMotionValueEvent(scrollYProgress, "change", (v) => {
-    setPercent(Math.min(100, Math.max(0, Math.round(v * 100))));
+    const next = Math.min(100, Math.max(0, Math.round(v * 20) * 5));
+    if (percentRef.current !== next) {
+      percentRef.current = next;
+      setPercent(next);
+    }
   });
 
   useMotionValueEvent(scrollY, "change", (y) => {
-    setShowTop(y > 240);
+    const next = y > 240;
+    if (showTopRef.current !== next) {
+      showTopRef.current = next;
+      setShowTop(next);
+    }
   });
 
   return (

@@ -1,9 +1,10 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AnimatePresence,
   motion,
   useMotionValueEvent,
+  useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
@@ -34,6 +35,7 @@ import profileImg from "../assets/naresh-portrait.jpg";
 import { useProfile, useProjects } from "../hooks/usePortfolioData";
 import { getSafeHref } from "../utils/safeUrl";
 import { trackSessionHit } from "../utils/analytics";
+import { copyToClipboard } from "../utils/clipboard";
 
 const STACK_STAGES = [
   {
@@ -113,6 +115,7 @@ function ScrubWord({ word, index, total, progress }) {
 
 export default function Home() {
   const { scrollTo } = useLenis();
+  const shouldReduceMotion = useReducedMotion();
   const profile = useProfile();
   const projects = useProjects();
 
@@ -160,7 +163,18 @@ export default function Home() {
 
   const watermarkDrift = useTransform(statementProgress, [0, 1], [50, -35]);
 
-  const featuredProjects = projects.filter((p) => p.featured);
+  const markedFeatured = useMemo(
+    () => projects.filter((p) => p.featured && p.published !== false),
+    [projects]
+  );
+  const featuredProjects = useMemo(
+    () =>
+      markedFeatured.length > 0
+        ? markedFeatured
+        : projects.filter((p) => p.published !== false).slice(0, 3),
+    [markedFeatured, projects]
+  );
+  const isFallbackFeatured = markedFeatured.length === 0;
   const currentStage = STACK_STAGES[activeStage];
   const [copiedEmail, setCopiedEmail] = useState(false);
 
@@ -181,13 +195,10 @@ export default function Home() {
   const handleCopyEmail = async (e) => {
     e.preventDefault();
     e.stopPropagation();
-    try {
-      await navigator.clipboard.writeText(profile.email);
+    const ok = await copyToClipboard(profile.email, "Email");
+    if (ok) {
       setCopiedEmail(true);
-      toast.success("Email copied to clipboard");
       setTimeout(() => setCopiedEmail(false), 1800);
-    } catch {
-      toast.error("Unable to copy email");
     }
   };
 
@@ -213,7 +224,7 @@ export default function Home() {
         <section
           id="hero"
           ref={heroRef}
-          className="dot-grid-bg relative z-0 flex min-h-[calc(100dvh-57px)] flex-col justify-between overflow-hidden bg-[#0a0a0a] px-4 py-6 sm:px-8 lg:sticky lg:top-[57px] lg:py-10"
+          className="dot-grid-bg relative z-0 flex min-h-[calc(100dvh-var(--nav-height))] flex-col justify-between overflow-hidden bg-[#0a0a0a] px-4 py-6 sm:px-8 lg:sticky lg:top-[var(--nav-height)] lg:py-10"
         >
           {/* Corner Reticles */}
           <span
@@ -257,13 +268,13 @@ export default function Home() {
           </div>
 
           {/* Top telemetry bar */}
-          <div className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between font-mono-code text-[10px] tracking-[0.22em] text-[#EAE4D5]/55 uppercase">
+          <div className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between font-mono-code text-[10px] tracking-[0.22em] text-[#EAE4D5]/70 uppercase">
             <span className="inline-flex items-center gap-2">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
               {profile.availability}
             </span>
             <span className="hidden sm:inline">
-              14.6819° N • 77.6006° E {"//"} INDIA
+              {profile.location || "Bengaluru, India"}
             </span>
           </div>
 
@@ -294,15 +305,14 @@ export default function Home() {
                 <span className="hidden h-px w-8 bg-gradient-to-l from-transparent to-[#E8470A] sm:block" />
               </div>
 
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#EAE4D5]/65 sm:text-base">
-                {profile.tagline} Experienced with React, Redux Toolkit, RTK
-                Query, Node.js, Express, MongoDB, and 4-role JWT RBAC.
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#EAE4D5]/70 sm:text-base">
+                {profile.tagline}
               </p>
 
               <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 lg:justify-start">
                 <Link
                   to="/projects"
-                  className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-4 py-2.5 text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#ff5719] sm:px-5 sm:py-3"
+                  className="font-mono-code inline-flex items-center gap-2 bg-[#c83a06] px-4 py-2.5 text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#a83004] sm:px-5 sm:py-3"
                 >
                   Explore Projects ({projects.length})
                   <ArrowRight className="h-4 w-4" />
@@ -339,7 +349,7 @@ export default function Home() {
               <CurvedLoop />
 
               <motion.div
-                animate={{ y: [0, -7, 0] }}
+                animate={shouldReduceMotion ? {} : { y: [0, -7, 0] }}
                 transition={{
                   duration: 5,
                   repeat: Infinity,
@@ -362,10 +372,10 @@ export default function Home() {
           </motion.div>
 
           {/* Bottom HUD */}
-          <div className="relative z-10 mx-auto flex w-full max-w-7xl items-end justify-between font-mono-code text-[10px] tracking-[0.22em] text-[#EAE4D5]/55 uppercase">
+          <div className="relative z-10 mx-auto flex w-full max-w-7xl items-end justify-between font-mono-code text-[10px] tracking-[0.22em] text-[#EAE4D5]/70 uppercase">
             <div>
-              <span className="text-[#E8470A]">ROLE {"//"}</span> FULL-STACK MERN
-              DEVELOPER
+              <span className="text-[#E8470A]">ROLE {"//"}</span> FULL-STACK
+              MERN DEVELOPER
             </div>
 
             <button
@@ -388,8 +398,9 @@ export default function Home() {
             <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-8 md:flex-row md:items-end">
               <div>
                 <p className="font-mono-code text-[11px] tracking-[0.26em] text-[#E8470A] uppercase">
-                  01 / STUDIO ARCHIVE • FEATURED ({featuredProjects.length} OF{" "}
-                  {projects.length})
+                  01 / STUDIO ARCHIVE •{" "}
+                  {isFallbackFeatured ? "LATEST" : "FEATURED"} (
+                  {featuredProjects.length} OF {projects.length})
                 </p>
                 <h2 className="font-display mt-2 text-4xl font-black text-[#EAE4D5] sm:text-6xl">
                   THINGS I SHIPPED, NOT JUST BUILT.
@@ -476,9 +487,9 @@ export default function Home() {
                       to={`/projects/${project.slug}`}
                       className="group relative block aspect-[16/10] overflow-hidden border border-white/10 bg-[#111] lg:col-span-6"
                     >
-                      {project.image ? (
+                      {project.image && getSafeHref(project.image) ? (
                         <ScrollParallaxImage
-                          src={project.image}
+                          src={getSafeHref(project.image)}
                           alt={project.title}
                         />
                       ) : (
@@ -504,9 +515,9 @@ export default function Home() {
       {/* ================= ACT 02: UNIFIED RESPONSIVE PINNED STACK BREAKDOWN (MOBILE + DESKTOP) ================= */}
       <section
         ref={stackSectionRef}
-        className="relative z-10 h-[230vh] border-t border-white/10 bg-[#0a0a0a] md:h-[280vh]"
+        className="relative z-10 h-[210vh] border-t border-white/10 bg-[#0a0a0a] md:h-[260vh]"
       >
-        <div className="sticky top-[57px] mx-auto flex h-[calc(100dvh-57px)] max-w-7xl flex-col justify-between overflow-hidden px-4 py-5 sm:px-8 md:py-10">
+        <div className="sticky top-[var(--nav-height)] mx-auto flex h-[calc(100dvh-var(--nav-height))] max-w-7xl flex-col justify-between overflow-hidden px-4 py-5 sm:px-8 md:py-10">
           {/* Header + Interactive Pills + Mobile Horizontal Progress Bar */}
           <div>
             <div className="flex flex-col justify-between gap-3 border-b border-white/10 pb-4 sm:flex-row sm:items-end">
@@ -549,16 +560,22 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <div
+                role="tablist"
+                aria-label="Stack breakdown stages"
+                className="flex flex-wrap items-center gap-1.5 sm:gap-2"
+              >
                 {STACK_STAGES.map((st, idx) => (
                   <button
                     key={st.index}
                     type="button"
+                    role="tab"
+                    aria-selected={activeStage === idx}
                     onClick={() => jumpToStage(idx)}
                     className={`font-mono-code border px-2.5 py-1 text-[10px] tracking-widest uppercase transition sm:px-3 ${
                       activeStage === idx
                         ? "text-white"
-                        : "border-white/10 bg-white/[0.02] text-[#EAE4D5]/55 hover:border-white/30"
+                        : "border-white/15 bg-white/[0.02] text-[#EAE4D5]/70 hover:border-white/35"
                     }`}
                     style={
                       activeStage === idx
@@ -696,8 +713,10 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between border-t border-white/[0.07] pt-3 font-mono-code text-[10px] tracking-[0.18em] text-[#EAE4D5]/45 uppercase">
-            <span className="hidden sm:inline">END-TO-END MERN ARCHITECTURE</span>
+          <div className="flex items-center justify-between border-t border-white/[0.07] pt-3 font-mono-code text-[10px] tracking-[0.18em] text-[#EAE4D5]/65 uppercase">
+            <span className="hidden sm:inline">
+              END-TO-END MERN ARCHITECTURE
+            </span>
             <Link to="/skills" className="text-[#E8470A] hover:underline">
               EXPLORE SYSTEM ARCHITECTURE →
             </Link>
@@ -922,10 +941,7 @@ export default function Home() {
             </a>
 
             <a
-              href={getSafeHref(
-                xSocial?.url,
-                "https://x.com/nareshsanjeev07"
-              )}
+              href={getSafeHref(xSocial?.url, "https://x.com/nareshsanjeev07")}
               target="_blank"
               rel="noopener noreferrer"
               className="group flex w-full items-center justify-between gap-3 py-5 transition"

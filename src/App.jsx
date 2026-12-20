@@ -63,6 +63,9 @@ export default function App() {
   return (
     <LenisProvider enabled={!isAdminRoute} paused={paletteOpen}>
       <div className="flex min-h-screen flex-col bg-[#0a0a0a] text-[#EAE4D5]">
+        <a href="#main-content" className="skip-link">
+          Skip to main content
+        </a>
         {!isAdminRoute && (
           <>
             <ScrollProgressBar />
@@ -77,7 +80,7 @@ export default function App() {
           </>
         )}
 
-        <main className="flex-1">
+        <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
           <ErrorBoundary>
             <Suspense fallback={<PageLoader />}>
               <Routes>

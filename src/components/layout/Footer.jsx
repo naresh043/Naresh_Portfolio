@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Command } from "lucide-react";
-import { useApiStatus, useProfile } from "../../hooks/usePortfolioData";
+import { useProfile } from "../../hooks/usePortfolioData";
 import { getSafeHref } from "../../utils/safeUrl";
 
 const FOOTER_LINKS = [
@@ -17,7 +17,6 @@ const FOOTER_LINKS = [
 
 function Footer({ onOpenPalette }) {
   const profile = useProfile();
-  const apiStatus = useApiStatus();
 
   return (
     <footer className="no-print relative z-20 border-t border-white/[0.08] bg-[#0a0a0a]">
@@ -33,7 +32,7 @@ function Footer({ onOpenPalette }) {
                 {profile.availability}
               </span>
             </div>
-            <p className="mt-1 text-xs text-[#EAE4D5]/55">{profile.tagline}</p>
+            <p className="mt-1 text-xs text-[#EAE4D5]/65">{profile.tagline}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -60,7 +59,7 @@ function Footer({ onOpenPalette }) {
           </div>
         </div>
 
-        <div className="flex flex-col justify-between gap-4 border-t border-white/[0.06] pt-5 font-mono-code text-[11px] text-[#EAE4D5]/45 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-4 border-t border-white/[0.06] pt-5 font-mono-code text-[11px] text-[#EAE4D5]/65 sm:flex-row sm:items-center">
           <nav
             aria-label="Footer navigation"
             className="flex flex-wrap gap-x-4 gap-y-2 uppercase"
@@ -76,24 +75,10 @@ function Footer({ onOpenPalette }) {
             ))}
           </nav>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 border border-white/10 bg-white/[0.02] px-2.5 py-1 text-[10px] tracking-[0.16em] text-[#EAE4D5]/70 uppercase">
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  apiStatus.mode === "online"
-                    ? "bg-emerald-400 animate-pulse"
-                    : apiStatus.mode === "fallback"
-                      ? "bg-amber-400"
-                      : "bg-[#E8470A]"
-                }`}
-              />
-              {apiStatus.label}
-            </span>
-            <p>
-              © <span className="text-[#E8470A]">{new Date().getFullYear()}</span>{" "}
-              {profile.brandName.toUpperCase()} — REACT • FRAMER MOTION • LENIS
-            </p>
-          </div>
+          <p>
+            © <span className="text-[#E8470A]">{new Date().getFullYear()}</span>{" "}
+            {profile.brandName.toUpperCase()} — REACT • FRAMER MOTION • LENIS
+          </p>
         </div>
       </div>
     </footer>

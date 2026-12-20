@@ -47,7 +47,12 @@ export default function PostsManager() {
   const [form, setForm] = useState(EMPTY_POST);
   const [saving, setSaving] = useState(false);
 
-  const { data: posts = [], isLoading } = useQuery({
+  const {
+    data: posts = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["admin-posts"],
     queryFn: adminApi.getAllPosts,
   });
@@ -143,15 +148,15 @@ export default function PostsManager() {
             DEV LOG EDITOR
           </h2>
           <p className="text-xs text-[#EAE4D5]/60">
-            Publish technical notes. Wrap inline code in `backticks`, or separate
-            fenced ```js ... ``` code blocks with blank lines.
+            Publish technical notes. Wrap inline code in `backticks`, or
+            separate fenced ```js ... ``` code blocks with blank lines.
           </p>
         </div>
 
         <button
           type="button"
           onClick={openCreate}
-          className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#ff5719]"
+          className="font-mono-code inline-flex items-center gap-2 bg-[#c83a06] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#a83004]"
         >
           <Plus className="h-4 w-4" /> New Note
         </button>
@@ -175,6 +180,7 @@ export default function PostsManager() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <input
               required
+              aria-label="Post Title"
               placeholder="Title"
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
@@ -182,6 +188,7 @@ export default function PostsManager() {
             />
             <input
               required
+              aria-label="Post URL Slug"
               placeholder="Slug (e.g. jwt-rbac-notes)"
               value={form.slug}
               onChange={(e) => setForm({ ...form, slug: e.target.value })}
@@ -191,10 +198,14 @@ export default function PostsManager() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="font-mono-code mb-1.5 block text-[11px] uppercase tracking-wider text-[#EAE4D5]/60">
+              <label
+                htmlFor="post-date"
+                className="font-mono-code mb-1.5 block text-[11px] uppercase tracking-wider text-[#EAE4D5]/70"
+              >
                 Year / Date
               </label>
               <input
+                id="post-date"
                 required
                 placeholder="Year / Date (e.g. 2026)"
                 value={form.date}
@@ -210,7 +221,10 @@ export default function PostsManager() {
               placeholder="e.g. 12 min read"
             />
             <div>
-              <label className="font-mono-code mb-1.5 block text-[11px] uppercase tracking-wider text-[#EAE4D5]/60">
+              <label
+                htmlFor="post-tags"
+                className="font-mono-code mb-1.5 block text-[11px] uppercase tracking-wider text-[#EAE4D5]/70"
+              >
                 Tags (click pills or type CSV)
               </label>
               <div className="mb-2 flex flex-wrap gap-1">
@@ -242,6 +256,7 @@ export default function PostsManager() {
                 })}
               </div>
               <input
+                id="post-tags"
                 placeholder="Tags (comma-separated)"
                 value={form.tagsCsv}
                 onChange={(e) => setForm({ ...form, tagsCsv: e.target.value })}
@@ -253,6 +268,7 @@ export default function PostsManager() {
           <textarea
             required
             rows={2}
+            aria-label="Short Excerpt"
             placeholder="Short Excerpt"
             value={form.excerpt}
             onChange={(e) => setForm({ ...form, excerpt: e.target.value })}
@@ -262,29 +278,44 @@ export default function PostsManager() {
           <textarea
             required
             rows={6}
+            aria-label="Full Article Body"
             placeholder="Full Article Body (separate paragraphs and ```js code blocks ``` with a blank line)"
             value={form.sectionsText}
-            onChange={(e) =>
-              setForm({ ...form, sectionsText: e.target.value })
-            }
+            onChange={(e) => setForm({ ...form, sectionsText: e.target.value })}
             className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
           />
 
-          <label className="flex items-center gap-2 text-xs text-[#EAE4D5]">
-            <input
-              type="checkbox"
-              checked={form.published}
-              onChange={(e) =>
-                setForm({ ...form, published: e.target.checked })
-              }
-            />
-            Published
-          </label>
+          <div className="flex flex-wrap items-center gap-6 text-xs text-[#EAE4D5]">
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={form.published}
+                onChange={(e) =>
+                  setForm({ ...form, published: e.target.checked })
+                }
+              />
+              Published
+            </label>
+            <label className="flex items-center gap-2">
+              <span className="font-mono-code text-[11px] text-[#EAE4D5]/70 uppercase">
+                Sort Order
+              </span>
+              <input
+                type="number"
+                min={0}
+                value={form.sortOrder}
+                onChange={(e) =>
+                  setForm({ ...form, sortOrder: e.target.value })
+                }
+                className="w-20 border border-white/15 bg-black/40 px-2 py-1 text-xs text-[#EAE4D5] outline-none focus:border-[#E8470A]"
+              />
+            </label>
+          </div>
 
           <button
             type="submit"
             disabled={saving}
-            className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-5 py-2.5 text-xs font-semibold text-white uppercase hover:bg-[#ff5719] disabled:opacity-50"
+            className="font-mono-code inline-flex items-center gap-2 bg-[#c83a06] px-5 py-2.5 text-xs font-semibold text-white uppercase hover:bg-[#a83004] disabled:opacity-50"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
             {editingId ? "Save Changes" : "Publish Note"}
@@ -293,8 +324,28 @@ export default function PostsManager() {
       )}
 
       {isLoading ? (
-        <div className="py-10 text-center text-sm text-[#EAE4D5]/60">
+        <div className="py-10 text-center text-sm text-[#EAE4D5]/65">
           Loading Dev Log...
+        </div>
+      ) : isError ? (
+        <div
+          role="alert"
+          className="studio-panel space-y-3 border-rose-500/40 bg-rose-500/10 p-6 text-center"
+        >
+          <p className="text-sm text-rose-200">
+            Could not load Dev Log notes from the API.
+          </p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="font-mono-code bg-[#c83a06] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#a83004]"
+          >
+            Retry
+          </button>
+        </div>
+      ) : posts.length === 0 ? (
+        <div className="studio-panel p-10 text-center text-sm text-[#EAE4D5]/65">
+          No Dev Log notes yet. Click “New Note” to publish one.
         </div>
       ) : (
         <div className="divide-y divide-white/10 border border-white/10 bg-white/[0.02]">
@@ -304,9 +355,16 @@ export default function PostsManager() {
               className="flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center"
             >
               <div>
-                <p className="font-mono-code text-xs text-[#E8470A]">
-                  {p.date} • {p.readTime} • 👍 {p.agreeCount || 0} / 👎{" "}
-                  {p.disagreeCount || 0}
+                <p className="font-mono-code flex flex-wrap items-center gap-2 text-xs text-[#E8470A]">
+                  <span>
+                    {p.date} • {p.readTime} • 👍 {p.agreeCount || 0} / 👎{" "}
+                    {p.disagreeCount || 0}
+                  </span>
+                  {p.published === false && (
+                    <span className="border border-rose-500/40 bg-rose-500/10 px-1.5 py-0.5 text-[10px] text-rose-300 uppercase">
+                      Draft
+                    </span>
+                  )}
                 </p>
                 <h3 className="font-display mt-1 text-2xl font-bold text-[#EAE4D5]">
                   {p.title}

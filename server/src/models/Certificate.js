@@ -21,4 +21,6 @@ const certificateSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+certificateSchema.index({ published: 1, sortOrder: 1, date: -1 });
+
 export const Certificate = mongoose.model("Certificate", certificateSchema);

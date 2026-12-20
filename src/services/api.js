@@ -1,6 +1,7 @@
 import axios from "axios";
 
 export const TOKEN_STORAGE_KEY = "naresh_admin_token";
+export const AUTH_EXPIRED_EVENT = "naresh-auth-expired";
 
 export const API_BASE_URL = (import.meta.env.VITE_API_URL || "").replace(
   /\/+$/,
@@ -44,10 +45,15 @@ api.interceptors.response.use(
     const status = error?.response?.status;
     const reqUrl = error?.config?.url || "";
     if (status === 401 && !reqUrl.includes("/auth/login")) {
+      let hadToken = false;
       try {
+        hadToken = Boolean(localStorage.getItem(TOKEN_STORAGE_KEY));
         localStorage.removeItem(TOKEN_STORAGE_KEY);
       } catch {
         // ignore storage errors
+      }
+      if (hadToken && typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent(AUTH_EXPIRED_EVENT));
       }
     }
     return Promise.reject(error);
@@ -65,7 +71,7 @@ export function formatApiError(err, fallback = "Request failed") {
 
 // Public read endpoints
 export async function fetchPortfolioSnapshot() {
-  const { data } = await api.get("/portfolio");
+  const { data } = await api.get("/portfolio", { timeout: 8000 });
   return data;
 }
 
@@ -108,18 +114,24 @@ export async function fetchApiHealth() {
 export async function uploadMediaFile(file, folder = "general") {
   const formData = new FormData();
   formData.append("file", file);
-  const { data } = await api.post(`/upload?folder=${encodeURIComponent(folder)}`, formData, {
-    headers: { "Content-Type": "multipart/form-data" },
-    timeout: 45000,
-  });
+  const { data } = await api.post(
+    `/upload?folder=${encodeURIComponent(folder)}`,
+    formData,
+    {
+      headers: { "Content-Type": "multipart/form-data" },
+      timeout: 45000,
+    }
+  );
   return data;
 }
 
 // Admin CRUD helpers
 export const adminApi = {
   // Projects
-  getAllProjects: () => api.get("/projects/admin/all").then((r) => r.data.projects),
-  createProject: (payload) => api.post("/projects", payload).then((r) => r.data.project),
+  getAllProjects: () =>
+    api.get("/projects/admin/all").then((r) => r.data.projects),
+  createProject: (payload) =>
+    api.post("/projects", payload).then((r) => r.data.project),
   updateProject: (id, payload) =>
     api.put(`/projects/${id}`, payload).then((r) => r.data.project),
   deleteProject: (id) => api.delete(`/projects/${id}`).then((r) => r.data),
@@ -161,7 +173,11 @@ export const adminApi = {
     api.put(`/career/education/${id}`, payload).then((r) => r.data.education),
   deleteEducation: (id) =>
     api.delete(`/career/education/${id}`).then((r) => r.data),
-  getSkills: () => api.get("/career/skills").then((r) => r.data.skills || []),
+  getSkills: () =>
+    api.get("/career/skills").then((r) => ({
+      skills: r.data.skills || [],
+      architectureFlow: r.data.architectureFlow || [],
+    })),
   createSkill: (payload) =>
     api.post("/career/skills", payload).then((r) => r.data.skill),
   updateSkill: (id, payload) =>
@@ -179,11 +195,12 @@ export const adminApi = {
   // Contact Inbox
   getContactMessages: () => api.get("/contact").then((r) => r.data),
   updateContactStatus: (id, status) =>
-    api.patch(`/contact/${id}/status`, { status }).then((r) => r.data.messageItem),
+    api
+      .patch(`/contact/${id}/status`, { status })
+      .then((r) => r.data.messageItem),
   deleteContactMessage: (id) =>
     api.delete(`/contact/${id}`).then((r) => r.data),
 
   // Analytics
-  getAnalyticsSummary: () =>
-    api.get("/analytics/summary").then((r) => r.data),
+  getAnalyticsSummary: () => api.get("/analytics/summary").then((r) => r.data),
 };

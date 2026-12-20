@@ -40,7 +40,7 @@ export default class ErrorBoundary extends React.Component {
             <button
               type="button"
               onClick={() => window.location.assign("/")}
-              className="font-mono-code inline-flex items-center gap-2 bg-[#E8470A] px-4 py-2 text-xs font-semibold text-white uppercase transition hover:bg-[#ff5719]"
+              className="font-mono-code inline-flex items-center gap-2 bg-[#c83a06] px-4 py-2 text-xs font-semibold text-white uppercase transition hover:bg-[#a83004]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Reload Portfolio

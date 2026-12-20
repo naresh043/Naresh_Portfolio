@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
-import { toast } from "sonner";
+import { copyToClipboard } from "../../utils/clipboard";
 
 export function renderInlineCode(text) {
   const parts = String(text || "").split(/(`[^`]+`)/g);
@@ -22,13 +22,10 @@ function CodeBlock({ language, code }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(code);
+    const ok = await copyToClipboard(code, "Code");
+    if (ok) {
       setCopied(true);
-      toast.success("Code copied");
       setTimeout(() => setCopied(false), 1600);
-    } catch {
-      toast.error("Could not copy code");
     }
   };
 
@@ -41,7 +38,8 @@ function CodeBlock({ language, code }) {
         <button
           type="button"
           onClick={handleCopy}
-          className="font-mono-code inline-flex items-center gap-1 text-[10px] tracking-wider text-[#EAE4D5]/70 uppercase transition hover:text-white"
+          aria-label={`Copy ${language || "code"} snippet`}
+          className="font-mono-code inline-flex items-center gap-1 text-[10px] tracking-wider text-[#EAE4D5]/75 uppercase transition hover:text-white"
         >
           {copied ? (
             <>
@@ -71,7 +69,9 @@ export default function DevLogContent({ sections = [] }) {
         if (!trimmed) return null;
 
         // Fenced code block: ```lang\n...\n```
-        const fenceMatch = trimmed.match(/^```([a-zA-Z0-9_-]*)\n([\s\S]*?)```$/);
+        const fenceMatch = trimmed.match(
+          /^```([a-zA-Z0-9_-]*)\n([\s\S]*?)```$/
+        );
         if (fenceMatch) {
           return (
             <CodeBlock
@@ -88,7 +88,9 @@ export default function DevLogContent({ sections = [] }) {
           return (
             <ul key={idx} className="list-disc space-y-1.5 pl-5">
               {lines.map((line, lIdx) => (
-                <li key={lIdx}>{renderInlineCode(line.replace(/^[-*]\s+/, ""))}</li>
+                <li key={lIdx}>
+                  {renderInlineCode(line.replace(/^[-*]\s+/, ""))}
+                </li>
               ))}
             </ul>
           );
