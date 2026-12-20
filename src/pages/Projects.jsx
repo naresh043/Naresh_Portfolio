@@ -399,7 +399,7 @@ export default function Projects() {
                             )
                           }
                           aria-label="Previous project"
-                          className="border border-white/15 bg-white/[0.03] p-2 text-[#EAE4D5] transition hover:border-[#E8470A]"
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-white/15 bg-white/[0.03] p-2 text-[#EAE4D5] transition hover:border-[#E8470A]"
                         >
                           <ChevronLeft className="h-4 w-4" />
                         </button>
@@ -413,7 +413,7 @@ export default function Projects() {
                             setSpotlightIndex((i) => (i + 1) % filtered.length)
                           }
                           aria-label="Next project"
-                          className="border border-white/15 bg-white/[0.03] p-2 text-[#EAE4D5] transition hover:border-[#E8470A]"
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-white/15 bg-white/[0.03] p-2 text-[#EAE4D5] transition hover:border-[#E8470A]"
                         >
                           <ChevronRight className="h-4 w-4" />
                         </button>
@@ -496,7 +496,7 @@ export default function Projects() {
                   type="button"
                   onClick={closeQuickModal}
                   aria-label="Close case study"
-                  className="border border-white/15 bg-white/[0.03] p-2 text-[#EAE4D5] hover:border-[#E8470A]"
+                  className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border border-white/15 bg-white/[0.03] p-2 text-[#EAE4D5] hover:border-[#E8470A]"
                 >
                   <X className="h-4 w-4" />
                 </button>

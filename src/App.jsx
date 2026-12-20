@@ -7,6 +7,9 @@ import BootPreloader from "./components/motion/BootPreloader";
 import CustomCursor from "./components/motion/CustomCursor";
 import ScrollProgressBar from "./components/motion/ScrollProgressBar";
 import { LenisProvider } from "./context/LenisContext";
+import OfflineBanner from "./components/pwa/OfflineBanner";
+import UpdateNotification from "./components/pwa/UpdateNotification";
+import InstallPrompt from "./components/pwa/InstallPrompt";
 
 const CommandPalette = lazy(() => import("./components/layout/CommandPalette"));
 const Home = lazy(() => import("./pages/Home"));
@@ -69,6 +72,7 @@ export default function App() {
             <BootPreloader />
             <CustomCursor />
             <Navbar onOpenPalette={openPalette} />
+            <OfflineBanner />
             {paletteMounted && (
               <Suspense fallback={null}>
                 <CommandPalette open={paletteOpen} setOpen={setPaletteOpen} />
@@ -76,6 +80,8 @@ export default function App() {
             )}
           </>
         )}
+
+        <UpdateNotification />
 
         <main className="flex-1">
           <ErrorBoundary>
@@ -100,7 +106,12 @@ export default function App() {
           </ErrorBoundary>
         </main>
 
-        {!isAdminRoute && <Footer onOpenPalette={openPalette} />}
+        {!isAdminRoute && (
+          <>
+            <Footer onOpenPalette={openPalette} />
+            <InstallPrompt />
+          </>
+        )}
       </div>
     </LenisProvider>
   );

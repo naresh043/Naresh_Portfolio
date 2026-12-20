@@ -94,27 +94,29 @@ export default function AdminDashboard() {
       <PageMeta title="Admin CMS" path="/admin" noindex />
       <div className="min-h-screen bg-[#0a0a0a] text-[#EAE4D5]">
         {/* Admin Top Header */}
-        <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0a0a0a]/95 px-4 py-3 backdrop-blur-md sm:px-8">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#E8470A]" />
-              <div>
-                <span className="font-mono-code text-xs font-semibold tracking-[0.22em] uppercase">
+        <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0a0a0a]/95 pt-[env(safe-area-inset-top,0px)] pr-[max(1rem,env(safe-area-inset-right,0px))] pb-3 pl-[max(1rem,env(safe-area-inset-left,0px))] backdrop-blur-md sm:px-8 sm:py-3">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 pt-2.5 sm:pt-0">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#E8470A]" />
+              <div className="min-w-0">
+                <span className="font-mono-code block truncate text-xs font-semibold tracking-[0.22em] uppercase">
                   NARESH.DEV // CMS
                 </span>
-                <p className="font-mono-code text-[10px] text-[#EAE4D5]/50">
+                <p className="font-mono-code truncate text-[10px] text-[#EAE4D5]/50">
                   Signed in as {user?.email}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <Link
                 to="/"
                 target="_blank"
-                className="font-mono-code inline-flex items-center gap-1.5 border border-white/15 px-3 py-1.5 text-[11px] uppercase hover:border-[#E8470A]"
+                rel="noopener noreferrer"
+                className="font-mono-code inline-flex min-h-[40px] items-center gap-1.5 border border-white/15 px-3 py-1.5 text-[11px] uppercase hover:border-[#E8470A] sm:min-h-0"
               >
-                Live Site <ExternalLink className="h-3.5 w-3.5 text-[#E8470A]" />
+                <span className="hidden sm:inline">Live Site</span>{" "}
+                <ExternalLink className="h-3.5 w-3.5 text-[#E8470A]" />
               </Link>
               <button
                 type="button"
@@ -122,7 +124,7 @@ export default function AdminDashboard() {
                   logout();
                   navigate("/admin/login");
                 }}
-                className="font-mono-code inline-flex items-center gap-1.5 border border-rose-500/35 bg-rose-500/10 px-3 py-1.5 text-[11px] text-rose-300 uppercase hover:bg-rose-500/20"
+                className="font-mono-code inline-flex min-h-[40px] items-center gap-1.5 border border-rose-500/35 bg-rose-500/10 px-3 py-1.5 text-[11px] text-rose-300 uppercase hover:bg-rose-500/20 sm:min-h-0"
               >
                 <LogOut className="h-3.5 w-3.5" /> Logout
               </button>
@@ -130,9 +132,9 @@ export default function AdminDashboard() {
           </div>
         </header>
 
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8">
-          {/* Tab Nav */}
-          <div className="flex flex-wrap gap-2 border-b border-white/10 pb-4">
+        <div className="mx-auto max-w-7xl pt-6 pr-[max(1rem,env(safe-area-inset-right,0px))] pb-[calc(2rem+env(safe-area-inset-bottom,0px))] pl-[max(1rem,env(safe-area-inset-left,0px))] sm:px-8 sm:py-8">
+          {/* Tab Nav (horizontally scrollable on narrow mobile screens) */}
+          <div className="flex flex-nowrap gap-2 overflow-x-auto border-b border-white/10 pb-4 sm:flex-wrap sm:overflow-x-visible">
             {TABS.map((t) => {
               const Icon = t.icon;
               return (
@@ -140,7 +142,7 @@ export default function AdminDashboard() {
                   key={t.id}
                   type="button"
                   onClick={() => setTab(t.id)}
-                  className={`font-mono-code inline-flex items-center gap-2 border px-3.5 py-2 text-xs font-semibold tracking-wider uppercase transition ${
+                  className={`font-mono-code inline-flex min-h-[44px] shrink-0 items-center gap-2 border px-3.5 py-2 text-xs font-semibold tracking-wider uppercase transition sm:min-h-0 ${
                     tab === t.id
                       ? "border-[#E8470A] bg-[#E8470A] text-white"
                       : "border-white/10 bg-white/[0.02] text-[#EAE4D5]/65 hover:border-white/30 hover:text-white"

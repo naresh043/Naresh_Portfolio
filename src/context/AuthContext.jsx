@@ -6,6 +6,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   TOKEN_STORAGE_KEY,
   fetchAdminMe,
@@ -22,6 +23,7 @@ const AuthContext = createContext({
 });
 
 export function AuthProvider({ children }) {
+  const queryClient = useQueryClient();
   const [token, setToken] = useState(() => {
     try {
       return localStorage.getItem(TOKEN_STORAGE_KEY);
@@ -50,6 +52,13 @@ export function AuthProvider({ children }) {
         } catch {
           // ignore
         }
+        // Clear any private in-memory admin queries when session verification fails
+        queryClient.removeQueries({
+          predicate: (q) => {
+            const key = String(q.queryKey?.[0] || "");
+            return key.startsWith("admin-") || key === "api-health";
+          },
+        });
         if (active) {
           setToken(null);
           setUser(null);
@@ -62,7 +71,7 @@ export function AuthProvider({ children }) {
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [token, queryClient]);
 
   const login = useCallback(async (credentials) => {
     const res = await loginAdminRequest(credentials);
@@ -78,9 +87,16 @@ export function AuthProvider({ children }) {
     } catch {
       // ignore
     }
+    // Remove all authenticated admin caches from memory immediately on logout
+    queryClient.removeQueries({
+      predicate: (q) => {
+        const key = String(q.queryKey?.[0] || "");
+        return key.startsWith("admin-") || key === "api-health";
+      },
+    });
     setToken(null);
     setUser(null);
-  }, []);
+  }, [queryClient]);
 
   const value = useMemo(
     () => ({

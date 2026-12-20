@@ -49,7 +49,7 @@ export default function ScrollProgressBar() {
             whileTap={{ scale: 0.95 }}
             onClick={() => scrollTo(0)}
             aria-label="Scroll back to top"
-            className="no-print font-mono-code fixed right-4 bottom-5 z-40 inline-flex items-center gap-2 border border-[#E8470A]/50 bg-[#0a0a0a]/90 px-3 py-2 text-[10px] font-semibold tracking-[0.16em] text-[#EAE4D5] uppercase shadow-[0_10px_30px_rgba(0,0,0,0.65)] backdrop-blur-md transition hover:border-[#E8470A] hover:text-white sm:right-6 sm:bottom-6"
+            className="no-print font-mono-code fixed right-[max(1rem,env(safe-area-inset-right,0px))] bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] z-40 inline-flex min-h-[44px] items-center gap-2 border border-[#E8470A]/50 bg-[#0a0a0a]/92 px-3 py-2 text-[10px] font-semibold tracking-[0.16em] text-[#EAE4D5] uppercase shadow-[0_10px_30px_rgba(0,0,0,0.65)] backdrop-blur-md transition hover:border-[#E8470A] hover:text-white sm:right-6 sm:bottom-6"
           >
             <span className="text-[#E8470A]">
               {String(percent).padStart(2, "0")}%

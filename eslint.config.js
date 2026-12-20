@@ -32,6 +32,20 @@ export default [
     },
   },
   {
+    files: ["src/sw.js"],
+    languageOptions: {
+      ecmaVersion: 2022,
+      globals: {
+        ...globals.serviceworker,
+      },
+      sourceType: "module",
+    },
+    rules: {
+      ...js.configs.recommended.rules,
+      "no-unused-vars": ["warn", { argsIgnorePattern: "^_" }],
+    },
+  },
+  {
     files: ["server/**/*.js"],
     languageOptions: {
       ecmaVersion: 2022,

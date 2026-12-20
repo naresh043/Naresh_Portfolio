@@ -62,7 +62,7 @@ export default function BootPreloader() {
           initial={{ opacity: 1 }}
           exit={{ opacity: 0, y: "-4%" }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed inset-0 z-[10000] flex flex-col justify-between bg-[#0a0a0a] p-6 sm:p-10"
+          className="fixed inset-0 z-[10000] flex flex-col justify-between bg-[#0a0a0a] pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pr-[max(1.5rem,env(safe-area-inset-right,0px))] pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] pl-[max(1.5rem,env(safe-area-inset-left,0px))] sm:p-10"
         >
           {/* Top row */}
           <div className="flex items-center justify-between">
@@ -73,7 +73,7 @@ export default function BootPreloader() {
             <button
               type="button"
               onClick={dismiss}
-              className="font-mono-code rounded border border-white/15 px-3 py-1 text-[11px] tracking-[0.18em] text-[#EAE4D5]/70 uppercase transition hover:border-[#E8470A] hover:text-white"
+              className="font-mono-code inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-white/15 px-3 py-1.5 text-[11px] tracking-[0.18em] text-[#EAE4D5]/70 uppercase transition hover:border-[#E8470A] hover:text-white"
             >
               Skip
             </button>

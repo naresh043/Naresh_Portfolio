@@ -15,6 +15,7 @@ import {
   Download,
   ExternalLink,
   Search,
+  X,
 } from "lucide-react";
 import {
   usePosts,
@@ -70,12 +71,20 @@ export default function CommandPalette({ open, setOpen }) {
           onValueChange={setSearch}
           placeholder="Jump to a route, case study, or action..."
         />
-        <kbd className="font-mono-code rounded border border-white/15 bg-black/50 px-1.5 py-0.5 text-[10px] text-[#EAE4D5]/60">
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          aria-label="Close command palette"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-[#EAE4D5]/70 transition hover:text-white sm:hidden"
+        >
+          <X className="h-4 w-4" />
+        </button>
+        <kbd className="font-mono-code hidden rounded border border-white/15 bg-black/50 px-1.5 py-0.5 text-[10px] text-[#EAE4D5]/60 sm:inline">
           ESC
         </kbd>
       </div>
 
-      <Command.List>
+      <Command.List data-lenis-prevent>
         <Command.Empty>No matching routes or actions found.</Command.Empty>
 
         <Command.Group heading="Navigation">

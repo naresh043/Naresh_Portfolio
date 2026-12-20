@@ -321,7 +321,7 @@ export default function Resume() {
                 href={safeResumeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-mono-code inline-flex items-center justify-center gap-2 bg-[#E8470A] px-4 py-2.5 text-xs font-semibold text-white uppercase"
+                className="font-mono-code inline-flex min-h-[48px] items-center justify-center gap-2 bg-[#E8470A] px-4 py-3 text-xs font-semibold text-white uppercase"
               >
                 <ExternalLink className="h-4 w-4" />
                 Open PDF in Browser
@@ -330,7 +330,7 @@ export default function Resume() {
                 href={safeResumeUrl}
                 download="Naresh_Sanjeev_Resume.pdf"
                 onClick={() => trackSessionHit("resume", "pdf")}
-                className="font-mono-code inline-flex items-center justify-center gap-2 border border-white/15 bg-white/[0.03] px-4 py-2.5 text-xs text-[#EAE4D5] uppercase"
+                className="font-mono-code inline-flex min-h-[48px] items-center justify-center gap-2 border border-white/15 bg-white/[0.03] px-4 py-3 text-xs text-[#EAE4D5] uppercase"
               >
                 <Download className="h-4 w-4" />
                 Download PDF

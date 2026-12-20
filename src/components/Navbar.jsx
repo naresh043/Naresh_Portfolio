@@ -1,7 +1,9 @@
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { NavLink, Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Search } from "lucide-react";
+import { useModalLock } from "../hooks/useModalLock";
+import InstallButton from "./pwa/InstallButton";
 
 const STATUS_CYCLE = [
   "MERN STACK ENGINEER",
@@ -24,8 +26,32 @@ const NAV_LINKS = [
 function Navbar({ onOpenPalette }) {
   const [openPath, setOpenPath] = useState(null);
   const [statusIdx, setStatusIdx] = useState(0);
+  const headerRef = useRef(null);
+  const menuBtnRef = useRef(null);
+  const closeBtnRef = useRef(null);
   const { pathname } = useLocation();
   const isOpen = openPath === pathname;
+
+  useModalLock(isOpen);
+
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return undefined;
+    const syncHeight = () => {
+      document.documentElement.style.setProperty(
+        "--header-h",
+        `${Math.round(el.offsetHeight)}px`
+      );
+    };
+    syncHeight();
+    const ro = new ResizeObserver(syncHeight);
+    ro.observe(el);
+    window.addEventListener("orientationchange", syncHeight);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("orientationchange", syncHeight);
+    };
+  }, []);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -36,21 +62,25 @@ function Navbar({ onOpenPalette }) {
 
   useEffect(() => {
     if (!isOpen) return undefined;
+    const triggerEl = menuBtnRef.current;
+    window.setTimeout(() => closeBtnRef.current?.focus(), 40);
     const onKeyDown = (e) => {
       if (e.key === "Escape") setOpenPath(null);
     };
-    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      document.body.style.overflow = "";
       window.removeEventListener("keydown", onKeyDown);
+      triggerEl?.focus?.();
     };
   }, [isOpen]);
 
   return (
     <>
-      <header className="no-print sticky top-0 z-50 border-b border-white/[0.08] bg-[#0a0a0a]/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+      <header
+        ref={headerRef}
+        className="no-print sticky top-0 z-50 border-b border-white/[0.08] bg-[#0a0a0a]/90 pt-[env(safe-area-inset-top,0px)] backdrop-blur-xl"
+      >
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 py-2 pr-[max(1rem,env(safe-area-inset-right,0px))] pl-[max(1rem,env(safe-area-inset-left,0px))] sm:px-6 sm:py-3 lg:px-8">
           {/* Brand HUD */}
           <Link to="/" className="group flex shrink-0 items-center gap-3">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#E8470A] shadow-[0_0_12px_rgba(232,71,10,0.8)] transition group-hover:scale-125" />
@@ -119,9 +149,9 @@ function Navbar({ onOpenPalette }) {
               type="button"
               onClick={onOpenPalette}
               aria-label="Open quick command palette"
-              className="font-mono-code inline-flex items-center gap-2 rounded border border-white/15 bg-white/[0.03] px-2.5 py-1.5 text-[11px] tracking-[0.14em] text-[#EAE4D5]/80 uppercase transition hover:border-[#E8470A]/60 hover:text-white"
+              className="font-mono-code inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded border border-white/15 bg-white/[0.03] px-2.5 py-2 text-[11px] tracking-[0.14em] text-[#EAE4D5]/80 uppercase transition hover:border-[#E8470A]/60 hover:text-white lg:min-h-0 lg:min-w-0 lg:py-1.5"
             >
-              <Search className="h-3.5 w-3.5 text-[#E8470A]" />
+              <Search className="h-4 w-4 text-[#E8470A] lg:h-3.5 lg:w-3.5" />
               <span className="hidden sm:inline">Index</span>
               <kbd className="hidden rounded border border-white/15 bg-black/60 px-1.5 py-0.5 text-[10px] text-[#EAE4D5]/60 sm:inline">
                 ⌘K
@@ -129,13 +159,15 @@ function Navbar({ onOpenPalette }) {
             </button>
 
             <button
+              ref={menuBtnRef}
               type="button"
               onClick={() =>
                 setOpenPath((prev) => (prev === pathname ? null : pathname))
               }
               aria-label={isOpen ? "Close menu" : "Open menu"}
               aria-expanded={isOpen}
-              className="inline-flex items-center justify-center rounded border border-white/15 bg-white/[0.03] p-2 text-[#EAE4D5] transition hover:border-[#E8470A]/60 lg:hidden"
+              aria-controls="mobile-nav-drawer"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-white/15 bg-white/[0.03] p-2 text-[#EAE4D5] transition hover:border-[#E8470A]/60 lg:hidden"
             >
               {isOpen ? (
                 <X className="h-5 w-5" />
@@ -151,39 +183,91 @@ function Navbar({ onOpenPalette }) {
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-x-0 top-[57px] bottom-0 z-50 overflow-y-auto border-t border-white/10 bg-[#0a0a0a]/98 px-4 py-6 backdrop-blur-xl lg:hidden"
+            onClick={() => setOpenPath(null)}
+            className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm lg:hidden"
           >
-            <nav
-              aria-label="Mobile navigation"
-              className="mx-auto flex max-w-md flex-col gap-2"
+            <motion.aside
+              id="mobile-nav-drawer"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Mobile navigation menu"
+              data-lenis-prevent
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="ml-auto flex h-[100dvh] w-full max-w-sm flex-col overflow-y-auto border-l border-white/10 bg-[#0a0a0a] pt-[env(safe-area-inset-top,0px)] pr-[max(1rem,env(safe-area-inset-right,0px))] pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] pl-[max(1rem,env(safe-area-inset-left,0px))]"
             >
-              {NAV_LINKS.map((link, idx) => (
-                <NavLink
-                  key={link.to}
-                  to={link.to}
-                  end={link.to === "/"}
+              <div className="flex items-center justify-between border-b border-white/10 py-3">
+                <span className="inline-flex items-center gap-2 font-mono-code text-xs font-semibold tracking-[0.22em] text-[#EAE4D5] uppercase">
+                  <span className="h-2 w-2 rounded-full bg-[#E8470A]" />
+                  NARESH.DEV
+                </span>
+                <button
+                  ref={closeBtnRef}
+                  type="button"
                   onClick={() => setOpenPath(null)}
-                  className={({ isActive }) =>
-                    `flex items-center justify-between border px-4 py-3.5 transition ${
-                      isActive
-                        ? "border-[#E8470A]/60 bg-[#E8470A]/10 text-[#EAE4D5]"
-                        : "border-white/10 bg-white/[0.02] text-[#EAE4D5]/75 hover:border-white/25 hover:text-white"
-                    }`
-                  }
+                  aria-label="Close navigation menu"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-white/15 bg-white/[0.03] text-[#EAE4D5] transition hover:border-[#E8470A]"
                 >
-                  <span className="font-display text-2xl font-bold tracking-tight">
-                    {link.label}
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <nav
+                aria-label="Mobile navigation"
+                className="mt-4 flex flex-1 flex-col gap-2"
+              >
+                {NAV_LINKS.map((link, idx) => (
+                  <NavLink
+                    key={link.to}
+                    to={link.to}
+                    end={link.to === "/"}
+                    onClick={() => setOpenPath(null)}
+                    className={({ isActive }) =>
+                      `flex min-h-[50px] items-center justify-between border px-4 py-3 transition ${
+                        isActive
+                          ? "border-[#E8470A]/60 bg-[#E8470A]/10 text-[#EAE4D5]"
+                          : "border-white/10 bg-white/[0.02] text-[#EAE4D5]/75 hover:border-white/25 hover:text-white"
+                      }`
+                    }
+                  >
+                    <span className="font-display text-2xl font-bold tracking-tight">
+                      {link.label}
+                    </span>
+                    <span className="font-mono-code text-[11px] text-[#E8470A]">
+                      {String(idx).padStart(2, "0")}
+                    </span>
+                  </NavLink>
+                ))}
+              </nav>
+
+              <div className="mt-5 space-y-2.5 border-t border-white/10 pt-4">
+                <InstallButton
+                  variant="drawer"
+                  onAction={() => setOpenPath(null)}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenPath(null);
+                    onOpenPalette?.();
+                  }}
+                  className="font-mono-code flex min-h-[46px] w-full items-center justify-between border border-white/15 bg-white/[0.03] px-4 py-2.5 text-xs tracking-[0.14em] text-[#EAE4D5]/80 uppercase transition hover:border-[#E8470A]"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Search className="h-4 w-4 text-[#E8470A]" />
+                    Quick Index
                   </span>
-                  <span className="font-mono-code text-[11px] text-[#E8470A]">
-                    {String(idx).padStart(2, "0")}
-                  </span>
-                </NavLink>
-              ))}
-            </nav>
+                  <span className="text-[10px] text-[#EAE4D5]/50">SEARCH</span>
+                </button>
+              </div>
+            </motion.aside>
           </motion.div>
         )}
       </AnimatePresence>

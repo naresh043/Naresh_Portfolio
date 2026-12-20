@@ -213,7 +213,7 @@ export default function Home() {
         <section
           id="hero"
           ref={heroRef}
-          className="dot-grid-bg relative z-0 flex min-h-[calc(100dvh-57px)] flex-col justify-between overflow-hidden bg-[#0a0a0a] px-4 py-6 sm:px-8 lg:sticky lg:top-[57px] lg:py-10"
+          className="dot-grid-bg relative z-0 flex min-h-[calc(100dvh-var(--header-h,57px))] flex-col justify-between overflow-hidden bg-[#0a0a0a] px-4 py-6 sm:px-8 lg:sticky lg:top-[var(--header-h,57px)] lg:py-10"
         >
           {/* Corner Reticles */}
           <span
@@ -506,7 +506,7 @@ export default function Home() {
         ref={stackSectionRef}
         className="relative z-10 h-[230vh] border-t border-white/10 bg-[#0a0a0a] md:h-[280vh]"
       >
-        <div className="sticky top-[57px] mx-auto flex h-[calc(100dvh-57px)] max-w-7xl flex-col justify-between overflow-hidden px-4 py-5 sm:px-8 md:py-10">
+        <div className="sticky top-[var(--header-h,57px)] mx-auto flex h-[calc(100dvh-var(--header-h,57px))] max-w-7xl flex-col justify-between overflow-hidden px-4 py-5 sm:px-8 md:py-10">
           {/* Header + Interactive Pills + Mobile Horizontal Progress Bar */}
           <div>
             <div className="flex flex-col justify-between gap-3 border-b border-white/10 pb-4 sm:flex-row sm:items-end">

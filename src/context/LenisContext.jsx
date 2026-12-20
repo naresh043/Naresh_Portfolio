@@ -36,10 +36,10 @@ export function LenisProvider({
       duration: 1.15,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
-      syncTouch: true,
-      syncTouchLerp: 0.085,
+      // Keep native touch scrolling on mobile & standalone PWAs so momentum,
+      // nested scroll areas, and rubber-banding never feel hijacked.
+      syncTouch: false,
       wheelMultiplier: 0.95,
-      touchMultiplier: 1.25,
       autoResize: true,
     });
 
@@ -49,6 +49,16 @@ export function LenisProvider({
       instance.resize();
     });
     ro.observe(document.body);
+
+    const handleResize = () => {
+      instance.resize();
+    };
+    const handleOrientation = () => {
+      window.setTimeout(() => instance.resize(), 180);
+    };
+
+    window.addEventListener("orientationchange", handleOrientation);
+    window.visualViewport?.addEventListener?.("resize", handleResize);
 
     let rafId;
     const raf = (time) => {
@@ -60,6 +70,8 @@ export function LenisProvider({
     return () => {
       cancelAnimationFrame(rafId);
       ro.disconnect();
+      window.removeEventListener("orientationchange", handleOrientation);
+      window.visualViewport?.removeEventListener?.("resize", handleResize);
       instance.destroy();
       lenisRef.current = null;
     };
