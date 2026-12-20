@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowUpRight, Command } from "lucide-react";
 import { useProfile } from "../../hooks/usePortfolioData";
 import { getSafeHref } from "../../utils/safeUrl";
+import InstallButton from "../pwa/InstallButton";
 
 const FOOTER_LINKS = [
   { label: "Home", to: "/" },
@@ -20,7 +21,7 @@ function Footer({ onOpenPalette }) {
 
   return (
     <footer className="no-print relative z-20 border-t border-white/[0.08] bg-[#0a0a0a]">
-      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl flex-col gap-6 pt-8 pr-[max(1rem,env(safe-area-inset-right,0px))] pb-[calc(2rem+env(safe-area-inset-bottom,0px))] pl-[max(1rem,env(safe-area-inset-left,0px))] sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
           <div>
             <div className="flex items-center gap-2.5">
@@ -48,10 +49,11 @@ function Footer({ onOpenPalette }) {
                 <ArrowUpRight className="h-3 w-3 text-[#E8470A]" />
               </a>
             ))}
+            <InstallButton variant="footer" />
             <button
               type="button"
               onClick={onOpenPalette}
-              className="font-mono-code inline-flex items-center gap-1.5 rounded border border-[#E8470A]/40 bg-[#E8470A]/10 px-3 py-1.5 text-[11px] tracking-wider text-[#EAE4D5] uppercase transition hover:bg-[#E8470A] hover:text-white"
+              className="font-mono-code inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[#E8470A]/40 bg-[#E8470A]/10 px-3 py-2 text-[11px] tracking-wider text-[#EAE4D5] uppercase transition hover:bg-[#E8470A] hover:text-white sm:min-h-0 sm:py-1.5"
             >
               <Command className="h-3 w-3" />
               Index

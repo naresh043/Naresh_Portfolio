@@ -27,6 +27,11 @@ createRoot(document.getElementById("root")).render(
             <Toaster
               theme="dark"
               position="bottom-right"
+              mobileOffset={{
+                bottom: "calc(1rem + env(safe-area-inset-bottom, 0px))",
+                left: "max(0.75rem, env(safe-area-inset-left, 0px))",
+                right: "max(0.75rem, env(safe-area-inset-right, 0px))",
+              }}
               richColors
               closeButton
               toastOptions={{

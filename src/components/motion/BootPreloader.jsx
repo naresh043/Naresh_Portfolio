@@ -47,7 +47,7 @@ export default function BootPreloader() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -12 }}
           transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-          className="no-print pointer-events-none fixed top-[calc(var(--nav-height)+12px)] left-1/2 z-[60] -translate-x-1/2 border border-[#E8470A]/45 bg-[#0a0a0a]/92 px-4 py-1.5 backdrop-blur-md"
+          className="no-print pointer-events-none fixed top-[calc(var(--header-h,var(--nav-height))+12px)] left-1/2 z-[60] -translate-x-1/2 border border-[#E8470A]/45 bg-[#0a0a0a]/92 px-4 py-1.5 backdrop-blur-md"
         >
           <div className="flex items-center gap-2.5 font-mono-code text-[10px] tracking-[0.22em] text-[#EAE4D5] uppercase">
             <span className="h-1.5 w-1.5 rounded-full bg-[#E8470A]" />

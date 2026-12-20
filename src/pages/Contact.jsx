@@ -463,7 +463,7 @@ export default function Contact() {
                 <button
                   type="submit"
                   disabled={sending}
-                  className="font-mono-code mt-1 inline-flex items-center justify-center gap-2 bg-[#c83a06] px-5 py-3 text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#a83004] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="font-mono-code mt-1 inline-flex min-h-[48px] items-center justify-center gap-2 bg-[#c83a06] px-5 py-3 text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#a83004] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {sending ? (
                     <>

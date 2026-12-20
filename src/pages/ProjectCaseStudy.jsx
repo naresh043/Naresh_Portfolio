@@ -544,7 +544,7 @@ export default function ProjectCaseStudy() {
                   type="button"
                   onClick={() => setGalleryIndex(null)}
                   aria-label="Close gallery"
-                  className="border border-white/15 bg-white/[0.03] p-2 text-[#EAE4D5] hover:border-[#E8470A]"
+                  className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border border-white/15 bg-white/[0.03] p-2 text-[#EAE4D5] hover:border-[#E8470A]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -589,7 +589,7 @@ export default function ProjectCaseStudy() {
                         (i) => (i - 1 + gallery.length) % gallery.length
                       )
                     }
-                    className="font-mono-code inline-flex items-center gap-1 border border-white/15 bg-white/[0.03] px-3 py-1.5 text-xs text-[#EAE4D5] uppercase hover:border-[#E8470A]"
+                    className="font-mono-code inline-flex min-h-[44px] items-center gap-1 border border-white/15 bg-white/[0.03] px-3 py-1.5 text-xs text-[#EAE4D5] uppercase hover:border-[#E8470A]"
                   >
                     <ChevronLeft className="h-4 w-4" /> Previous
                   </button>
@@ -598,7 +598,7 @@ export default function ProjectCaseStudy() {
                     onClick={() =>
                       setGalleryIndex((i) => (i + 1) % gallery.length)
                     }
-                    className="font-mono-code inline-flex items-center gap-1 border border-white/15 bg-white/[0.03] px-3 py-1.5 text-xs text-[#EAE4D5] uppercase hover:border-[#E8470A]"
+                    className="font-mono-code inline-flex min-h-[44px] items-center gap-1 border border-white/15 bg-white/[0.03] px-3 py-1.5 text-xs text-[#EAE4D5] uppercase hover:border-[#E8470A]"
                   >
                     Next <ChevronRight className="h-4 w-4" />
                   </button>

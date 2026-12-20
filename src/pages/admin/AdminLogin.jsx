@@ -57,7 +57,7 @@ export default function AdminLogin() {
   return (
     <>
       <PageMeta title="Admin Login" path="/admin/login" noindex />
-      <div className="dot-grid-bg flex min-h-screen items-center justify-center bg-[#0a0a0a] px-4 py-12">
+      <div className="dot-grid-bg flex min-h-screen items-center justify-center bg-[#0a0a0a] pt-[calc(3rem+env(safe-area-inset-top,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] pb-[calc(3rem+env(safe-area-inset-bottom,0px))] pl-[max(1rem,env(safe-area-inset-left,0px))]">
         <div className="studio-panel w-full max-w-md p-7 sm:p-9">
           <div className="flex items-center justify-between border-b border-white/10 pb-4">
             <div className="flex items-center gap-2 font-mono-code text-xs tracking-[0.22em] text-[#EAE4D5] uppercase">
@@ -169,7 +169,7 @@ export default function AdminLogin() {
             <button
               type="submit"
               disabled={isSubmitting || !apiReady}
-              className="font-mono-code inline-flex w-full items-center justify-center gap-2 bg-[#c83a06] px-5 py-3 text-xs font-semibold tracking-[0.18em] text-white uppercase transition hover:bg-[#a83004] disabled:cursor-not-allowed disabled:opacity-50"
+              className="font-mono-code inline-flex min-h-[48px] w-full items-center justify-center gap-2 bg-[#c83a06] px-5 py-3 text-xs font-semibold tracking-[0.18em] text-white uppercase transition hover:bg-[#a83004] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isSubmitting ? (
                 <>
