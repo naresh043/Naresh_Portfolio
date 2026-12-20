@@ -40,7 +40,7 @@ Following the completion of `PRD3` (`v4.4`), a full-codebase audit identified UX
 | **Dynamic Profile/Resume** | `Home.jsx` & `Resume.jsx` hardcode GitHub/LinkedIn URLs; `Resume.jsx` renders only `experience[0]`/`education[0]` and static `RESUME_SKILLS`. | Read social links from `profile.socialLinks`, render full Experience/Education lists + dynamic skills, and handle Cloudinary PDF `iframe` fallback cleanly. |
 | **About Tech Stack** | `About.jsx` omits `exp.stack` tags; `experience.js` still mentions GSAP; `Home.jsx` hardcodes `2026` watermark & 4:3 portrait dimensions. | Render `exp.stack` pills, remove GSAP copy, use dynamic year, and set accurate square/object-cover image dimensions. |
 | **Cloudinary Cleanup** | `PUT /api/career/profile` leaves orphaned Cloudinary assets when replacing avatar/resume PDF. | Delete previous `avatarPublicId` / `resumePublicId` from Cloudinary on replacement. |
-| **Repo Hygiene** | `README.md` uses typo domain `nareshsanjeeevportfolio.netlify.app`; `env.js` needs `trust proxy` for Render rate limiting. | Update `README.md` URLs and enable `app.set("trust proxy", 1)` in Express. |
+| **Repo Hygiene** | `README.md` uses typo domain `nareshsanjeev.netlify.app`; `env.js` needs `trust proxy` for Render rate limiting. | Update `README.md` URLs and enable `app.set("trust proxy", 1)` in Express. |
 
 ---
 

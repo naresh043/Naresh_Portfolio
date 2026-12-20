@@ -16,8 +16,12 @@ clientsClaim();
 // Remove precaches from previous service worker revisions safely
 cleanupOutdatedCaches();
 
-// Precache static app shell and versioned build assets injected by vite-plugin-pwa
-precacheAndRoute(self.__WB_MANIFEST || []);
+// Precache static app shell and versioned build assets injected by vite-plugin-pwa.
+// Disable directoryIndex so "/" flows through the Network-First navigation route below
+// consistently with "/projects", "/about", etc.
+precacheAndRoute(self.__WB_MANIFEST || [], {
+  directoryIndex: null,
+});
 
 // Listen for explicit user-confirmed update activation
 self.addEventListener("message", (event) => {

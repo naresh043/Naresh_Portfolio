@@ -16,8 +16,10 @@ export default function ProjectPlaceholder({
       <span className="pointer-events-none absolute bottom-2.5 left-2.5 h-3 w-3 border-b border-l border-[#E8470A]/70" />
       <span className="pointer-events-none absolute right-2.5 bottom-2.5 h-3 w-3 border-r border-b border-[#E8470A]/70" />
 
-      <div className="flex items-center justify-between font-mono-code text-[10px] tracking-[0.2em] text-[#EAE4D5]/55 uppercase">
-        <span>{order} {"//"} WIREFRAME PREVIEW</span>
+      <div className="flex items-center justify-between font-mono-code text-[10px] tracking-[0.2em] text-[#EAE4D5]/70 uppercase">
+        <span>
+          {order} {"//"} WIREFRAME PREVIEW
+        </span>
         <span className="rounded border border-[#E8470A]/40 bg-[#E8470A]/10 px-2 py-0.5 text-[#E8470A]">
           {badge}
         </span>
@@ -30,12 +32,12 @@ export default function ProjectPlaceholder({
         <p className="font-display mt-3 text-xl font-bold tracking-tight text-[#EAE4D5]">
           {title}
         </p>
-        <p className="font-mono-code mt-1 text-[11px] text-[#EAE4D5]/45">
+        <p className="font-mono-code mt-1 text-[11px] text-[#EAE4D5]/65">
           Dummy preview slot • Screenshot ready to attach
         </p>
       </div>
 
-      <div className="flex items-center justify-between border-t border-white/10 pt-2.5 font-mono-code text-[10px] text-[#EAE4D5]/40">
+      <div className="flex items-center justify-between border-t border-white/10 pt-2.5 font-mono-code text-[10px] text-[#EAE4D5]/60">
         <span>NARESH.DEV ARCHIVE</span>
         <span>16:10 ASPECT</span>
       </div>

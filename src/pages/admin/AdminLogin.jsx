@@ -1,7 +1,4 @@
-import { useEffect } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { ArrowLeft, Lock, Loader2, AlertCircle } from "lucide-react";
@@ -9,15 +6,29 @@ import { useAuth } from "../../context/AuthContext";
 import { isApiConfigured } from "../../services/api";
 import PageMeta from "../../components/layout/PageMeta";
 
-const loginFormSchema = z.object({
-  email: z.string().email("Enter a valid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
-});
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validateLoginForm({ email, password }) {
+  const nextErrors = {};
+  const trimmedEmail = email.trim();
+
+  if (!trimmedEmail || !EMAIL_PATTERN.test(trimmedEmail)) {
+    nextErrors.email = "Enter a valid email address";
+  }
+  if (!password || password.length < 6) {
+    nextErrors.password = "Password must be at least 6 characters";
+  }
+  return nextErrors;
+}
 
 export default function AdminLogin() {
   const { isAuthenticated, login } = useAuth();
   const navigate = useNavigate();
   const apiReady = isApiConfigured();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -25,22 +36,21 @@ export default function AdminLogin() {
     }
   }, [isAuthenticated, navigate]);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm({
-    resolver: zodResolver(loginFormSchema),
-    defaultValues: { email: "", password: "" },
-  });
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    const validationErrors = validateLoginForm({ email, password });
+    setErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) return;
 
-  const onSubmit = async (values) => {
+    setIsSubmitting(true);
     try {
-      await login(values);
+      await login({ email: email.trim(), password });
       toast.success("Welcome back to Admin CMS");
       navigate("/admin", { replace: true });
     } catch (err) {
       toast.error(err.response?.data?.message || "Login failed");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -56,7 +66,7 @@ export default function AdminLogin() {
             </div>
             <Link
               to="/"
-              className="font-mono-code inline-flex items-center gap-1 text-[11px] text-[#EAE4D5]/60 uppercase hover:text-[#E8470A]"
+              className="font-mono-code inline-flex items-center gap-1 text-[11px] text-[#EAE4D5]/70 uppercase hover:text-[#E8470A]"
             >
               <ArrowLeft className="h-3.5 w-3.5" /> Portfolio
             </Link>
@@ -66,7 +76,7 @@ export default function AdminLogin() {
             <h1 className="font-display text-4xl font-black text-[#EAE4D5]">
               ADMIN <span className="text-[#E8470A]">ACCESS</span>
             </h1>
-            <p className="mt-1.5 text-sm text-[#EAE4D5]/60">
+            <p className="mt-1.5 text-sm text-[#EAE4D5]/65">
               Sign in to manage projects, certificates, Dev Log posts, and
               resume settings.
             </p>
@@ -84,24 +94,38 @@ export default function AdminLogin() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4">
+          <form onSubmit={onSubmit} noValidate className="mt-6 space-y-4">
             <div>
               <label
                 htmlFor="admin-email"
-                className="font-mono-code mb-1.5 block text-[11px] text-[#EAE4D5]/70 uppercase"
+                className="font-mono-code mb-1.5 block text-[11px] text-[#EAE4D5]/75 uppercase"
               >
                 Admin Email
               </label>
               <input
                 id="admin-email"
                 type="email"
-                placeholder="naresh732003@gmail.com"
-                {...register("email")}
+                autoComplete="email"
+                placeholder="admin@example.com"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (errors.email)
+                    setErrors((prev) => ({ ...prev, email: "" }));
+                }}
+                aria-invalid={Boolean(errors.email)}
+                aria-describedby={
+                  errors.email ? "admin-email-error" : undefined
+                }
                 className="w-full border border-white/15 bg-white/[0.02] px-3.5 py-2.5 text-sm text-[#EAE4D5] outline-none transition focus:border-[#E8470A]"
               />
               {errors.email && (
-                <p className="mt-1 text-xs text-rose-400">
-                  {errors.email.message}
+                <p
+                  id="admin-email-error"
+                  role="alert"
+                  className="mt-1 text-xs text-rose-400"
+                >
+                  {errors.email}
                 </p>
               )}
             </div>
@@ -109,20 +133,35 @@ export default function AdminLogin() {
             <div>
               <label
                 htmlFor="admin-password"
-                className="font-mono-code mb-1.5 block text-[11px] text-[#EAE4D5]/70 uppercase"
+                className="font-mono-code mb-1.5 block text-[11px] text-[#EAE4D5]/75 uppercase"
               >
                 Password
               </label>
               <input
                 id="admin-password"
                 type="password"
+                autoComplete="current-password"
                 placeholder="••••••••••••"
-                {...register("password")}
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (errors.password) {
+                    setErrors((prev) => ({ ...prev, password: "" }));
+                  }
+                }}
+                aria-invalid={Boolean(errors.password)}
+                aria-describedby={
+                  errors.password ? "admin-password-error" : undefined
+                }
                 className="w-full border border-white/15 bg-white/[0.02] px-3.5 py-2.5 text-sm text-[#EAE4D5] outline-none transition focus:border-[#E8470A]"
               />
               {errors.password && (
-                <p className="mt-1 text-xs text-rose-400">
-                  {errors.password.message}
+                <p
+                  id="admin-password-error"
+                  role="alert"
+                  className="mt-1 text-xs text-rose-400"
+                >
+                  {errors.password}
                 </p>
               )}
             </div>
@@ -130,7 +169,7 @@ export default function AdminLogin() {
             <button
               type="submit"
               disabled={isSubmitting || !apiReady}
-              className="font-mono-code inline-flex min-h-[48px] w-full items-center justify-center gap-2 bg-[#E8470A] px-5 py-3 text-xs font-semibold tracking-[0.18em] text-white uppercase transition hover:bg-[#ff5719] disabled:cursor-not-allowed disabled:opacity-50"
+              className="font-mono-code inline-flex min-h-[48px] w-full items-center justify-center gap-2 bg-[#c83a06] px-5 py-3 text-xs font-semibold tracking-[0.18em] text-white uppercase transition hover:bg-[#a83004] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isSubmitting ? (
                 <>

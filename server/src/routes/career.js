@@ -5,6 +5,7 @@ import { Skill, ArchitectureLayer } from "../models/Skill.js";
 import { verifyAdmin } from "../middleware/auth.js";
 import { asyncHandler } from "../middleware/errorHandler.js";
 import { validateBody } from "../middleware/validate.js";
+import { validateObjectId } from "../middleware/validateObjectId.js";
 import { deleteFromCloudinary } from "../utils/cloudinaryUpload.js";
 import {
   architectureLayerSchema,
@@ -75,6 +76,7 @@ router.post(
 router.put(
   "/experience/:id",
   verifyAdmin,
+  validateObjectId("id"),
   validateBody(experienceSchema),
   asyncHandler(async (req, res) => {
     const item = await Experience.findByIdAndUpdate(
@@ -90,6 +92,7 @@ router.put(
 router.delete(
   "/experience/:id",
   verifyAdmin,
+  validateObjectId("id"),
   asyncHandler(async (req, res) => {
     const item = await Experience.findByIdAndDelete(req.params.id);
     if (!item) return res.status(404).json({ message: "Experience not found" });
@@ -119,6 +122,7 @@ router.post(
 router.put(
   "/education/:id",
   verifyAdmin,
+  validateObjectId("id"),
   validateBody(educationSchema),
   asyncHandler(async (req, res) => {
     const item = await Education.findByIdAndUpdate(
@@ -134,6 +138,7 @@ router.put(
 router.delete(
   "/education/:id",
   verifyAdmin,
+  validateObjectId("id"),
   asyncHandler(async (req, res) => {
     const item = await Education.findByIdAndDelete(req.params.id);
     if (!item) return res.status(404).json({ message: "Education not found" });
@@ -166,6 +171,7 @@ router.post(
 router.put(
   "/skills/:id",
   verifyAdmin,
+  validateObjectId("id"),
   validateBody(skillSchema),
   asyncHandler(async (req, res) => {
     const skill = await Skill.findByIdAndUpdate(req.params.id, req.validated, {
@@ -179,6 +185,7 @@ router.put(
 router.delete(
   "/skills/:id",
   verifyAdmin,
+  validateObjectId("id"),
   asyncHandler(async (req, res) => {
     const skill = await Skill.findByIdAndDelete(req.params.id);
     if (!skill) return res.status(404).json({ message: "Skill not found" });
@@ -200,6 +207,7 @@ router.post(
 router.put(
   "/architecture/:id",
   verifyAdmin,
+  validateObjectId("id"),
   validateBody(architectureLayerSchema),
   asyncHandler(async (req, res) => {
     const layer = await ArchitectureLayer.findByIdAndUpdate(
@@ -215,6 +223,7 @@ router.put(
 router.delete(
   "/architecture/:id",
   verifyAdmin,
+  validateObjectId("id"),
   asyncHandler(async (req, res) => {
     const layer = await ArchitectureLayer.findByIdAndDelete(req.params.id);
     if (!layer) return res.status(404).json({ message: "Layer not found" });

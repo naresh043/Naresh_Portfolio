@@ -7,7 +7,9 @@ import {
   useState,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
+  AUTH_EXPIRED_EVENT,
   TOKEN_STORAGE_KEY,
   fetchAdminMe,
   isApiConfigured,
@@ -96,6 +98,23 @@ export function AuthProvider({ children }) {
     });
     setToken(null);
     setUser(null);
+  }, [queryClient]);
+
+  useEffect(() => {
+    const onExpired = () => {
+      queryClient.removeQueries({
+        predicate: (q) => {
+          const key = String(q.queryKey?.[0] || "");
+          return key.startsWith("admin-") || key === "api-health";
+        },
+      });
+      setToken(null);
+      setUser(null);
+      setChecking(false);
+      toast.error("Admin session expired. Please sign in again.");
+    };
+    window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
   }, [queryClient]);
 
   const value = useMemo(

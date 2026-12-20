@@ -21,8 +21,11 @@ function checkIOSSafari() {
     /iPad|iPhone|iPod/.test(ua) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   if (!isIOSDevice) return false;
-  // Exclude third-party iOS browsers that do not expose Safari's Add to Home Screen share flow reliably
-  const isOtherBrowser = /CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/i.test(ua);
+  // Exclude third-party iOS browsers and in-app WebViews that do not expose Safari's Add to Home Screen share flow reliably
+  const isOtherBrowser =
+    /CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo|FBAN|FBAV|Instagram|LinkedInApp|GSA|Twitter|Line\/|MicroMessenger/i.test(
+      ua
+    );
   const isSafari = /Safari/i.test(ua);
   return isSafari && !isOtherBrowser;
 }

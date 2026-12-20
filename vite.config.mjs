@@ -18,6 +18,7 @@ export default defineConfig({
       includeAssets: [
         "favicon.png",
         "offline.html",
+        "offline.js",
         "manifest.webmanifest",
         "icons/apple-touch-icon.png",
         "icons/pwa-192x192.png",

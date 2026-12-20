@@ -6,6 +6,23 @@ import { adminApi, formatApiError } from "../../services/api";
 import { useProfile } from "../../hooks/usePortfolioData";
 import MediaDropzone from "./MediaDropzone";
 
+function deriveSocialHandle(id, url, fallbackHandle = "") {
+  try {
+    const parsed = new URL(url.trim());
+    const path = parsed.pathname.replace(/^\/+|\/+$/g, "");
+    if (!path) return fallbackHandle || parsed.hostname;
+    if (id === "linkedin") return path;
+    if (id === "github" || id === "instagram" || id === "x") {
+      const seg = path.split("/")[0];
+      return seg ? `@${seg.replace(/^@/, "")}` : fallbackHandle;
+    }
+    if (id === "whatsapp") return fallbackHandle || path;
+    return fallbackHandle || path;
+  } catch {
+    return fallbackHandle;
+  }
+}
+
 function ProfileForm({ currentProfile, onSaved }) {
   const existingSocials = currentProfile.socialLinks || [];
   const getSocialUrl = (id, fallback) => {
@@ -56,16 +73,14 @@ function ProfileForm({ currentProfile, onSaved }) {
       const mergedSocials = [
         ...existingSocials.filter(
           (s) =>
-            !["github", "linkedin", "whatsapp", "instagram", "x"].includes(
-              s.id
-            )
+            !["github", "linkedin", "whatsapp", "instagram", "x"].includes(s.id)
         ),
       ];
       if (form.githubUrl.trim()) {
         mergedSocials.push({
           id: "github",
           title: "GitHub",
-          handle: "@naresh043",
+          handle: deriveSocialHandle("github", form.githubUrl, "@github"),
           url: form.githubUrl.trim(),
           img: "/github.png",
         });
@@ -74,7 +89,7 @@ function ProfileForm({ currentProfile, onSaved }) {
         mergedSocials.push({
           id: "linkedin",
           title: "LinkedIn",
-          handle: "in/nareshsanjeev",
+          handle: deriveSocialHandle("linkedin", form.linkedinUrl, "linkedin"),
           url: form.linkedinUrl.trim(),
           img: "/linkedin.png",
         });
@@ -83,7 +98,9 @@ function ProfileForm({ currentProfile, onSaved }) {
         mergedSocials.push({
           id: "whatsapp",
           title: "WhatsApp",
-          handle: form.phone || "+91 9703328790",
+          handle:
+            form.phone.trim() ||
+            deriveSocialHandle("whatsapp", form.whatsappUrl),
           url: form.whatsappUrl.trim(),
           img: "/whatsapp.png",
         });
@@ -92,7 +109,11 @@ function ProfileForm({ currentProfile, onSaved }) {
         mergedSocials.push({
           id: "instagram",
           title: "Instagram",
-          handle: "@nareshsanjeev07",
+          handle: deriveSocialHandle(
+            "instagram",
+            form.instagramUrl,
+            "@instagram"
+          ),
           url: form.instagramUrl.trim(),
           img: "/insta.png",
         });
@@ -101,23 +122,28 @@ function ProfileForm({ currentProfile, onSaved }) {
         mergedSocials.push({
           id: "x",
           title: "X",
-          handle: "@nareshsanjeev07",
+          handle: deriveSocialHandle("x", form.xUrl, "@x"),
           url: form.xUrl.trim(),
           img: "",
         });
       }
 
-      const profileFields = { ...form };
-      delete profileFields.githubUrl;
-      delete profileFields.linkedinUrl;
-      delete profileFields.whatsappUrl;
-      delete profileFields.instagramUrl;
-      delete profileFields.xUrl;
-      delete profileFields.professionsCsv;
-
       const updated = await adminApi.updateProfile({
-        ...currentProfile,
-        ...profileFields,
+        fullName: form.fullName,
+        brandName: form.brandName,
+        role: form.role,
+        availability: form.availability,
+        location: form.location,
+        expertise: form.expertise,
+        email: form.email,
+        phone: form.phone,
+        tagline: form.tagline,
+        summary: form.summary,
+        resumeUrl: form.resumeUrl,
+        resumePublicId: form.resumePublicId,
+        avatarUrl: form.avatarUrl,
+        avatarPublicId: form.avatarPublicId,
+        portfolioUrl: currentProfile.portfolioUrl || "",
         professions: form.professionsCsv
           .split(",")
           .map((p) => p.trim())
@@ -154,10 +180,14 @@ function ProfileForm({ currentProfile, onSaved }) {
       <div className="studio-panel space-y-4 p-6">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
-            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+            <label
+              htmlFor="prof-fullname"
+              className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/70 uppercase"
+            >
               Full Name
             </label>
             <input
+              id="prof-fullname"
               required
               value={form.fullName}
               onChange={(e) => setForm({ ...form, fullName: e.target.value })}
@@ -165,10 +195,14 @@ function ProfileForm({ currentProfile, onSaved }) {
             />
           </div>
           <div>
-            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+            <label
+              htmlFor="prof-role"
+              className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/70 uppercase"
+            >
               Primary Role
             </label>
             <input
+              id="prof-role"
               required
               value={form.role}
               onChange={(e) => setForm({ ...form, role: e.target.value })}
@@ -176,10 +210,14 @@ function ProfileForm({ currentProfile, onSaved }) {
             />
           </div>
           <div>
-            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+            <label
+              htmlFor="prof-availability"
+              className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/70 uppercase"
+            >
               Availability Status
             </label>
             <input
+              id="prof-availability"
               required
               value={form.availability}
               onChange={(e) =>
@@ -189,10 +227,14 @@ function ProfileForm({ currentProfile, onSaved }) {
             />
           </div>
           <div>
-            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+            <label
+              htmlFor="prof-email"
+              className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/70 uppercase"
+            >
               Email
             </label>
             <input
+              id="prof-email"
               required
               type="email"
               value={form.email}
@@ -201,20 +243,28 @@ function ProfileForm({ currentProfile, onSaved }) {
             />
           </div>
           <div>
-            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+            <label
+              htmlFor="prof-phone"
+              className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/70 uppercase"
+            >
               Phone
             </label>
             <input
+              id="prof-phone"
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
               className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
             />
           </div>
           <div>
-            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+            <label
+              htmlFor="prof-location"
+              className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/70 uppercase"
+            >
               Location
             </label>
             <input
+              id="prof-location"
               value={form.location}
               onChange={(e) => setForm({ ...form, location: e.target.value })}
               className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
@@ -223,10 +273,14 @@ function ProfileForm({ currentProfile, onSaved }) {
         </div>
 
         <div>
-          <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+          <label
+            htmlFor="prof-tagline"
+            className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/70 uppercase"
+          >
             Hero Tagline
           </label>
           <input
+            id="prof-tagline"
             required
             value={form.tagline}
             onChange={(e) => setForm({ ...form, tagline: e.target.value })}
@@ -235,10 +289,14 @@ function ProfileForm({ currentProfile, onSaved }) {
         </div>
 
         <div>
-          <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+          <label
+            htmlFor="prof-summary"
+            className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/70 uppercase"
+          >
             Executive Summary
           </label>
           <textarea
+            id="prof-summary"
             required
             rows={3}
             value={form.summary}
@@ -249,10 +307,14 @@ function ProfileForm({ currentProfile, onSaved }) {
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
-            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+            <label
+              htmlFor="prof-github"
+              className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/70 uppercase"
+            >
               GitHub URL
             </label>
             <input
+              id="prof-github"
               type="url"
               value={form.githubUrl}
               onChange={(e) => setForm({ ...form, githubUrl: e.target.value })}
@@ -260,10 +322,14 @@ function ProfileForm({ currentProfile, onSaved }) {
             />
           </div>
           <div>
-            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+            <label
+              htmlFor="prof-linkedin"
+              className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/70 uppercase"
+            >
               LinkedIn URL
             </label>
             <input
+              id="prof-linkedin"
               type="url"
               value={form.linkedinUrl}
               onChange={(e) =>
@@ -273,10 +339,14 @@ function ProfileForm({ currentProfile, onSaved }) {
             />
           </div>
           <div>
-            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+            <label
+              htmlFor="prof-whatsapp"
+              className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/70 uppercase"
+            >
               WhatsApp URL
             </label>
             <input
+              id="prof-whatsapp"
               type="url"
               value={form.whatsappUrl}
               onChange={(e) =>
@@ -286,10 +356,14 @@ function ProfileForm({ currentProfile, onSaved }) {
             />
           </div>
           <div>
-            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+            <label
+              htmlFor="prof-instagram"
+              className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/70 uppercase"
+            >
               Instagram URL
             </label>
             <input
+              id="prof-instagram"
               type="url"
               placeholder="https://www.instagram.com/nareshsanjeev07"
               value={form.instagramUrl}
@@ -300,10 +374,14 @@ function ProfileForm({ currentProfile, onSaved }) {
             />
           </div>
           <div>
-            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+            <label
+              htmlFor="prof-x"
+              className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/70 uppercase"
+            >
               X (Twitter) URL
             </label>
             <input
+              id="prof-x"
               type="url"
               placeholder="https://x.com/nareshsanjeev07"
               value={form.xUrl}
@@ -312,10 +390,14 @@ function ProfileForm({ currentProfile, onSaved }) {
             />
           </div>
           <div>
-            <label className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/60 uppercase">
+            <label
+              htmlFor="prof-professions"
+              className="font-mono-code mb-1 block text-[10px] text-[#EAE4D5]/70 uppercase"
+            >
               Professions (comma-sep)
             </label>
             <input
+              id="prof-professions"
               value={form.professionsCsv}
               onChange={(e) =>
                 setForm({ ...form, professionsCsv: e.target.value })
@@ -350,6 +432,7 @@ function ProfileForm({ currentProfile, onSaved }) {
           {(form.highlights || []).map((item, idx) => (
             <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-12">
               <input
+                aria-label={`Highlight ${idx + 1} label`}
                 placeholder="Label (e.g. Internship)"
                 value={item.label}
                 onChange={(e) =>
@@ -363,6 +446,7 @@ function ProfileForm({ currentProfile, onSaved }) {
                 className="border border-white/15 bg-black/40 px-3 py-1.5 text-xs text-[#EAE4D5] sm:col-span-5"
               />
               <input
+                aria-label={`Highlight ${idx + 1} value`}
                 placeholder="Value (e.g. AlterSquare 5 Mos)"
                 value={item.value}
                 onChange={(e) =>
@@ -377,6 +461,7 @@ function ProfileForm({ currentProfile, onSaved }) {
               />
               <button
                 type="button"
+                aria-label={`Remove highlight ${idx + 1}`}
                 onClick={() =>
                   setForm((prev) => ({
                     ...prev,
@@ -438,7 +523,7 @@ function ProfileForm({ currentProfile, onSaved }) {
         <button
           type="submit"
           disabled={saving}
-          className="font-mono-code inline-flex cursor-pointer items-center gap-2 bg-[#E8470A] px-5 py-2.5 text-xs font-semibold text-white uppercase hover:bg-[#ff5719] disabled:cursor-not-allowed disabled:opacity-50"
+          className="font-mono-code inline-flex cursor-pointer items-center gap-2 bg-[#c83a06] px-5 py-2.5 text-xs font-semibold text-white uppercase hover:bg-[#a83004] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {saving ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -456,10 +541,44 @@ export default function ProfileManager() {
   const queryClient = useQueryClient();
   const fallbackProfile = useProfile();
 
-  const { data: dbProfile } = useQuery({
+  const {
+    data: dbProfile,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["admin-profile"],
     queryFn: adminApi.getProfile,
   });
+
+  if (isLoading) {
+    return (
+      <div className="py-10 text-center text-sm text-[#EAE4D5]/65">
+        Loading profile settings...
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div
+        role="alert"
+        className="studio-panel space-y-3 border-rose-500/40 bg-rose-500/10 p-6 text-center"
+      >
+        <p className="text-sm text-rose-200">
+          Could not load live profile from the API. Editing is paused to avoid
+          overwriting database values with static fallback data.
+        </p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="font-mono-code bg-[#c83a06] px-4 py-2 text-xs font-semibold text-white uppercase hover:bg-[#a83004]"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   const activeProfile = dbProfile || fallbackProfile;
   const formKey = `${activeProfile?._id || "static"}-${activeProfile?.updatedAt || ""}`;

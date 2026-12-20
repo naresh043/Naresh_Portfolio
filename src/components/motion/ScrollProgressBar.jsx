@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   AnimatePresence,
   motion,
@@ -8,12 +8,16 @@ import {
 } from "framer-motion";
 import { ArrowUp } from "lucide-react";
 import { useLenis } from "../../context/LenisContext";
+import { usePWAInstall } from "../../hooks/usePWAInstall";
 
 export default function ScrollProgressBar() {
   const { scrollYProgress, scrollY } = useScroll();
   const { scrollTo } = useLenis();
+  const { shouldShowBanner } = usePWAInstall();
   const [percent, setPercent] = useState(0);
   const [showTop, setShowTop] = useState(false);
+  const percentRef = useRef(0);
+  const showTopRef = useRef(false);
 
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 180,
@@ -22,11 +26,19 @@ export default function ScrollProgressBar() {
   });
 
   useMotionValueEvent(scrollYProgress, "change", (v) => {
-    setPercent(Math.min(100, Math.max(0, Math.round(v * 100))));
+    const next = Math.min(100, Math.max(0, Math.round(v * 20) * 5));
+    if (percentRef.current !== next) {
+      percentRef.current = next;
+      setPercent(next);
+    }
   });
 
   useMotionValueEvent(scrollY, "change", (y) => {
-    setShowTop(y > 240);
+    const next = y > 240;
+    if (showTopRef.current !== next) {
+      showTopRef.current = next;
+      setShowTop(next);
+    }
   });
 
   return (
@@ -49,7 +61,11 @@ export default function ScrollProgressBar() {
             whileTap={{ scale: 0.95 }}
             onClick={() => scrollTo(0)}
             aria-label="Scroll back to top"
-            className="no-print font-mono-code fixed right-[max(1rem,env(safe-area-inset-right,0px))] bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] z-40 inline-flex min-h-[44px] items-center gap-2 border border-[#E8470A]/50 bg-[#0a0a0a]/92 px-3 py-2 text-[10px] font-semibold tracking-[0.16em] text-[#EAE4D5] uppercase shadow-[0_10px_30px_rgba(0,0,0,0.65)] backdrop-blur-md transition hover:border-[#E8470A] hover:text-white sm:right-6 sm:bottom-6"
+            className={`no-print font-mono-code fixed right-[max(1rem,env(safe-area-inset-right,0px))] z-40 inline-flex min-h-[44px] items-center gap-2 border border-[#E8470A]/50 bg-[#0a0a0a]/92 px-3 py-2 text-[10px] font-semibold tracking-[0.16em] text-[#EAE4D5] uppercase shadow-[0_10px_30px_rgba(0,0,0,0.65)] backdrop-blur-md transition hover:border-[#E8470A] hover:text-white sm:right-6 sm:bottom-6 ${
+              shouldShowBanner
+                ? "bottom-[calc(9.25rem+env(safe-area-inset-bottom,0px))]"
+                : "bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))]"
+            }`}
           >
             <span className="text-[#E8470A]">
               {String(percent).padStart(2, "0")}%

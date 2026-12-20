@@ -13,9 +13,8 @@ export const PROJECT_CATEGORIES = [
 ];
 
 /**
- * Projects archive.
- * Note: For projects where `liveUrl` / `repoUrl` are not yet saved in `docs/moreProjects.md`,
- * leave them as "" and the UI will display a clean "URL Pending" indicator without broken links.
+ * Projects archive static snapshot (fallback when live API is unavailable or unconfigured).
+ * Leave `liveUrl` / `repoUrl` as "" if a URL is not yet public; the UI handles empty links gracefully.
  */
 export const PROJECTS = [
   {

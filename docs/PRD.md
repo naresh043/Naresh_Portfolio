@@ -4,7 +4,7 @@
 **Date:** December 8, 2026  
 **Author:** Antigravity (Prepared for Sanjeevappa Gari Naresh)  
 **Target Repository:** `Naresh_Portfolio` (`ashthetic-portfolio-final`)  
-**Live Target:** `https://nareshsanjeeevportfolio.netlify.app/`
+**Live Target:** `https://nareshsanjeev.netlify.app/`
 
 ---
 

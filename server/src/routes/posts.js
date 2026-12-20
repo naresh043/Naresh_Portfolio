@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { Post } from "../models/Post.js";
@@ -6,7 +5,9 @@ import { PostVote } from "../models/PostVote.js";
 import { verifyAdmin } from "../middleware/auth.js";
 import { asyncHandler } from "../middleware/errorHandler.js";
 import { validateBody } from "../middleware/validate.js";
+import { validateObjectId } from "../middleware/validateObjectId.js";
 import { postSchema, voteSchema } from "../validators/schemas.js";
+import { hashVoter } from "../utils/hash.js";
 
 const router = Router();
 
@@ -35,16 +36,10 @@ router.get(
   })
 );
 
-function buildVoterHash(req, voterId) {
-  const ip = req.ip || req.headers["x-forwarded-for"] || "unknown";
-  const ua = req.headers["user-agent"] || "";
-  const raw = voterId ? `${ip}::${voterId}` : `${ip}::${ua}`;
-  return crypto.createHash("sha256").update(String(raw)).digest("hex");
-}
-
 router.post(
   "/:id/vote",
   voteLimiter,
+  validateObjectId("id"),
   validateBody(voteSchema),
   asyncHandler(async (req, res) => {
     const existingPost = await Post.findById(req.params.id).select("_id");
@@ -52,7 +47,7 @@ router.post(
       return res.status(404).json({ message: "Post not found" });
     }
 
-    const voterHash = buildVoterHash(req, req.validated.voterId);
+    const voterHash = hashVoter(req, req.validated.voterId);
     try {
       await PostVote.create({
         postId: req.params.id,
@@ -97,6 +92,7 @@ router.post(
 router.put(
   "/:id",
   verifyAdmin,
+  validateObjectId("id"),
   validateBody(postSchema),
   asyncHandler(async (req, res) => {
     const post = await Post.findByIdAndUpdate(req.params.id, req.validated, {
@@ -112,11 +108,13 @@ router.put(
 router.delete(
   "/:id",
   verifyAdmin,
+  validateObjectId("id"),
   asyncHandler(async (req, res) => {
     const post = await Post.findByIdAndDelete(req.params.id);
     if (!post) {
       return res.status(404).json({ message: "Post not found" });
     }
+    await PostVote.deleteMany({ postId: post._id });
     return res.json({ deleted: true, id: req.params.id });
   })
 );

@@ -1,16 +1,11 @@
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Search } from "lucide-react";
+import { useProfile } from "../hooks/usePortfolioData";
+import { useDialogFocus } from "../hooks/useDialogFocus";
 import { useModalLock } from "../hooks/useModalLock";
 import InstallButton from "./pwa/InstallButton";
-
-const STATUS_CYCLE = [
-  "MERN STACK ENGINEER",
-  "AVAILABLE FOR WORK",
-  "REACT • NODE • MONGODB",
-  "BASED IN INDIA",
-];
 
 const NAV_LINKS = [
   { label: "Home", to: "/" },
@@ -24,14 +19,26 @@ const NAV_LINKS = [
 ];
 
 function Navbar({ onOpenPalette }) {
+  const profile = useProfile();
   const [openPath, setOpenPath] = useState(null);
   const [statusIdx, setStatusIdx] = useState(0);
   const headerRef = useRef(null);
-  const menuBtnRef = useRef(null);
-  const closeBtnRef = useRef(null);
+  const drawerRef = useRef(null);
   const { pathname } = useLocation();
   const isOpen = openPath === pathname;
 
+  const statusCycle = useMemo(
+    () => [
+      (profile.role || "MERN Stack Developer").toUpperCase(),
+      (profile.availability || "Open to Work").toUpperCase(),
+      "REACT • NODE • MONGODB",
+      (profile.location || "Bengaluru, India").toUpperCase(),
+    ],
+    [profile.role, profile.availability, profile.location]
+  );
+
+  const closeDrawer = useCallback(() => setOpenPath(null), []);
+  useDialogFocus(isOpen, drawerRef, closeDrawer);
   useModalLock(isOpen);
 
   useEffect(() => {
@@ -54,25 +61,14 @@ function Navbar({ onOpenPalette }) {
   }, []);
 
   useEffect(() => {
-    const id = window.setInterval(() => {
-      setStatusIdx((prev) => (prev + 1) % STATUS_CYCLE.length);
-    }, 3000);
-    return () => clearInterval(id);
-  }, []);
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (media.matches) return undefined;
 
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const triggerEl = menuBtnRef.current;
-    window.setTimeout(() => closeBtnRef.current?.focus(), 40);
-    const onKeyDown = (e) => {
-      if (e.key === "Escape") setOpenPath(null);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      triggerEl?.focus?.();
-    };
-  }, [isOpen]);
+    const id = window.setInterval(() => {
+      setStatusIdx((prev) => (prev + 1) % statusCycle.length);
+    }, 3200);
+    return () => clearInterval(id);
+  }, [statusCycle.length]);
 
   return (
     <>
@@ -80,25 +76,28 @@ function Navbar({ onOpenPalette }) {
         ref={headerRef}
         className="no-print sticky top-0 z-50 border-b border-white/[0.08] bg-[#0a0a0a]/90 pt-[env(safe-area-inset-top,0px)] backdrop-blur-xl"
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 py-2 pr-[max(1rem,env(safe-area-inset-right,0px))] pl-[max(1rem,env(safe-area-inset-left,0px))] sm:px-6 sm:py-3 lg:px-8">
+        <div className="mx-auto flex min-h-[var(--nav-height)] max-w-7xl items-center justify-between gap-3 py-2 pr-[max(1rem,env(safe-area-inset-right,0px))] pl-[max(1rem,env(safe-area-inset-left,0px))] sm:px-6 sm:py-3 lg:px-8">
           {/* Brand HUD */}
           <Link to="/" className="group flex shrink-0 items-center gap-3">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#E8470A] shadow-[0_0_12px_rgba(232,71,10,0.8)] transition group-hover:scale-125" />
-            <div className="flex flex-col leading-none sm:w-[205px]">
+            <div className="flex flex-col leading-none sm:w-[220px]">
               <span className="font-mono-code text-xs font-semibold tracking-[0.22em] text-[#EAE4D5] uppercase transition group-hover:text-white sm:text-sm">
                 NARESH.DEV
               </span>
-              <span className="font-mono-code mt-1 hidden h-[14px] overflow-hidden whitespace-nowrap text-[10px] tracking-[0.18em] text-[#EAE4D5]/50 uppercase sm:block">
+              <span
+                aria-hidden="true"
+                className="font-mono-code mt-1 hidden h-[14px] overflow-hidden text-[10px] tracking-[0.16em] whitespace-nowrap text-[#EAE4D5]/65 uppercase sm:block"
+              >
                 <AnimatePresence mode="wait">
                   <motion.span
-                    key={statusIdx}
+                    key={statusIdx % statusCycle.length}
                     initial={{ opacity: 0, y: 4 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.22 }}
+                    transition={{ duration: 0.2 }}
                     className="inline-block"
                   >
-                    {STATUS_CYCLE[statusIdx]}
+                    {statusCycle[statusIdx % statusCycle.length]}
                   </motion.span>
                 </AnimatePresence>
               </span>
@@ -119,7 +118,7 @@ function Navbar({ onOpenPalette }) {
                   `font-mono-code relative px-3 py-1.5 text-[11px] font-medium tracking-[0.14em] uppercase transition ${
                     isActive
                       ? "text-[#EAE4D5]"
-                      : "text-[#EAE4D5]/55 hover:text-[#EAE4D5]"
+                      : "text-[#EAE4D5]/65 hover:text-[#EAE4D5]"
                   }`
                 }
               >
@@ -149,17 +148,16 @@ function Navbar({ onOpenPalette }) {
               type="button"
               onClick={onOpenPalette}
               aria-label="Open quick command palette"
-              className="font-mono-code inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded border border-white/15 bg-white/[0.03] px-2.5 py-2 text-[11px] tracking-[0.14em] text-[#EAE4D5]/80 uppercase transition hover:border-[#E8470A]/60 hover:text-white lg:min-h-0 lg:min-w-0 lg:py-1.5"
+              className="font-mono-code inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded border border-white/15 bg-white/[0.03] px-2.5 py-2 text-[11px] tracking-[0.14em] text-[#EAE4D5]/85 uppercase transition hover:border-[#E8470A]/60 hover:text-white lg:min-h-0 lg:min-w-0 lg:py-1.5"
             >
               <Search className="h-4 w-4 text-[#E8470A] lg:h-3.5 lg:w-3.5" />
               <span className="hidden sm:inline">Index</span>
-              <kbd className="hidden rounded border border-white/15 bg-black/60 px-1.5 py-0.5 text-[10px] text-[#EAE4D5]/60 sm:inline">
+              <kbd className="hidden rounded border border-white/15 bg-black/60 px-1.5 py-0.5 text-[10px] text-[#EAE4D5]/70 sm:inline">
                 ⌘K
               </kbd>
             </button>
 
             <button
-              ref={menuBtnRef}
               type="button"
               onClick={() =>
                 setOpenPath((prev) => (prev === pathname ? null : pathname))
@@ -187,21 +185,23 @@ function Navbar({ onOpenPalette }) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            onClick={() => setOpenPath(null)}
+            onClick={closeDrawer}
             className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm lg:hidden"
           >
             <motion.aside
               id="mobile-nav-drawer"
+              ref={drawerRef}
               role="dialog"
               aria-modal="true"
               aria-label="Mobile navigation menu"
+              tabIndex={-1}
               data-lenis-prevent
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="ml-auto flex h-[100dvh] w-full max-w-sm flex-col overflow-y-auto border-l border-white/10 bg-[#0a0a0a] pt-[env(safe-area-inset-top,0px)] pr-[max(1rem,env(safe-area-inset-right,0px))] pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] pl-[max(1rem,env(safe-area-inset-left,0px))]"
+              className="ml-auto flex h-[100dvh] w-full max-w-sm flex-col overflow-y-auto border-l border-white/10 bg-[#0a0a0a] pt-[env(safe-area-inset-top,0px)] pr-[max(1rem,env(safe-area-inset-right,0px))] pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] pl-[max(1rem,env(safe-area-inset-left,0px))] outline-none"
             >
               <div className="flex items-center justify-between border-b border-white/10 py-3">
                 <span className="inline-flex items-center gap-2 font-mono-code text-xs font-semibold tracking-[0.22em] text-[#EAE4D5] uppercase">
@@ -209,9 +209,8 @@ function Navbar({ onOpenPalette }) {
                   NARESH.DEV
                 </span>
                 <button
-                  ref={closeBtnRef}
                   type="button"
-                  onClick={() => setOpenPath(null)}
+                  onClick={closeDrawer}
                   aria-label="Close navigation menu"
                   className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded border border-white/15 bg-white/[0.03] text-[#EAE4D5] transition hover:border-[#E8470A]"
                 >
@@ -220,7 +219,7 @@ function Navbar({ onOpenPalette }) {
               </div>
 
               <nav
-                aria-label="Mobile navigation"
+                aria-label="Mobile navigation links"
                 className="mt-4 flex flex-1 flex-col gap-2"
               >
                 {NAV_LINKS.map((link, idx) => (
@@ -228,12 +227,12 @@ function Navbar({ onOpenPalette }) {
                     key={link.to}
                     to={link.to}
                     end={link.to === "/"}
-                    onClick={() => setOpenPath(null)}
+                    onClick={closeDrawer}
                     className={({ isActive }) =>
                       `flex min-h-[50px] items-center justify-between border px-4 py-3 transition ${
                         isActive
                           ? "border-[#E8470A]/60 bg-[#E8470A]/10 text-[#EAE4D5]"
-                          : "border-white/10 bg-white/[0.02] text-[#EAE4D5]/75 hover:border-white/25 hover:text-white"
+                          : "border-white/10 bg-white/[0.02] text-[#EAE4D5]/80 hover:border-white/25 hover:text-white"
                       }`
                     }
                   >
@@ -248,23 +247,20 @@ function Navbar({ onOpenPalette }) {
               </nav>
 
               <div className="mt-5 space-y-2.5 border-t border-white/10 pt-4">
-                <InstallButton
-                  variant="drawer"
-                  onAction={() => setOpenPath(null)}
-                />
+                <InstallButton variant="drawer" onAction={closeDrawer} />
                 <button
                   type="button"
                   onClick={() => {
-                    setOpenPath(null);
+                    closeDrawer();
                     onOpenPalette?.();
                   }}
-                  className="font-mono-code flex min-h-[46px] w-full items-center justify-between border border-white/15 bg-white/[0.03] px-4 py-2.5 text-xs tracking-[0.14em] text-[#EAE4D5]/80 uppercase transition hover:border-[#E8470A]"
+                  className="font-mono-code flex min-h-[46px] w-full items-center justify-between border border-white/15 bg-white/[0.03] px-4 py-2.5 text-xs tracking-[0.14em] text-[#EAE4D5]/85 uppercase transition hover:border-[#E8470A]"
                 >
                   <span className="inline-flex items-center gap-2">
                     <Search className="h-4 w-4 text-[#E8470A]" />
                     Quick Index
                   </span>
-                  <span className="text-[10px] text-[#EAE4D5]/50">SEARCH</span>
+                  <span className="text-[10px] text-[#EAE4D5]/60">SEARCH</span>
                 </button>
               </div>
             </motion.aside>

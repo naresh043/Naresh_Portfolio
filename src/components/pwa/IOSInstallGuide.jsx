@@ -168,7 +168,7 @@ export default function IOSInstallGuide({ open, onClose }) {
               <button
                 type="button"
                 onClick={onClose}
-                className="font-mono-code inline-flex min-h-[44px] items-center justify-center bg-[#E8470A] px-5 py-2.5 text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#ff5719] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8470A]"
+                className="font-mono-code inline-flex min-h-[44px] items-center justify-center bg-[#c83a06] px-5 py-2.5 text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#a83004] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8470A]"
               >
                 Got It
               </button>

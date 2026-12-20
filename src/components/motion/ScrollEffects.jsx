@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { motion, useScroll, useSpring, useTransform } from "framer-motion";
 
 /**
- * Editorial blur-to-focus reveal tuned for mobile, laptop, and desktop viewports.
+ * Lightweight GPU-composited reveal (opacity + translate + subtle scale, no blur filter repaints).
  */
 export function ScrollReveal({
   children,
@@ -12,31 +12,29 @@ export function ScrollReveal({
 }) {
   const offset =
     direction === "up"
-      ? { y: 32, x: 0 }
+      ? { y: 24, x: 0 }
       : direction === "down"
-        ? { y: -32, x: 0 }
+        ? { y: -24, x: 0 }
         : direction === "left"
-          ? { x: 32, y: 0 }
-          : { x: -32, y: 0 };
+          ? { x: 24, y: 0 }
+          : { x: -24, y: 0 };
 
   return (
     <motion.div
       initial={{
         opacity: 0,
-        scale: 0.965,
-        filter: "blur(6px)",
+        scale: 0.98,
         ...offset,
       }}
       whileInView={{
         opacity: 1,
         scale: 1,
-        filter: "blur(0px)",
         x: 0,
         y: 0,
       }}
       viewport={{ once: true, amount: 0.08 }}
       transition={{
-        duration: 0.65,
+        duration: 0.5,
         delay,
         ease: [0.16, 1, 0.3, 1],
       }}
@@ -68,8 +66,16 @@ export function ScrollScaleStage({
     mass: 0.25,
   });
 
-  const y = useTransform(smooth, [0, 0.35, 0.75, 1], [yRange, 0, 0, -yRange * 0.5]);
-  const scale = useTransform(smooth, [0, 0.28, 0.75, 1], [minScale, 1, 1, 0.975]);
+  const y = useTransform(
+    smooth,
+    [0, 0.35, 0.75, 1],
+    [yRange, 0, 0, -yRange * 0.5]
+  );
+  const scale = useTransform(
+    smooth,
+    [0, 0.28, 0.75, 1],
+    [minScale, 1, 1, 0.975]
+  );
   const opacity = useTransform(smooth, [0, 0.16, 0.88, 1], [0.5, 1, 1, 0.72]);
 
   return (
@@ -121,6 +127,7 @@ export function ScrollParallaxImage({
   alt,
   className = "",
   loading = "lazy",
+  onError,
 }) {
   const ref = useRef(null);
   const { scrollYProgress } = useScroll({
@@ -138,6 +145,7 @@ export function ScrollParallaxImage({
         alt={alt}
         loading={loading}
         decoding="async"
+        onError={onError}
         style={{ y, scale }}
         className="h-full w-full object-cover will-change-transform"
       />
@@ -148,7 +156,11 @@ export function ScrollParallaxImage({
 /**
  * Interactive cursor-spotlight panel on desktop and crisp tap-elevation on touch devices.
  */
-export function SpotlightCard({ children, className = "", accent = "#E8470A" }) {
+export function SpotlightCard({
+  children,
+  className = "",
+  accent = "#E8470A",
+}) {
   const cardRef = useRef(null);
   const [spot, setSpot] = useState({ x: 50, y: 50, active: false });
 

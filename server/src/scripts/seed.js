@@ -326,6 +326,11 @@ const SEED_PROJECTS = [
 ];
 
 async function seed() {
+  if (!ENV.ADMIN_PASSWORD || ENV.ADMIN_PASSWORD.length < 12) {
+    throw new Error(
+      "ADMIN_PASSWORD must be explicitly set in server/.env (>= 12 chars) before seeding."
+    );
+  }
   await connectDB();
 
   // 1. Seed Admin User
