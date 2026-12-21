@@ -1,14 +1,14 @@
 # Product Requirements Document v5 (`PRD5`): NARESH.DEV — Consolidated Baseline & Platform Roadmap
 
-**Document Version:** 5.0 (`PRD5` — Consolidated Baseline)  
+**Document Version:** 5.1 (`PRD5` — Consolidated Baseline + Phase 7 Developer Activity & Social Integration)  
 **Last Updated:** December 20, 2026  
 **Product Name:** `NARESH.DEV` (Naresh Sanjeev Portfolio)  
-**Repository:** `Naresh_Portfolio` (`package.json` version `1.0.0`, internal release baseline `v5.1` at commit `8049db3`)  
-**Branch / Commit Baseline:** `dev` @ `8049db3`  
+**Repository:** `Naresh_Portfolio` (`package.json` version `1.0.0`, internal baseline `v5.1.1` @ `c82d7f6` + Phase 7 working-tree implementation)  
+**Branch / Commit Baseline:** `dev` @ `c82d7f6`  
 **Frontend Deployment Target:** Netlify (`https://nareshsanjeev.netlify.app/`)  
 **Backend Deployment Target:** Render (`server/` Express + MongoDB Atlas + Cloudinary)  
-**Preserved Historical Documents:** [PRD v1](./PRD.md) | [PRD v2](./PRD2.md) | [PRD v3](./PRD3.md) | [PRD v4](./PRD4.md) | [Legacy Status](./project%20status.md) | [Project URLs](./moreProjects.md)  
-**Companion Live Tracker:** [project-status.md](./project-status.md)
+**Preserved Historical Documents:** [PRD v1](./PRD.md) | [PRD v2 (`PRD2`)](./PRD2.md) | [PRD v3](./PRD3.md) | [PRD v4](./PRD4.md) | [Legacy Status](./project%20status.md) | [Project URLs](./moreProjects.md)  
+**Companion Live Tracker:** [project-status.md](./project-status.md) | **Phase 7 Technical Architecture:** [developer-activity-architecture.md](./developer-activity-architecture.md)
 
 > **Documentation Note:** `latest.md` did not exist in the repository or git history, and `docs/PRD4.md` already existed (covering `v4.4 → v5.0`). With owner approval, this consolidated document is saved as `docs/PRD5.md` alongside `docs/project-status.md` so all prior documentation remains completely unmodified.
 
@@ -284,10 +284,10 @@ flowchart LR
 | `CMS-002` | Protected Admin authentication & dashboard | As owner, I want secure zero-redeploy content management | P0 | `PARTIALLY COMPLETED` | Unauthenticated `/admin` redirects; JWT verified server-side; live login verified |
 | `CMS-003` | Full CMS CRUD + Cloudinary uploads | As owner, I want to edit every portfolio section & upload media | P0 | `PARTIALLY COMPLETED` | `sortOrder` preserved on edit; `architectureFlow` fetched; live upload/delete verified |
 | `CMS-004` | Lightweight engagement hit counters | As owner, I want basic view/download counts inside `/admin` | P2 | `PARTIALLY COMPLETED` | Retries after transient failure; live MongoDB counts verified |
-| `CMS-005` | Curated Updates CMS module | As owner, I want to publish milestones/LinkedIn links from `/admin` | P2 | `NOT STARTED` | Create/edit/publish/delete Updates in CMS with safe URL validation & public listing |
-| `GITHUB-001` | Cached GitHub repos, languages & SVG heatmap | As a tech lead, I want verified coding activity & curated repos | P1 | `PLANNED` | No token in frontend; cached/Action snapshot; graceful fallback; accurate last-updated timestamp |
-| `LINKEDIN-001` | CMS-curated featured LinkedIn updates | As a recruiter, I want recent professional milestones & post links | P2 | `PLANNED` | Uses `CMS-005`, zero scraping, opens safe external LinkedIn URLs |
-| `DASH-001` | Public Developer Activity Dashboard (`/activity`) | As a recruiter, I want one concise verified overview | P3 | `NOT STARTED` | Shows only sourced public data; zero private admin stats; responsive |
+| `CMS-005` | Curated LinkedIn Updates CMS Module | As owner, I want to publish milestones/LinkedIn links from `/admin` | P2 | `PARTIALLY COMPLETED` | Full backend/Admin CRUD, Cloudinary uploads, reorder, publish/feature toggles, Zod domain validation implemented; live MongoDB/Cloudinary verification pending |
+| `GITHUB-001` | Cached GitHub profile, repos, languages, activity & GraphQL calendar | As a tech lead, I want verified coding activity & curated repos | P1 | `PARTIALLY COMPLETED` | Express service, TTL cache, pagination, featured overlay, rate-limit handling & UI implemented; GraphQL contribution graph blocked on backend `GITHUB_TOKEN`; live API QA pending |
+| `LINKEDIN-001` | CMS-curated featured LinkedIn updates | As a recruiter, I want recent professional milestones & post links | P2 | `PARTIALLY COMPLETED` | Uses `LinkedInUpdate` + `CMS-005`, zero scraping, zero fake engagement stats, safe LinkedIn URL allowlist; live DB & content seeding pending |
+| `DASH-001` | Public Developer Activity Dashboard (`/activity`) | As a recruiter, I want one concise verified overview | P3 | `PARTIALLY COMPLETED` | `/activity` route, SEO metadata, sitemap, navbar/footer/palette links, offline notices & PWA SW allowlist implemented; live runtime & visual browser QA pending |
 | `SKILL-001` | Categorized Skills Matrix (no fake %) | As a recruiter, I want skills grouped by engineering layer | P2 | `PLANNED` | Grouped categories linked to project slugs; zero arbitrary percentage bars |
 | `SEC-001` | URL validation, ObjectId 400s, error masking | Protect against XSS, injection, and info leaks | P0 | `COMPLETED` | Verified by Node unit assertions; invalid URLs/IDs rejected with `400`, prod 500s masked |
 | `SEC-002` | Magic-byte upload check & HMAC IP/voter hashing | Prevent MIME spoofing & rainbow-table IP reversal | P0 | `PARTIALLY COMPLETED` | Verified in code/tests; requires `IP_HASH_SECRET` configured in `server/.env` & Render |
@@ -325,8 +325,60 @@ flowchart LR
 
 ---
 
-## 8. Change History
+## 8. PHASE 7 — DEVELOPER ACTIVITY & SOCIAL INTEGRATION
+
+> Full architecture, sequence diagrams, caching tables, database schemas, and endpoint contracts are documented in [developer-activity-architecture.md](./developer-activity-architecture.md).
+
+### 8.1 Product Objective
+Provide visitors with a transparent, accurate, and engaging view of Naresh S.'s public GitHub engineering activity (`https://github.com/naresh043`) and portfolio-curated LinkedIn professional updates (`https://www.linkedin.com/in/nareshsanjeev`), managed through the existing `/admin` CMS without rebuilding NARESH.DEV or regressing existing routes and PWA behavior.
+
+### 8.2 Functional Requirements
+- **GitHub Profile Integration (`GITHUB-001`):** Public profile avatar, name, `@username`, bio, location, followers, following, public repository count, safe GitHub profile link, and `fetchedAt` timestamp.
+- **GitHub Repository Showcase:** Paginated owner repositories via official GitHub REST API, search (name/description/topic), language filter, sort (`updated`, `stars`, `forks`, `name`), `Featured Only` & `Hide Forks` toggles, `Clear Filters`, archived/fork/visibility badges, safe GitHub Source link, and Live Demo link strictly when a valid `http(s)` homepage exists.
+- **Featured Repository Management:** Admin CMS tab (`GitHub`) storing only stable repository references (`owner`, `repoName`, `repoKey`, `githubRepoId`) and portfolio overrides (`isFeatured`, `isVisible`, `displayOrder`, `customLabel`, `customDescription`). Detects renamed repos via `githubRepoId` and flags deleted/private/unavailable references for Admin removal.
+- **GitHub Contribution Graph:** Official GitHub GraphQL API (`contributionsCollection.contributionCalendar`) with range selector (`last12m`, `currentYear`, `previousYear`), total contributions, current streak, longest streak, active days, accessible intensity legend (color + numeric level), exact-date hover/focus readout, and horizontal mobile scroll. Reports honest `available: false` when backend `GITHUB_TOKEN` is unset.
+- **Recent GitHub Activity Feed:** Public events timeline (`PushEvent`, `CreateEvent`, `DeleteEvent`, `PullRequestEvent`, `PullRequestReviewEvent`, `IssuesEvent`, `IssueCommentEvent`, `ReleaseEvent`, `WatchEvent`, `ForkEvent`, `PublicEvent`) with icons, badges, relative + absolute `<time>`, `useInfiniteQuery` Load More pagination, Refresh button, and retention disclaimer.
+- **Unified Developer Dashboard & Language Distribution:** Summary stats bar plus explicitly separated language metrics: sampled code bytes (`byteDistribution`) vs primary language repository count (`repoCountDistribution`).
+- **LinkedIn Professional Updates (`LINKEDIN-001`, `CMS-005`):** LinkedIn identity card, category filter (`Professional Achievement`, `Project Launch`, `Technical Learning`, `Development Update`, `Career Update`, `Community Contribution`), safe plain-text post cards, optional Cloudinary image, publication date, featured badge, explicit `Portfolio-Curated Updates` labeling, zero fake likes/comments/shares.
+- **LinkedIn Admin CMS:** Full CRUD (`POST`, `GET`, `PATCH`, `PUT /reorder`, `DELETE`), publish/unpublish toggle, feature/unfeature toggle, Move Up/Down reorder, existing `MediaDropzone` (`folder="linkedin"`) Cloudinary upload, delete confirmation, and toast notifications.
+- **Unified Developer Activity Page (`DASH-001`):** Public `/activity` route linked from `Navbar`, `Footer`, `CommandPalette`, and `public/sitemap.xml`, with independent loading/error/empty/offline states per section.
+
+### 8.3 Non-Functional Requirements
+- **Security:** Backend-only `GITHUB_TOKEN` (never `VITE_*`); `verifyAdmin` + `Cache-Control: no-store` on all `/api/admin/*` endpoints; Zod v3 allowlist validation (`linkedin.com` / `*.linkedin.com` / `lnkd.in` for LinkedIn posts; `http:`/`https:` only for external links); React auto-escaped plain text (zero `dangerouslySetInnerHTML`); binary magic-byte checks on Cloudinary uploads.
+- **Performance & Caching:** `memoryCache.js` (80-entry cap, single-flight deduplication, stale-while-error fallback): Profile/Repos 20m, Language Bytes 60m, Contributions 45m, Activity 10m; TanStack Query v5 `staleTime` aligned; lazy-loaded `/activity` route chunk (`57.05 kB` raw / `12.78 kB` gzip).
+- **Rate-Limit Handling & Reliability:** `8000ms` request timeout, `X-RateLimit-*` tracking, normalized `429` errors, `Promise.allSettled` partial resilience in `/api/github/summary`, public `/api/github/*` graceful degradation when MongoDB is disconnected.
+- **Accessibility:** Semantic HTML, WCAG 2.2 AA contrast (`#c83a06` buttons), visible focus states, numeric + color contribution legend, `<time>` tooltips, `aria-live` detail readout, `aria-pressed` / `role="tablist"` controls, reduced motion honored.
+- **Responsive & PWA Compatibility:** Mobile-first grids, horizontal calendar scroll wrapper, zero page overflow, `OfflineBanner` invalidates developer activity queries, `src/sw.js` caches only allowlisted public GET endpoints (`naresh-public-activity-v1`, 1h max) and strictly excludes `/api/admin/*` and `Authorization` requests.
+- **SEO:** Unique title, meta description, canonical URL (`https://nareshsanjeev.netlify.app/activity`), OG/Twitter tags via `PageMeta`, `CollectionPage` + `BreadcrumbList` JSON-LD, sitemap entry added, `/admin*` remains `noindex`.
+
+### 8.4 Data Sources & Limitations
+- **GitHub REST API:** Unauthenticated quota is `60 req/hr/IP` shared across the backend host IP; `GITHUB_TOKEN` increases quota to `5,000 req/hr`.
+- **GitHub Contribution Graph:** Unauthenticated REST API does not expose the complete contribution calendar. Official GraphQL requires a server-side `GITHUB_TOKEN` (minimum read-only scopes). No unofficial scraping or event-count fabrication is used.
+- **GitHub Public Events API:** Retains recent public events only (~90 days / max 300 events) and is cached periodically (not real-time to the second).
+- **LinkedIn API:** No unrestricted public personal-posts read API is available, and scraping violates LinkedIn's Terms of Service. All LinkedIn updates are Admin-managed and honestly labeled as portfolio-curated.
+- **Offline:** Cached public snapshots may appear offline with an explicit offline banner stating live updates require connectivity.
+
+### 8.5 Acceptance Criteria & Feature Status
+| Feature | Status | Notes |
+| :--- | :---: | :--- |
+| GitHub profile integration | `PARTIALLY COMPLETED` | Code + mocked HTTP tests pass; live API QA against running server pending |
+| Repository showcase & filters | `PARTIALLY COMPLETED` | Code + pagination + URL sanitization tested; live API & browser QA pending |
+| Featured repository management | `PARTIALLY COMPLETED` | Models, routes, rename/unavailable handling & Admin UI done; live MongoDB QA pending |
+| Contribution graph (GraphQL) | `BLOCKED` | Code + streak math complete; blocked on configuring read-only `GITHUB_TOKEN` in `server/.env` / Render |
+| Recent GitHub activity feed | `PARTIALLY COMPLETED` | Normalization, infinite pagination, refresh & retention notes done; live API QA pending |
+| Unified dashboard & language stats | `PARTIALLY COMPLETED` | Byte vs repo-count separation enforced; live API & visual QA pending |
+| LinkedIn curated updates & CMS | `PARTIALLY COMPLETED` | Full CRUD, reorder, Cloudinary upload, URL allowlist done; live DB/Cloudinary QA & initial posts pending |
+| `/activity` page, SEO & nav | `PARTIALLY COMPLETED` | Build, lint, sitemap & preview 200 checks pass; live browser/a11y/mobile QA pending |
+| PWA & offline compatibility | `PARTIALLY COMPLETED` | SW build & allowlist/exclusion checks verified; live offline browser simulation pending |
+
+### 8.6 Dependencies
+- **Zero new npm dependencies** added to either root `package.json` or `server/package.json`. Reused existing `@tanstack/react-query`, `axios`, `lucide-react`, `sonner`, `zod`, `mongoose`, `express-rate-limit`, `react-dropzone`, `vite-plugin-pwa`, and Node.js v22 built-in `fetch` / `node:test`.
+
+---
+
+## 9. Change History
 
 | Version | Date | Author | Summary |
 | :--- | :--- | :--- | :--- |
+| `5.1` (`PRD5`) | Dec 20, 2026 | Engineering Team | Added **Phase 7 — Developer Activity & Social Integration** specifications (`GITHUB-001`, `LINKEDIN-001`, `CMS-005`, `DASH-001`), honest status/blocker tracking (`GITHUB_TOKEN`), data-source limitations, security/PWA rules, and linked [developer-activity-architecture.md](./developer-activity-architecture.md). |
 | `5.0` (`PRD5`) | Dec 20, 2026 | Senior PM / MERN Architect | Consolidated `PRD.md`, `PRD2.md`, `PRD3.md`, `PRD4.md`, legacy `project status.md`, and repository baseline `8049db3` (Phase 2 Stabilization). Added stable Feature IDs, Mermaid diagrams, realistic GitHub/LinkedIn specs, conflict reconciliation, and companion [project-status.md](./project-status.md). |

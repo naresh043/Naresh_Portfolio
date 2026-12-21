@@ -11,6 +11,11 @@ export default function OfflineBanner() {
     if (navigator.onLine) {
       queryClient.invalidateQueries({ queryKey: ["portfolio-snapshot"] });
       queryClient.invalidateQueries({ queryKey: ["public-api-health"] });
+      queryClient.invalidateQueries({ queryKey: ["github-profile"] });
+      queryClient.invalidateQueries({ queryKey: ["github-repositories"] });
+      queryClient.invalidateQueries({ queryKey: ["github-contributions"] });
+      queryClient.invalidateQueries({ queryKey: ["github-activity"] });
+      queryClient.invalidateQueries({ queryKey: ["linkedin-updates"] });
     } else {
       window.location.reload();
     }

@@ -13,6 +13,7 @@ const FOOTER_LINKS = [
   { label: "Resume", to: "/resume" },
   { label: "About", to: "/about" },
   { label: "Dev Log", to: "/blog" },
+  { label: "Activity", to: "/activity" },
   { label: "Contact", to: "/contact" },
 ];
 

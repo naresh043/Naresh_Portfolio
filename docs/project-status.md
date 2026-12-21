@@ -1,10 +1,11 @@
 # Project Status — `NARESH.DEV` (`Naresh_Portfolio`)
 
-**Document Version:** 1.1 (Synchronized with [PRD5.md](./PRD5.md))  
+**Document Version:** 1.2 (Synchronized with [PRD5.md](./PRD5.md) v5.1 — Phase 7 Implementation)  
 **Last Updated:** December 20, 2026  
-**Repository Baseline:** Branch `dev` @ commit `8049db3` + uncommitted existing-feature refinement pass (`v5.1.1`)  
-**Working Tree:** Modified (34 code files refined; `docs/PRD.md` & `docs/PRD4.md` preserved as pre-existing edits)  
-**Preserved Historical Docs:** [PRD.md](./PRD.md) | [PRD2.md](./PRD2.md) | [PRD3.md](./PRD3.md) | [PRD4.md](./PRD4.md) | [project status.md](./project%20status.md) | [moreProjects.md](./moreProjects.md)
+**Repository Baseline:** Branch `dev` @ commit `c82d7f6` + uncommitted Phase 7 implementation (`Developer Activity & Social Integration`)  
+**Working Tree:** Modified (Phase 7 backend, frontend, Admin CMS, PWA SW, sitemap, tests, and docs; no commits or pushes made)  
+**Preserved Historical Docs:** [PRD.md](./PRD.md) | [PRD2.md](./PRD2.md) | [PRD3.md](./PRD3.md) | [PRD4.md](./PRD4.md) | [project status.md](./project%20status.md) | [moreProjects.md](./moreProjects.md)  
+**Technical Docs:** [developer-activity-architecture.md](./developer-activity-architecture.md)
 
 **Allowed Status Values:** `COMPLETED` | `PARTIALLY COMPLETED` | `IN PROGRESS` | `PLANNED` | `NOT STARTED` | `BLOCKED` | `NEEDS VERIFICATION`
 
@@ -20,8 +21,8 @@ Today, all core portfolio pages, case studies, Dev Log, Contact Inbox, Admin CMS
 
 ## B. Current Development Phase
 
-- **Just Completed (Uncommitted):** **Existing Feature Enhancement, Refinement & Production Readiness Pass** (`v5.1.1` on top of `8049db3`) — public UX polish, URL-synced project filters, Skills category filter, Blog search & ISO-8601 `datePublished` guard, Contact inline validation, Auth `401` expiry sync, CMS error/empty/delete-confirm/sortOrder guards, DB `503` guard, public `publicId` stripping, analytics rate-limit/cap, and Mongoose read indexes.
-- **Current Stage:** Ready for **Live Runtime Verification** (pre-launch QA) and owner review before any commit or Phase 3 work.
+- **Just Completed (Uncommitted):** **Phase 7 — Developer Activity & Social Integration** on top of `c82d7f6` (`v5.1.1` + committed PWA `ff3e127`) — added backend GitHub REST/GraphQL service + TTL cache + featured-repo overlay, Admin-curated LinkedIn updates model & CRUD API, `/activity` unified public page, Admin CMS `GitHub` & `LinkedIn` tabs, PWA SW allowlist caching, SEO metadata/sitemap, `node:test` verification suite, and technical architecture docs.
+- **Current Stage:** Ready for **Live Runtime & Visual QA** (MongoDB Atlas, Cloudinary, live GitHub REST, optional `GITHUB_TOKEN` configuration for GraphQL contribution calendar, and responsive/browser inspection) before commit or deployment.
 
 ---
 
@@ -46,10 +47,10 @@ Today, all core portfolio pages, case studies, Dev Log, Contact Inbox, Admin CMS
 | `CMS-002` | Admin Auth (JWT) & Protected `/admin` Portal | `PARTIALLY COMPLETED` | `AuthContext.jsx`, `AdminLogin.jsx` (`5.43 kB`), `AdminDashboard.jsx`, `server/src/routes/auth.js` (`AUTH_EXPIRED_EVENT` `401` sync, `tablist` semantics, KPI retry/loading) | Verify live login/session flow; `HttpOnly` cookie deferred to `SEC-004` | P0 |
 | `CMS-003` | Admin CMS CRUD Parity & Cloudinary Pipeline | `PARTIALLY COMPLETED` | `src/components/admin/*.jsx`, `server/src/routes/upload.js`, `cloudinaryUpload.js` (`ProfileManager` error guard, `CareerManager` delete confirms + empty states, `sortOrder` inputs, `Draft` badges, `MediaDropzone` 10 MB + `brokenUrl`, `InboxManager` `busyId`) | Verify live Cloudinary upload/delete; handle orphan uploads on cancel | P0 |
 | `CMS-004` | Portfolio Hit Analytics Counters | `PARTIALLY COMPLETED` | `src/utils/analytics.js`, `server/src/routes/analytics.js`, `Analytics.js` (`60/m` limiter, `.select("metricKey count -_id").sort({ count: -1 }).limit(200)`) | Verify live MongoDB persistence; consider resume dedup | P2 |
-| `CMS-005` | Curated Updates / Achievements CMS Module | `NOT STARTED` | Specified in `PRD5.md` §4.2 | Build `Update` model, routes, Admin tab & public view | P2 |
-| `GITHUB-001` | Cached GitHub Repos, Languages & Heatmap | `PLANNED` | Only README `.github/workflows/snake.yml` exists (not wired into app) | Build GH Action JSON snapshot or cached `/api/github/summary` + UI | P1 |
-| `LINKEDIN-001` | CMS-Managed Featured LinkedIn Updates | `PLANNED` | External profile links only today | Depends on `CMS-005`; link out to verified LinkedIn posts (no scraping) | P2 |
-| `DASH-001` | Public Developer Activity Dashboard (`/activity`) | `NOT STARTED` | Specified in `PRD5.md` §4.4 | Depends on `GITHUB-001` & `CMS-005` | P3 |
+| `CMS-005` | Curated LinkedIn Updates CMS Module | `PARTIALLY COMPLETED` | `LinkedInUpdate.js`, `linkedinService.js`, `adminDeveloper.js`, `LinkedInManager.jsx`, `upload.js` (`linkedin` folder) | Verify live MongoDB CRUD & Cloudinary upload | P2 |
+| `GITHUB-001` | Cached GitHub Profile, Repos, Languages, Activity & GraphQL Calendar | `PARTIALLY COMPLETED` | `GitHub.js`, `memoryCache.js`, `githubService.js`, `routes/github.js`, `src/components/activity/*`, `GitHubManager.jsx` | Configure server `GITHUB_TOKEN` for GraphQL graph; run live API QA | P1 |
+| `LINKEDIN-001` | CMS-Managed Featured LinkedIn Updates | `PARTIALLY COMPLETED` | `routes/linkedin.js`, `LinkedInUpdatesSection.jsx`, `validators/schemas.js` (LinkedIn domain allowlist, no scraping) | Seed curated posts via `/admin`; verify live rendering | P2 |
+| `DASH-001` | Public Developer Activity Dashboard (`/activity`) | `PARTIALLY COMPLETED` | `src/pages/Activity.jsx`, `Navbar.jsx`, `Footer.jsx`, `CommandPalette.jsx`, `public/sitemap.xml`, `src/sw.js` | Live browser, mobile responsive, offline & axe-core QA | P3 |
 | `SKILL-001` | Categorized Skills Matrix (No Fake %) | `PLANNED` | `Skills.jsx` renders ungrouped orbs today | Add layer grouping + project-evidence links | P2 |
 | `SEC-001` | URL, ObjectId & Error Hardening | `COMPLETED` | `schemas.js`, `validateObjectId.js`, `errorHandler.js`, `safeUrl.js`, `seed.js`, `posts.js` cascade | Runtime spot-check against live API | P0 |
 | `SEC-002` | Magic-Byte Uploads & HMAC IP/Voter Hashing | `PARTIALLY COMPLETED` | `fileSignature.js`, `upload.js`, `hash.js`, `server/.env.example` | Set dedicated `IP_HASH_SECRET` in `server/.env` & Render | P0 |
@@ -94,9 +95,39 @@ Today, all core portfolio pages, case studies, Dev Log, Contact Inbox, Admin CMS
 
 ---
 
-## F. Current Enhancement Work
+## F. Current Enhancement Work — Phase 7 Summary
 
-- **Uncommitted Refinement Pass (`v5.1.1`):** All 34 targeted code modifications are complete and locally verified (`lint`, `build`, server syntax, 13 backend assertions, Vite preview probe). Pending owner review before commit and live runtime verification (`T-01`, `T-02`).
+### Phase 7 — Developer Activity & Social Integration
+- **Objective:** Deliver a unified, accurate, cached GitHub activity & repository showcase plus Admin-managed curated LinkedIn updates inside NARESH.DEV with zero new dependencies.
+- **Backend Changes:** Added `server/src/utils/memoryCache.js`, `server/src/models/GitHub.js` (`GitHubConfig`, `FeaturedRepo`), `server/src/models/LinkedInUpdate.js`, `server/src/services/githubService.js`, `server/src/services/linkedinService.js`, `server/src/routes/github.js`, `server/src/routes/linkedin.js`, `server/src/routes/adminDeveloper.js`, `server/src/scripts/testPhase7.mjs`; updated `server/src/config/env.js`, `server/.env.example`, `server/src/validators/schemas.js`, `server/src/routes/upload.js` (`linkedin` folder), and `server/src/index.js` (public `GET /api/github/*` graceful DB-optional guard).
+- **Frontend Changes:** Added `src/utils/developerActivity.js`, `src/hooks/useDeveloperActivity.js`, `src/components/activity/{GitHubProfileCard,GitHubStatsBar,ContributionHeatmap,GitHubActivityFeed,RepositoryShowcase,LinkedInUpdatesSection}.jsx`, `src/pages/Activity.jsx` (`/activity`), `src/components/admin/{GitHubManager,LinkedInManager}.jsx`; updated `src/services/api.js`, `src/pages/admin/AdminDashboard.jsx`, `src/App.jsx`, `src/components/Navbar.jsx`, `src/components/layout/{Footer,CommandPalette}.jsx`, and `public/sitemap.xml`.
+- **PWA Changes:** Added `naresh-public-activity-v1` `NetworkFirst` runtime route (1h max, exact public GET allowlist, excludes `/api/admin/*` and `Authorization` headers) in `src/sw.js`; extended `OfflineBanner.jsx` retry invalidation.
+- **Security Considerations:** Backend-only `GITHUB_TOKEN` (zero `VITE_*` exposure; `dist/` secret scan = 0 hits), `verifyAdmin` + `Cache-Control: no-store` on all `/api/admin/*`, Zod v3 URL/domain allowlist (`linkedin.com` / `lnkd.in`), `getSafeExternalHttpUrl()`, React plain-text rendering, binary magic-byte upload checks.
+- **Documentation Changes:** Updated `docs/PRD5.md` (`v5.1`) and `docs/project-status.md` (`v1.2`); added `docs/developer-activity-architecture.md` with Mermaid diagrams and API/cache/deployment specs.
+- **Verification Results (Local Automated Checks):**
+  - `node --test server/src/scripts/testPhase7.mjs`: **5/5 passed** (`memoryCache`, helpers/streaks/rename detection, Zod validation, mocked GitHub pagination + 429 + missing-token behavior, JWT `401`/`403`/`400`/`no-store` auth matrix).
+  - `node --check`: **0 syntax errors** across all 12 backend modules.
+  - `npm run lint`: **0 errors, 0 warnings**.
+  - `npm run build`: **Succeeded** (`Activity` chunk `57.05 kB` / gzip `12.78 kB`, `dist/sw.js` 83 precached entries).
+  - Prettier check on new Phase 7 files: **Formatted cleanly**.
+  - `dist/` secret & SW scan: **0 secret hits**, `naresh-public-activity-v1` present, `/api/admin/` excluded, `/activity` in `sitemap.xml`.
+  - Vite preview HTTP probe (`127.0.0.1:4177`): **14/14 routes/assets returned `200`** (including `/activity`, `/sw.js`, `/sitemap.xml`, `/manifest.webmanifest`, `/offline.html`).
+
+### Phase 7 Feature-Status Table
+
+| Feature | Implementation Status | Verification Status |
+| :--- | :--- | :--- |
+| GitHub profile | Completed (code) | Unit/mocked HTTP tested; live API QA pending |
+| Repository showcase | Completed (code) | Pagination/sanitization tested; live API & browser QA pending |
+| Contribution graph | Blocked (`GITHUB_TOKEN` unset) | Streak math & missing-token state tested; live GraphQL pending token |
+| GitHub activity feed | Completed (code) | Normalization/pagination tested; live API QA pending |
+| Unified dashboard (`/activity`) | Completed (code) | Build, lint & HTTP 200 verified; live browser QA pending |
+| LinkedIn updates | Completed (code) | Validation & rendering built; live MongoDB & initial curation pending |
+| Admin CMS integration | Completed (code) | Auth `401`/`403`/`400`/`no-store` tested; live CRUD/Cloudinary QA pending |
+| PWA compatibility | Completed (code) | SW bundle allowlist/exclusion verified; live offline simulation pending |
+| Accessibility | Completed (code) | ARIA/focus/contrast/non-color legend implemented; live axe/SR audit pending |
+
+*(Historical note: prior `v5.1.1` refinement pass is committed in `c82d7f6`.)*
 
 ---
 
@@ -180,5 +211,6 @@ Today, all core portfolio pages, case studies, Dev Log, Contact Inbox, Admin CMS
 
 | Version | Date | Author | Summary |
 | :--- | :--- | :--- | :--- |
+| `1.2` | Dec 20, 2026 | Engineering Team | Implemented **Phase 7 — Developer Activity & Social Integration** (`GITHUB-001`, `LINKEDIN-001`, `CMS-005`, `DASH-001`): backend services/models/routes/cache, `/activity` page, Admin CMS `GitHub` & `LinkedIn` tabs, SW allowlist caching, sitemap, `node:test` suite, and [developer-activity-architecture.md](./developer-activity-architecture.md). |
 | `1.1` | Dec 20, 2026 | Engineering Team | Synced after uncommitted existing-feature refinement pass (`v5.1.1`): updated `PORT-002`–`007`, `PORT-009`, `PROJ-001`–`002`, `CMS-001`–`004`, `PERF-002`, `SEO-001`, check counts, and resolved defects. |
 | `1.0` | Dec 20, 2026 | Technical PM / MERN Architect | Created hyphenated live tracker synchronized with [PRD5.md](./PRD5.md) and commit `8049db3`, preserving legacy [project status.md](./project%20status.md) untouched. |

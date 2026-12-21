@@ -15,6 +15,7 @@ const NAV_LINKS = [
   { label: "Resume", to: "/resume" },
   { label: "About", to: "/about" },
   { label: "Dev Log", to: "/blog" },
+  { label: "Activity", to: "/activity" },
   { label: "Contact", to: "/contact" },
 ];
 
@@ -80,7 +81,7 @@ function Navbar({ onOpenPalette }) {
           {/* Brand HUD */}
           <Link to="/" className="group flex shrink-0 items-center gap-3">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#E8470A] shadow-[0_0_12px_rgba(232,71,10,0.8)] transition group-hover:scale-125" />
-            <div className="flex flex-col leading-none sm:w-[220px]">
+            <div className="flex flex-col leading-none sm:w-[190px] xl:w-[220px]">
               <span className="font-mono-code text-xs font-semibold tracking-[0.22em] text-[#EAE4D5] uppercase transition group-hover:text-white sm:text-sm">
                 NARESH.DEV
               </span>
@@ -115,7 +116,7 @@ function Navbar({ onOpenPalette }) {
                 to={link.to}
                 end={link.to === "/"}
                 className={({ isActive }) =>
-                  `font-mono-code relative px-3 py-1.5 text-[11px] font-medium tracking-[0.14em] uppercase transition ${
+                  `font-mono-code relative px-2 py-1.5 text-[11px] font-medium tracking-[0.12em] uppercase whitespace-nowrap transition xl:px-3 xl:tracking-[0.14em] ${
                     isActive
                       ? "text-[#EAE4D5]"
                       : "text-[#EAE4D5]/65 hover:text-[#EAE4D5]"

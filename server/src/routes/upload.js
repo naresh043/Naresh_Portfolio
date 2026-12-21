@@ -12,6 +12,7 @@ const ALLOWED_FOLDERS = new Set([
   "certificates",
   "resume",
   "avatar",
+  "linkedin",
   "general",
 ]);
 
