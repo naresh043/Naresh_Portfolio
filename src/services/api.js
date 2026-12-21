@@ -94,6 +94,52 @@ export async function trackAnalyticsHit(entityType, entitySlug = "pdf") {
   return data;
 }
 
+// Public Developer Activity endpoints (GitHub & curated LinkedIn updates)
+export async function fetchGitHubProfile() {
+  const { data } = await api.get("/github/profile", { timeout: 10000 });
+  return data;
+}
+
+export async function fetchGitHubRepositories({ languages = false } = {}) {
+  const { data } = await api.get("/github/repositories", {
+    params: languages ? { languages: "true" } : undefined,
+    timeout: 12000,
+  });
+  return data;
+}
+
+export async function fetchGitHubContributions(range = "last12m") {
+  const { data } = await api.get("/github/contributions", {
+    params: { range },
+    timeout: 12000,
+  });
+  return data;
+}
+
+export async function fetchGitHubActivity({ page = 1, limit = 15 } = {}) {
+  const { data } = await api.get("/github/activity", {
+    params: { page, limit },
+    timeout: 10000,
+  });
+  return data;
+}
+
+export async function fetchGitHubSummary(range = "last12m") {
+  const { data } = await api.get("/github/summary", {
+    params: { range },
+    timeout: 15000,
+  });
+  return data;
+}
+
+export async function fetchLinkedInUpdates(category = "") {
+  const { data } = await api.get("/linkedin/updates", {
+    params: category && category !== "All" ? { category } : undefined,
+    timeout: 10000,
+  });
+  return data;
+}
+
 // Auth endpoints
 export async function loginAdminRequest(credentials) {
   const { data } = await api.post("/auth/login", credentials);
@@ -203,4 +249,26 @@ export const adminApi = {
 
   // Analytics
   getAnalyticsSummary: () => api.get("/analytics/summary").then((r) => r.data),
+
+  // GitHub curation & cache
+  getGitHubFeatured: () => api.get("/admin/github/featured").then((r) => r.data),
+  saveGitHubFeatured: (payload) =>
+    api.put("/admin/github/featured", payload).then((r) => r.data),
+  refreshGitHubCache: () => api.post("/admin/github/refresh").then((r) => r.data),
+
+  // LinkedIn curated updates CRUD
+  getLinkedInUpdates: () =>
+    api.get("/admin/linkedin/updates").then((r) => r.data.updates || []),
+  createLinkedInUpdate: (payload) =>
+    api.post("/admin/linkedin/updates", payload).then((r) => r.data.update),
+  updateLinkedInUpdate: (id, payload) =>
+    api
+      .patch(`/admin/linkedin/updates/${id}`, payload)
+      .then((r) => r.data.update),
+  reorderLinkedInUpdates: (items) =>
+    api
+      .put("/admin/linkedin/updates/reorder", { items })
+      .then((r) => r.data.updates || []),
+  deleteLinkedInUpdate: (id) =>
+    api.delete(`/admin/linkedin/updates/${id}`).then((r) => r.data),
 };

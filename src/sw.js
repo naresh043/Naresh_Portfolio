@@ -122,7 +122,7 @@ registerRoute(
 // ---------------------------------------------------------------------------
 // 3. PUBLIC PORTFOLIO SNAPSHOT API ONLY — NETWORK-FIRST (SHORT TTL)
 //    NEVER caches: /api/auth/*, /api/contact*, /api/upload*, /api/analytics*,
-//    /api/health*, /api/*/admin/*, /api/career/*, non-GET, or Authorized calls.
+//    /api/health*, /api/*/admin/*, /api/admin/*, /api/career/*, non-GET, or Authorized calls.
 // ---------------------------------------------------------------------------
 registerRoute(
   ({ request, url }) => {
@@ -142,6 +142,44 @@ registerRoute(
       new ExpirationPlugin({
         maxEntries: 5,
         maxAgeSeconds: 24 * 60 * 60, // 24 hours max so stale content never persists indefinitely
+        purgeOnQuotaError: true,
+      }),
+    ],
+  })
+);
+
+// ---------------------------------------------------------------------------
+// 3b. PUBLIC DEVELOPER ACTIVITY APIS — NETWORK-FIRST (SHORT 1-HOUR MAX TTL)
+//     Strictly allowlists public read-only GitHub & curated LinkedIn endpoints.
+//     NEVER caches /api/admin/*, Authorization headers, or non-GET requests.
+// ---------------------------------------------------------------------------
+const PUBLIC_ACTIVITY_API_PATHS = new Set([
+  "/api/github/profile",
+  "/api/github/repositories",
+  "/api/github/contributions",
+  "/api/github/activity",
+  "/api/github/summary",
+  "/api/linkedin/updates",
+]);
+
+registerRoute(
+  ({ request, url }) => {
+    if (request.method !== "GET") return false;
+    if (hasAuthHeader(request)) return false;
+    const normalizedPath = url.pathname.replace(/\/+$/, "");
+    if (normalizedPath.startsWith("/api/admin/")) return false;
+    return PUBLIC_ACTIVITY_API_PATHS.has(normalizedPath);
+  },
+  new NetworkFirst({
+    cacheName: "naresh-public-activity-v1",
+    networkTimeoutSeconds: 5,
+    plugins: [
+      new CacheableResponsePlugin({
+        statuses: [200],
+      }),
+      new ExpirationPlugin({
+        maxEntries: 20,
+        maxAgeSeconds: 60 * 60, // 1 hour max so stale activity is bounded
         purgeOnQuotaError: true,
       }),
     ],

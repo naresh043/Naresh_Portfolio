@@ -292,3 +292,162 @@ export const profileSchema = z.object({
     )
     .default([]),
 });
+
+export const LINKEDIN_CATEGORIES = [
+  "Professional Achievement",
+  "Project Launch",
+  "Technical Learning",
+  "Development Update",
+  "Career Update",
+  "Community Contribution",
+];
+
+const GITHUB_USERNAME_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/;
+const GITHUB_REPO_NAME_RE = /^[a-zA-Z0-9._-]{1,100}$/;
+
+function isAllowedLinkedInUrl(raw) {
+  if (!isAllowedUrl(raw, { protocols: ["http:", "https:"] })) return false;
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.toLowerCase();
+    return (
+      host === "linkedin.com" ||
+      host.endsWith(".linkedin.com") ||
+      host === "lnkd.in"
+    );
+  } catch {
+    return false;
+  }
+}
+
+const linkedinUrlRequired = z
+  .string()
+  .trim()
+  .min(1, "LinkedIn post URL is required")
+  .max(500, "URL is too long")
+  .refine(isAllowedLinkedInUrl, {
+    message:
+      "Must be a valid http(s) LinkedIn URL (linkedin.com or lnkd.in)",
+  });
+
+const dateInputOptional = z
+  .union([z.string().trim(), z.date()])
+  .optional()
+  .refine(
+    (val) => {
+      if (val === undefined || val === "") return true;
+      const d = val instanceof Date ? val : new Date(val);
+      return !Number.isNaN(d.getTime());
+    },
+    { message: "Invalid publication date" }
+  )
+  .transform((val) => {
+    if (val === undefined || val === "") return undefined;
+    return val instanceof Date ? val : new Date(val);
+  });
+
+export const linkedinUpdateSchema = z.object({
+  title: z.string().trim().max(160).optional().default(""),
+  content: z
+    .string()
+    .trim()
+    .min(5, "Update content must be at least 5 characters")
+    .max(3000, "Update content must be at most 3000 characters"),
+  externalUrl: linkedinUrlRequired,
+  imageUrl: mediaUrlOptional,
+  imagePublicId: z.string().trim().max(300).optional().default(""),
+  category: z.enum(LINKEDIN_CATEGORIES).default("Development Update"),
+  publishedAt: dateInputOptional,
+  isPublished: z.boolean().default(true),
+  isFeatured: z.boolean().default(false),
+  displayOrder: z.number().int().min(0).max(9999).default(0),
+});
+
+export const linkedinUpdatePatchSchema = z
+  .object({
+    title: z.string().trim().max(160).optional(),
+    content: z
+      .string()
+      .trim()
+      .min(5, "Update content must be at least 5 characters")
+      .max(3000, "Update content must be at most 3000 characters")
+      .optional(),
+    externalUrl: linkedinUrlRequired.optional(),
+    imageUrl: z
+      .string()
+      .trim()
+      .refine(
+        (val) =>
+          isAllowedUrl(val, {
+            protocols: ["http:", "https:"],
+            allowRootRelative: true,
+          }),
+        { message: "Must be a valid http(s) URL or root-relative path" }
+      )
+      .optional(),
+    imagePublicId: z.string().trim().max(300).optional(),
+    category: z.enum(LINKEDIN_CATEGORIES).optional(),
+    publishedAt: dateInputOptional,
+    isPublished: z.boolean().optional(),
+    isFeatured: z.boolean().optional(),
+    displayOrder: z.number().int().min(0).max(9999).optional(),
+  })
+  .refine((obj) => Object.keys(obj).length > 0, {
+    message: "Provide at least one field to update",
+  });
+
+export const linkedinReorderSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1),
+        displayOrder: z.number().int().min(0).max(9999),
+      })
+    )
+    .min(1)
+    .max(200),
+});
+
+export const featuredRepoItemSchema = z.object({
+  owner: z
+    .string()
+    .trim()
+    .regex(GITHUB_USERNAME_RE, "Invalid GitHub owner username")
+    .default("naresh043"),
+  repoName: z
+    .string()
+    .trim()
+    .regex(GITHUB_REPO_NAME_RE, "Invalid GitHub repository name"),
+  githubRepoId: z.number().int().positive().nullable().optional().default(null),
+  isFeatured: z.boolean().default(true),
+  isVisible: z.boolean().default(true),
+  displayOrder: z.number().int().min(0).max(9999).default(0),
+  customLabel: z.string().trim().max(80).optional().default(""),
+  customDescription: z.string().trim().max(300).optional().default(""),
+});
+
+export const featuredReposUpdateSchema = z
+  .object({
+    username: z
+      .string()
+      .trim()
+      .regex(GITHUB_USERNAME_RE, "Invalid GitHub username")
+      .optional(),
+    repos: z.array(featuredRepoItemSchema).max(200),
+  })
+  .superRefine((data, ctx) => {
+    const seen = new Set();
+    data.repos.forEach((repo, idx) => {
+      const key = `${repo.owner}/${repo.repoName}`.toLowerCase();
+      if (seen.has(key)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["repos", idx, "repoName"],
+          message: `Duplicate repository entry: ${repo.owner}/${repo.repoName}`,
+        });
+      }
+      seen.add(key);
+    });
+  });

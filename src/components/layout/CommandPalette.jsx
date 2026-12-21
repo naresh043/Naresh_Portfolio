@@ -10,6 +10,7 @@ import {
   FileText,
   User,
   BookOpen,
+  Activity,
   Mail,
   Copy,
   Download,
@@ -34,6 +35,7 @@ const NAV_COMMANDS = [
   { label: "Resume / CV", to: "/resume", icon: FileText },
   { label: "About & Experience", to: "/about", icon: User },
   { label: "Dev Log", to: "/blog", icon: BookOpen },
+  { label: "Developer Activity", to: "/activity", icon: Activity },
   { label: "Contact", to: "/contact", icon: Mail },
 ];
 

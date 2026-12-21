@@ -15,6 +15,8 @@ import {
   AlertTriangle,
   Eye,
   Download,
+  Github,
+  Linkedin,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { adminApi, fetchApiHealth, isApiConfigured } from "../../services/api";
@@ -25,12 +27,16 @@ import PostsManager from "../../components/admin/PostsManager";
 import CareerManager from "../../components/admin/CareerManager";
 import ProfileManager from "../../components/admin/ProfileManager";
 import InboxManager from "../../components/admin/InboxManager";
+import GitHubManager from "../../components/admin/GitHubManager";
+import LinkedInManager from "../../components/admin/LinkedInManager";
 
 const TABS = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "projects", label: "Projects", icon: FolderGit2 },
   { id: "certificates", label: "Certificates", icon: Award },
   { id: "posts", label: "Dev Log", icon: BookOpen },
+  { id: "github", label: "GitHub", icon: Github },
+  { id: "linkedin", label: "LinkedIn", icon: Linkedin },
   { id: "career", label: "Career & Skills", icon: Briefcase },
   { id: "profile", label: "Profile & CV", icon: UserCog },
   { id: "inbox", label: "Inbox", icon: Mail },
@@ -335,6 +341,8 @@ export default function AdminDashboard() {
             {tab === "projects" && <ProjectsManager />}
             {tab === "certificates" && <CertificatesManager />}
             {tab === "posts" && <PostsManager />}
+            {tab === "github" && <GitHubManager />}
+            {tab === "linkedin" && <LinkedInManager />}
             {tab === "career" && <CareerManager />}
             {tab === "profile" && <ProfileManager />}
             {tab === "inbox" && <InboxManager />}

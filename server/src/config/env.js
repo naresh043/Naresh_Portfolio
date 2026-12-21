@@ -26,6 +26,8 @@ export const ENV = {
   CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME || "",
   CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY || "",
   CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET || "",
+  GITHUB_USERNAME: (process.env.GITHUB_USERNAME || "naresh043").trim(),
+  GITHUB_TOKEN: (process.env.GITHUB_TOKEN || "").trim(),
   CLIENT_ORIGINS: (
     process.env.CLIENT_ORIGINS ||
     "http://localhost:5173,http://localhost:4173,https://nareshsanjeev.netlify.app"

@@ -17,6 +17,9 @@ import careerRoutes from "./routes/career.js";
 import uploadRoutes from "./routes/upload.js";
 import contactRoutes from "./routes/contact.js";
 import analyticsRoutes from "./routes/analytics.js";
+import githubRoutes from "./routes/github.js";
+import linkedinRoutes from "./routes/linkedin.js";
+import adminDeveloperRoutes from "./routes/adminDeveloper.js";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -59,6 +62,8 @@ app.get("/api/health", (_req, res) => {
 
 app.use("/api", (req, res, next) => {
   if (req.path === "/health") return next();
+  // Public GitHub endpoints gracefully degrade without DB (skip featured overlay)
+  if (req.method === "GET" && req.path.startsWith("/github/")) return next();
   if (mongoose.connection.readyState !== 1) {
     return res.status(503).json({
       message: "Database temporarily unavailable. Please try again shortly.",
@@ -76,6 +81,9 @@ app.use("/api/career", careerRoutes);
 app.use("/api/upload", uploadRoutes);
 app.use("/api/contact", contactRoutes);
 app.use("/api/analytics", analyticsRoutes);
+app.use("/api/github", githubRoutes);
+app.use("/api/linkedin", linkedinRoutes);
+app.use("/api/admin", adminDeveloperRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
