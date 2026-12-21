@@ -24,7 +24,9 @@ import {
 } from "../services/githubService.js";
 import { ENV } from "../config/env.js";
 import githubRoutes from "../routes/github.js";
+import linkedinRoutes from "../routes/linkedin.js";
 import adminDeveloperRoutes from "../routes/adminDeveloper.js";
+import { LinkedInUpdate } from "../models/LinkedInUpdate.js";
 import { errorHandler } from "../middleware/errorHandler.js";
 
 test("memoryCache caches hits, deduplicates inflight, invalidates, and falls back to stale", async () => {
@@ -440,13 +442,210 @@ test("Admin endpoints enforce JWT auth, role 403, no-store header, and ObjectId 
     assert.equal(badReorder.status, 400);
 
     // 6. Public contributions endpoint works without auth and never leaks token
-    const contribRes = await fetch(`${base}/api/github/contributions?range=last12m`);
-    assert.equal(contribRes.status, 200);
-    const bodyText = await contribRes.text();
-    const contribJson = JSON.parse(bodyText);
-    assert.equal(contribJson.available, false);
-    assert.ok(!/Bearer |ghp_|github_pat_/i.test(bodyText));
+    const savedToken = ENV.GITHUB_TOKEN;
+    ENV.GITHUB_TOKEN = "";
+    try {
+      const contribRes = await fetch(`${base}/api/github/contributions?range=last12m`);
+      assert.equal(contribRes.status, 200);
+      const bodyText = await contribRes.text();
+      const contribJson = JSON.parse(bodyText);
+      assert.equal(contribJson.available, false);
+      assert.ok(!/Bearer |ghp_|github_pat_/i.test(bodyText));
+    } finally {
+      ENV.GITHUB_TOKEN = savedToken;
+    }
   } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("Public and Admin LinkedIn endpoints enforce schema, publish filtering, no-cache header, and CRUD flow", async () => {
+  const app = express();
+  app.use(express.json());
+  app.use("/api/linkedin", linkedinRoutes);
+  app.use("/api/admin", adminDeveloperRoutes);
+  app.use(errorHandler);
+
+  const server = app.listen(0);
+  const { port } = server.address();
+  const base = `http://127.0.0.1:${port}`;
+  const adminToken = jwt.sign(
+    { id: "a1", role: "admin", email: "admin@test.local" },
+    ENV.JWT_SECRET
+  );
+
+  // In-memory stub store (never mutates live MongoDB Atlas)
+  const store = [];
+  const origFind = LinkedInUpdate.find;
+  const origCreate = LinkedInUpdate.create;
+  const origFindById = LinkedInUpdate.findById;
+  const origFindByIdAndDelete = LinkedInUpdate.findByIdAndDelete;
+
+  let shouldFailDb = false;
+
+  LinkedInUpdate.find = (filter = {}) => {
+    let proj = "";
+    const query = {
+      select(p) {
+        proj = p;
+        return query;
+      },
+      sort() {
+        return query;
+      },
+      async lean() {
+        if (shouldFailDb) throw new Error("Simulated DB outage");
+        return store
+          .filter((d) => {
+            if (
+              filter.isPublished !== undefined &&
+              d.isPublished !== filter.isPublished
+            ) {
+              return false;
+            }
+            if (filter.category && d.category !== filter.category) return false;
+            return true;
+          })
+          .map((d) => {
+            const copy = { ...d };
+            delete copy.save;
+            if (String(proj || "").includes("-imagePublicId")) {
+              delete copy.imagePublicId;
+            }
+            return copy;
+          });
+      },
+    };
+    return query;
+  };
+
+  LinkedInUpdate.create = async (payload) => {
+    const doc = {
+      _id: "507f1f77bcf86cd799439099",
+      ...payload,
+      save: async () => doc,
+    };
+    store.push(doc);
+    return doc;
+  };
+
+  LinkedInUpdate.findById = async (id) => {
+    const doc = store.find((d) => String(d._id) === String(id));
+    if (!doc) return null;
+    return Object.assign(doc, {
+      save: async () => doc,
+    });
+  };
+
+  LinkedInUpdate.findByIdAndDelete = async (id) => {
+    const idx = store.findIndex((d) => String(d._id) === String(id));
+    if (idx === -1) return null;
+    const [removed] = store.splice(idx, 1);
+    return removed;
+  };
+
+  try {
+    // 1. Empty collection returns 200 with updates: [] and no-cache header
+    const emptyRes = await fetch(`${base}/api/linkedin/updates`);
+    assert.equal(emptyRes.status, 200);
+    assert.equal(emptyRes.headers.get("cache-control"), "no-cache");
+    const emptyJson = await emptyRes.json();
+    assert.equal(emptyJson.source, "admin-curated");
+    assert.deepEqual(emptyJson.updates, []);
+    assert.ok(Array.isArray(emptyJson.categories));
+
+    // 2. Admin creates an unpublished draft update
+    const createRes = await fetch(`${base}/api/admin/linkedin/updates`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${adminToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        title: "Shipped Phase 7",
+        content: "Built a cached GitHub activity showcase in NARESH.DEV.",
+        externalUrl: "https://www.linkedin.com/posts/nareshsanjeev_phase7-123",
+        imageUrl: "",
+        imagePublicId: "secret-pub-id",
+        category: "Project Launch",
+        publishedAt: "2026-12-21",
+        isPublished: false,
+        isFeatured: true,
+        displayOrder: 0,
+      }),
+    });
+    assert.equal(createRes.status, 201);
+
+    // 3. Draft must NOT appear publicly
+    const draftCheck = await (await fetch(`${base}/api/linkedin/updates`)).json();
+    assert.equal(draftCheck.updates.length, 0);
+
+    // 4. Admin publishes the update -> now appears publicly without imagePublicId
+    const pubRes = await fetch(
+      `${base}/api/admin/linkedin/updates/507f1f77bcf86cd799439099`,
+      {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${adminToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ isPublished: true }),
+      }
+    );
+    assert.equal(pubRes.status, 200);
+    const publicJson = await (await fetch(`${base}/api/linkedin/updates`)).json();
+    assert.equal(publicJson.updates.length, 1);
+    assert.equal(publicJson.updates[0].title, "Shipped Phase 7");
+    assert.equal("imagePublicId" in publicJson.updates[0], false);
+
+    // 5. Category filter works
+    const catMatch = await (
+      await fetch(`${base}/api/linkedin/updates?category=Project%20Launch`)
+    ).json();
+    assert.equal(catMatch.updates.length, 1);
+    const catMiss = await (
+      await fetch(`${base}/api/linkedin/updates?category=Career%20Update`)
+    ).json();
+    assert.equal(catMiss.updates.length, 0);
+
+    // 6. Admin unpublishes -> disappears publicly
+    await fetch(`${base}/api/admin/linkedin/updates/507f1f77bcf86cd799439099`, {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${adminToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ isPublished: false }),
+    });
+    const afterHide = await (await fetch(`${base}/api/linkedin/updates`)).json();
+    assert.equal(afterHide.updates.length, 0);
+
+    // 7. Admin deletes update
+    const delRes = await fetch(
+      `${base}/api/admin/linkedin/updates/507f1f77bcf86cd799439099`,
+      {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${adminToken}` },
+      }
+    );
+    assert.equal(delRes.status, 200);
+    assert.equal(store.length, 0);
+
+    // 8. Database failure returns 500 cleanly (distinct from empty 200)
+    shouldFailDb = true;
+    const origErr = console.error;
+    console.error = () => {};
+    try {
+      const errRes = await fetch(`${base}/api/linkedin/updates`);
+      assert.equal(errRes.status, 500);
+    } finally {
+      console.error = origErr;
+    }
+  } finally {
+    LinkedInUpdate.find = origFind;
+    LinkedInUpdate.create = origCreate;
+    LinkedInUpdate.findById = origFindById;
+    LinkedInUpdate.findByIdAndDelete = origFindByIdAndDelete;
     await new Promise((resolve) => server.close(resolve));
   }
 });

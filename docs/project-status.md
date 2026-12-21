@@ -1,9 +1,9 @@
 # Project Status — `NARESH.DEV` (`Naresh_Portfolio`)
 
-**Document Version:** 1.2 (Synchronized with [PRD5.md](./PRD5.md) v5.1 — Phase 7 Implementation)  
-**Last Updated:** December 20, 2026  
-**Repository Baseline:** Branch `dev` @ commit `c82d7f6` + uncommitted Phase 7 implementation (`Developer Activity & Social Integration`)  
-**Working Tree:** Modified (Phase 7 backend, frontend, Admin CMS, PWA SW, sitemap, tests, and docs; no commits or pushes made)  
+**Document Version:** 1.3 (Synchronized with [PRD5.md](./PRD5.md) v5.2 — Phase 7.1 Corrective Pass)  
+**Last Updated:** December 21, 2026  
+**Repository Baseline:** Branch `dev` @ commit `f2eda4b` + uncommitted Phase 7.1 fixes (`RepositoryShowcase` controls & LinkedIn debugging)  
+**Working Tree:** Modified (targeted Phase 7.1 code, test, and doc updates; no commits or pushes made)  
 **Preserved Historical Docs:** [PRD.md](./PRD.md) | [PRD2.md](./PRD2.md) | [PRD3.md](./PRD3.md) | [PRD4.md](./PRD4.md) | [project status.md](./project%20status.md) | [moreProjects.md](./moreProjects.md)  
 **Technical Docs:** [developer-activity-architecture.md](./developer-activity-architecture.md)
 
@@ -113,17 +113,34 @@ Today, all core portfolio pages, case studies, Dev Log, Contact Inbox, Admin CMS
   - `dist/` secret & SW scan: **0 secret hits**, `naresh-public-activity-v1` present, `/api/admin/` excluded, `/activity` in `sitemap.xml`.
   - Vite preview HTTP probe (`127.0.0.1:4177`): **14/14 routes/assets returned `200`** (including `/activity`, `/sw.js`, `/sitemap.xml`, `/manifest.webmanifest`, `/offline.html`).
 
+### Phase 7.1 — Repository Display Controls & LinkedIn Display Debugging (Dec 21, 2026)
+- **GitHub Repository Correction:** Live `GET /api/github/repositories` returned `125` unique repositories (`123` non-fork, `0` featured) via existing backend `Link: rel="next"` pagination, while `RepositoryShowcase.jsx` rendered all `125` simultaneously. Added initial `6`-card cap, `Show More Repositories` (`+6` step), `Show Less` (collapses to `6`), live `Showing X of Y repositories` counter, and synchronous visible-count reset on search/filter/sort/clear.
+- **LinkedIn Debugging & Root Cause:** Verified end-to-end against live `http://localhost:5000` and MongoDB Atlas:
+  - `GET /api/health` → `200` (`dbConnected: true`, `cloudinaryConfigured: true`).
+  - `GET /api/linkedin/updates` → `200`, `{ source: "admin-curated", updates: [], categories: [...], fetchedAt }`, CORS allowed for `http://localhost:5173` and `https://nareshsanjeev.netlify.app`.
+  - MongoDB Atlas `linkedinupdates` collection **exists with `0` documents** (no published posts or drafts). *(Also `featuredrepos`: `0`, `githubconfigs`: `[]`.)*
+  - **Minor defect fixed:** `server/src/routes/linkedin.js` returned `Cache-Control: public, max-age=60` → changed to `no-cache` so Admin updates appear immediately online. Refined `LinkedInUpdatesSection.jsx` empty (`"No professional updates published yet."`) and error (`"LinkedIn updates are temporarily unavailable."`) states; removed unused `error` prop in `Activity.jsx`.
+- **Files Changed:** `src/components/activity/RepositoryShowcase.jsx`, `src/components/activity/LinkedInUpdatesSection.jsx`, `src/pages/Activity.jsx`, `server/src/routes/linkedin.js`, `server/src/scripts/testPhase7.mjs`, `docs/PRD5.md`, `docs/project-status.md`, `docs/developer-activity-architecture.md`.
+- **Verification Results (Phase 7.1):**
+  - `node --test server/src/scripts/testPhase7.mjs`: **6/6 passed** (added LinkedIn empty/`no-cache`/draft-hide/publish/category/unpublish/delete/`imagePublicId`-strip/`500`-error test; made `GITHUB_TOKEN` assertion deterministic).
+  - Live API probes (`http://localhost:5000`): `GET /api/linkedin/updates` verified `200` + `Cache-Control: no-cache`; `GET /api/github/repositories` verified `125` unique repos (`123` non-fork, `0` featured); `GET /api/github/contributions?range=last12m` verified `200`, `available: true`, `source: "github-graphql"`, `total: 379`.
+  - `npm run lint`: **0 errors, 0 warnings**.
+  - `npm run build`: **Passed** (`Activity` chunk `59.47 kB` / gzip `13.32 kB`, `dist/sw.js` `83` precached entries).
+  - Prettier check on modified frontend files: **Formatted cleanly**.
+  - Interactive webview browser QA: **Unavailable** (`no active webview browser windows connected to Language Server`); UI/responsive checks remain pending manual browser review.
+- **Remaining Actions:** Publish initial curated LinkedIn updates via `/admin` → `LinkedIn`; optionally curate featured GitHub repos via `/admin` → `GitHub`; confirm `GITHUB_TOKEN` is also configured on production Render backend; verify `/activity` visually across desktop & mobile in a browser.
+
 ### Phase 7 Feature-Status Table
 
 | Feature | Implementation Status | Verification Status |
 | :--- | :--- | :--- |
-| GitHub profile | Completed (code) | Unit/mocked HTTP tested; live API QA pending |
-| Repository showcase | Completed (code) | Pagination/sanitization tested; live API & browser QA pending |
-| Contribution graph | Blocked (`GITHUB_TOKEN` unset) | Streak math & missing-token state tested; live GraphQL pending token |
-| GitHub activity feed | Completed (code) | Normalization/pagination tested; live API QA pending |
-| Unified dashboard (`/activity`) | Completed (code) | Build, lint & HTTP 200 verified; live browser QA pending |
-| LinkedIn updates | Completed (code) | Validation & rendering built; live MongoDB & initial curation pending |
-| Admin CMS integration | Completed (code) | Auth `401`/`403`/`400`/`no-store` tested; live CRUD/Cloudinary QA pending |
+| GitHub profile | Completed (code) | Unit/mocked HTTP tested; browser QA pending |
+| Repository showcase (`Show More`/`Less`) | Completed (code) | Live API (`125` unique repos) + lint/build passed; interactive browser QA pending |
+| Contribution graph (GraphQL) | Completed (code + local token) | Live local GraphQL verified (`379` contributions); prod Render env verification pending |
+| GitHub activity feed | Completed (code) | Normalization/pagination tested; browser QA pending |
+| Unified dashboard (`/activity`) | Completed (code) | Build, lint & HTTP 200 verified; interactive browser QA pending |
+| LinkedIn updates | Completed (code) | `6/6` tests + live API/DB verified (`0` docs in DB); awaiting Admin's first published update |
+| Admin CMS integration | Completed (code) | Auth/CRUD/publish-filter contract tested; live UI upload/save QA pending |
 | PWA compatibility | Completed (code) | SW bundle allowlist/exclusion verified; live offline simulation pending |
 | Accessibility | Completed (code) | ARIA/focus/contrast/non-color legend implemented; live axe/SR audit pending |
 
@@ -211,6 +228,7 @@ Today, all core portfolio pages, case studies, Dev Log, Contact Inbox, Admin CMS
 
 | Version | Date | Author | Summary |
 | :--- | :--- | :--- | :--- |
+| `1.3` | Dec 21, 2026 | Engineering Team | **Phase 7.1 corrective pass:** Added `RepositoryShowcase` `Show More Repositories` / `Show Less` (`6` initial, `+6` step); confirmed MongoDB `linkedinupdates` has `0` docs; fixed `GET /api/linkedin/updates` `Cache-Control: no-cache` and empty/error copy; recorded live local GraphQL contributions (`379`) and `6/6` passing tests. |
 | `1.2` | Dec 20, 2026 | Engineering Team | Implemented **Phase 7 — Developer Activity & Social Integration** (`GITHUB-001`, `LINKEDIN-001`, `CMS-005`, `DASH-001`): backend services/models/routes/cache, `/activity` page, Admin CMS `GitHub` & `LinkedIn` tabs, SW allowlist caching, sitemap, `node:test` suite, and [developer-activity-architecture.md](./developer-activity-architecture.md). |
 | `1.1` | Dec 20, 2026 | Engineering Team | Synced after uncommitted existing-feature refinement pass (`v5.1.1`): updated `PORT-002`–`007`, `PORT-009`, `PROJ-001`–`002`, `CMS-001`–`004`, `PERF-002`, `SEO-001`, check counts, and resolved defects. |
 | `1.0` | Dec 20, 2026 | Technical PM / MERN Architect | Created hyphenated live tracker synchronized with [PRD5.md](./PRD5.md) and commit `8049db3`, preserving legacy [project status.md](./project%20status.md) untouched. |

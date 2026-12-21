@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import {
   Archive,
   ArrowUpRight,
+  ChevronDown,
+  ChevronUp,
   CircleDot,
   ExternalLink,
   FolderGit2,
@@ -163,6 +165,9 @@ function RepoCard({ repo, compact = false }) {
   );
 }
 
+const INITIAL_VISIBLE_REPOS = 6;
+const REPOS_PER_STEP = 6;
+
 export default function RepositoryShowcase({
   data,
   isLoading,
@@ -177,6 +182,7 @@ export default function RepositoryShowcase({
   const [sortBy, setSortBy] = useState("updated");
   const [featuredOnly, setFeaturedOnly] = useState(false);
   const [hideForks, setHideForks] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_REPOS);
 
   const allRepos = useMemo(
     () => data?.repositories || [],
@@ -227,6 +233,18 @@ export default function RepositoryShowcase({
     });
   }, [allRepos, featuredOnly, hideForks, language, search, sortBy]);
 
+  const visibleRepos = useMemo(
+    () => filtered.slice(0, visibleCount),
+    [filtered, visibleCount]
+  );
+
+  const displayedCount = visibleRepos.length;
+  const hasMoreRepos = displayedCount < filtered.length;
+  const canShowLess =
+    filtered.length > INITIAL_VISIBLE_REPOS &&
+    visibleCount > INITIAL_VISIBLE_REPOS;
+  const remainingCount = Math.max(0, filtered.length - displayedCount);
+
   const hasFilters =
     Boolean(search.trim()) ||
     language !== "All" ||
@@ -234,12 +252,15 @@ export default function RepositoryShowcase({
     featuredOnly ||
     hideForks;
 
+  const resetVisibleCount = () => setVisibleCount(INITIAL_VISIBLE_REPOS);
+
   const clearFilters = () => {
     setSearch("");
     setLanguage("All");
     setSortBy("updated");
     setFeaturedOnly(false);
     setHideForks(false);
+    resetVisibleCount();
   };
 
   return (
@@ -296,8 +317,12 @@ export default function RepositoryShowcase({
               className="font-mono-code text-[10px] text-[#EAE4D5]/60"
             >
               {data.isStale ? "Cached" : "Updated"}{" "}
-              {formatRelativeTime(data.fetchedAt)} • {filtered.length} of{" "}
-              {allRepos.length} shown
+              {formatRelativeTime(data.fetchedAt)} • Showing {displayedCount} of{" "}
+              {filtered.length}{" "}
+              {filtered.length === 1 ? "repository" : "repositories"}
+              {filtered.length < allRepos.length
+                ? ` (${allRepos.length} total)`
+                : ""}
             </time>
           )}
         </div>
@@ -362,7 +387,10 @@ export default function RepositoryShowcase({
                   <input
                     type="search"
                     value={search}
-                    onChange={(e) => setSearch(e.target.value)}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      resetVisibleCount();
+                    }}
                     aria-label="Search repositories by name, description, or topic"
                     placeholder="Search repositories..."
                     className="min-h-[44px] w-full border border-white/15 bg-black/50 pr-3 pl-9 text-sm text-[#EAE4D5] outline-none placeholder:text-[#EAE4D5]/40 focus:border-[#E8470A]"
@@ -373,7 +401,10 @@ export default function RepositoryShowcase({
                   <select
                     aria-label="Filter by programming language"
                     value={language}
-                    onChange={(e) => setLanguage(e.target.value)}
+                    onChange={(e) => {
+                      setLanguage(e.target.value);
+                      resetVisibleCount();
+                    }}
                     className="min-h-[44px] w-full border border-white/15 bg-black/50 px-3 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
                   >
                     {availableLanguages.map((lang) => (
@@ -388,7 +419,10 @@ export default function RepositoryShowcase({
                   <select
                     aria-label="Sort repositories"
                     value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
+                    onChange={(e) => {
+                      setSortBy(e.target.value);
+                      resetVisibleCount();
+                    }}
                     className="min-h-[44px] w-full border border-white/15 bg-black/50 px-3 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
                   >
                     <option value="updated">Sort: Recently Updated</option>
@@ -404,7 +438,10 @@ export default function RepositoryShowcase({
                   <button
                     type="button"
                     aria-pressed={featuredOnly}
-                    onClick={() => setFeaturedOnly((prev) => !prev)}
+                    onClick={() => {
+                      setFeaturedOnly((prev) => !prev);
+                      resetVisibleCount();
+                    }}
                     className={`font-mono-code inline-flex min-h-[38px] items-center gap-1.5 border px-3 py-1 text-[10px] font-semibold tracking-wider uppercase transition ${
                       featuredOnly
                         ? "border-[#E8470A] bg-[#c83a06] text-white"
@@ -417,7 +454,10 @@ export default function RepositoryShowcase({
                   <button
                     type="button"
                     aria-pressed={hideForks}
-                    onClick={() => setHideForks((prev) => !prev)}
+                    onClick={() => {
+                      setHideForks((prev) => !prev);
+                      resetVisibleCount();
+                    }}
                     className={`font-mono-code inline-flex min-h-[38px] items-center gap-1.5 border px-3 py-1 text-[10px] font-semibold tracking-wider uppercase transition ${
                       hideForks
                         ? "border-[#E8470A] bg-[#c83a06] text-white"
@@ -460,10 +500,76 @@ export default function RepositoryShowcase({
                 )}
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {filtered.map((repo) => (
-                  <RepoCard key={repo.id} repo={repo} />
-                ))}
+              <div className="space-y-5">
+                <div
+                  id="repository-showcase-grid"
+                  className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
+                >
+                  {visibleRepos.map((repo) => (
+                    <RepoCard key={repo.id} repo={repo} />
+                  ))}
+                </div>
+
+                {/* Display Count & Progressive Expansion Controls */}
+                <div className="flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-4 sm:flex-row">
+                  <p
+                    aria-live="polite"
+                    className="font-mono-code text-[11px] text-[#EAE4D5]/70"
+                  >
+                    Showing {displayedCount} of {filtered.length}{" "}
+                    {filtered.length === 1 ? "repository" : "repositories"}
+                    {filtered.length < allRepos.length
+                      ? ` (filtered from ${allRepos.length} total)`
+                      : ""}
+                  </p>
+
+                  {(hasMoreRepos || canShowLess) && (
+                    <div className="flex w-full flex-wrap items-center justify-center gap-2 sm:w-auto sm:justify-end">
+                      {hasMoreRepos && (
+                        <button
+                          type="button"
+                          aria-controls="repository-showcase-grid"
+                          onClick={() =>
+                            setVisibleCount((prev) =>
+                              Math.min(prev + REPOS_PER_STEP, filtered.length)
+                            )
+                          }
+                          className="font-mono-code inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 bg-[#c83a06] px-4 py-2 text-xs font-semibold tracking-wider text-white uppercase transition hover:bg-[#a83004] sm:flex-initial"
+                        >
+                          <ChevronDown className="h-4 w-4" />
+                          Show More Repositories
+                          <span className="text-[10px] text-white/80">
+                            (+{Math.min(REPOS_PER_STEP, remainingCount)})
+                          </span>
+                        </button>
+                      )}
+
+                      {canShowLess && (
+                        <button
+                          type="button"
+                          aria-controls="repository-showcase-grid"
+                          onClick={() => {
+                            resetVisibleCount();
+                            document
+                              .getElementById("all-repos-heading")
+                              ?.scrollIntoView({
+                                behavior: window.matchMedia?.(
+                                  "(prefers-reduced-motion: reduce)"
+                                ).matches
+                                  ? "auto"
+                                  : "smooth",
+                                block: "start",
+                              });
+                          }}
+                          className="font-mono-code inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 border border-white/20 bg-white/[0.03] px-4 py-2 text-xs font-semibold tracking-wider text-[#EAE4D5] uppercase transition hover:border-[#E8470A] hover:text-white sm:flex-initial"
+                        >
+                          <ChevronUp className="h-4 w-4 text-[#E8470A]" />
+                          Show Less
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </>

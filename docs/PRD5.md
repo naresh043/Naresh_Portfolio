@@ -364,14 +364,21 @@ Provide visitors with a transparent, accurate, and engaging view of Naresh S.'s 
 | GitHub profile integration | `PARTIALLY COMPLETED` | Code + mocked HTTP tests pass; live API QA against running server pending |
 | Repository showcase & filters | `PARTIALLY COMPLETED` | Code + pagination + URL sanitization tested; live API & browser QA pending |
 | Featured repository management | `PARTIALLY COMPLETED` | Models, routes, rename/unavailable handling & Admin UI done; live MongoDB QA pending |
-| Contribution graph (GraphQL) | `BLOCKED` | Code + streak math complete; blocked on configuring read-only `GITHUB_TOKEN` in `server/.env` / Render |
+| Contribution graph (GraphQL) | `PARTIALLY COMPLETED` | Verified live locally via `GITHUB_TOKEN` (`379` contributions, `available: true`); production Render `GITHUB_TOKEN` still needs verification |
 | Recent GitHub activity feed | `PARTIALLY COMPLETED` | Normalization, infinite pagination, refresh & retention notes done; live API QA pending |
 | Unified dashboard & language stats | `PARTIALLY COMPLETED` | Byte vs repo-count separation enforced; live API & visual QA pending |
 | LinkedIn curated updates & CMS | `PARTIALLY COMPLETED` | Full CRUD, reorder, Cloudinary upload, URL allowlist done; live DB/Cloudinary QA & initial posts pending |
 | `/activity` page, SEO & nav | `PARTIALLY COMPLETED` | Build, lint, sitemap & preview 200 checks pass; live browser/a11y/mobile QA pending |
 | PWA & offline compatibility | `PARTIALLY COMPLETED` | SW build & allowlist/exclusion checks verified; live offline browser simulation pending |
 
-### 8.6 Dependencies
+### 8.6 Phase 7.1 Corrective Refinement (GitHub Display Controls & LinkedIn Root Cause)
+- **Repository Display Expansion (`RepositoryShowcase.jsx`):** Backend `GET /api/github/repositories` already follows GitHub `Link: rel="next"` pagination and returns all visible repos (`125` live for `naresh043`, `0` featured). Added client-side progressive reveal with an initial limit of **`6` repositories**, **`Show More Repositories`** (`+6` per click), **`Show Less`** (collapses to `6` with reduced-motion-safe scroll back to section heading), and live `Showing X of Y repositories` counter. Search, language filter, sort, `Featured Only`, `Hide Forks`, and `Clear Filters` synchronously reset visible count to `6` without clearing selections on `Show Less` and without issuing duplicate API requests.
+- **LinkedIn Root Cause & Corrective Action:** End-to-end diagnosis confirmed `linkedinupdates` exists in MongoDB Atlas with **`0` documents** (0 published, 0 drafts); live `GET /api/linkedin/updates` returns `200` with `{ source: "admin-curated", updates: [] }`, valid CORS headers, and working public/admin separation. Minor freshness defect fixed: changed `server/src/routes/linkedin.js` `Cache-Control` from `public, max-age=60` to `no-cache` so Admin publish/unpublish/edit/delete changes reflect immediately. Refined `LinkedInUpdatesSection.jsx` empty (`"No professional updates published yet."`) and error (`"LinkedIn updates are temporarily unavailable."`) copy. No fake posts or DB mutations were introduced.
+- **Updated Acceptance Criteria:**
+  - Initially ≤ `6` matching repositories render; `Show More Repositories` reveals `+6`; `Show Less` collapses back to `6`; filtering/sorting resets visible count to `6`; zero duplicate repository IDs.
+  - `GET /api/linkedin/updates` emits `Cache-Control: no-cache`, omits `imagePublicId`, returns only `isPublished: true`, distinguishes empty (`200`, `updates: []`) from failure (`500`), and refreshes immediately after Admin CRUD.
+
+### 8.7 Dependencies
 - **Zero new npm dependencies** added to either root `package.json` or `server/package.json`. Reused existing `@tanstack/react-query`, `axios`, `lucide-react`, `sonner`, `zod`, `mongoose`, `express-rate-limit`, `react-dropzone`, `vite-plugin-pwa`, and Node.js v22 built-in `fetch` / `node:test`.
 
 ---
@@ -380,5 +387,6 @@ Provide visitors with a transparent, accurate, and engaging view of Naresh S.'s 
 
 | Version | Date | Author | Summary |
 | :--- | :--- | :--- | :--- |
+| `5.2` (`PRD5`) | Dec 21, 2026 | Engineering Team | **Phase 7.1 corrective pass:** Added `RepositoryShowcase` `Show More Repositories` / `Show Less` (`6` initial, `+6` step, synchronous filter reset); verified `linkedinupdates` DB collection has `0` records (root cause of missing updates); fixed `GET /api/linkedin/updates` `Cache-Control: no-cache` and empty/error copy; recorded live local `GITHUB_TOKEN` GraphQL verification (`379` contributions). |
 | `5.1` (`PRD5`) | Dec 20, 2026 | Engineering Team | Added **Phase 7 — Developer Activity & Social Integration** specifications (`GITHUB-001`, `LINKEDIN-001`, `CMS-005`, `DASH-001`), honest status/blocker tracking (`GITHUB_TOKEN`), data-source limitations, security/PWA rules, and linked [developer-activity-architecture.md](./developer-activity-architecture.md). |
 | `5.0` (`PRD5`) | Dec 20, 2026 | Senior PM / MERN Architect | Consolidated `PRD.md`, `PRD2.md`, `PRD3.md`, `PRD4.md`, legacy `project status.md`, and repository baseline `8049db3` (Phase 2 Stabilization). Added stable Feature IDs, Mermaid diagrams, realistic GitHub/LinkedIn specs, conflict reconciliation, and companion [project-status.md](./project-status.md). |

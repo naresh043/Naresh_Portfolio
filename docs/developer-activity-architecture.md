@@ -43,7 +43,7 @@ flowchart TD
 All upstream GitHub calls originate strictly from `server/src/services/githubService.js` — never directly from the browser — so credentials remain server-side and rate limits are shared across visitors through caching.
 
 1. **Profile (`GET /api/github/profile`)**: Calls `GET https://api.github.com/users/{username}` and returns normalized avatar, name, bio, location, followers, following, public repo count, and `fetchedAt`.
-2. **Repositories (`GET /api/github/repositories?languages=true`)**: Paginates `GET https://api.github.com/users/{username}/repos?per_page=100&sort=updated&type=owner` following `Link: <...>; rel="next"` headers (capped at 10 pages / 1,000 repos), sanitizes `homepage` URLs to `http(s)` only, overlays MongoDB `FeaturedRepo` curation metadata (matching `githubRepoId` first to survive renames, then lowercase `owner/repoName`), filters hidden repos on public responses, and optionally samples code-byte histograms.
+2. **Repositories (`GET /api/github/repositories?languages=true`)**: Paginates `GET https://api.github.com/users/{username}/repos?per_page=100&sort=updated&type=owner` following `Link: <...>; rel="next"` headers (capped at 10 pages / 1,000 repos), sanitizes `homepage` URLs to `http(s)` only, overlays MongoDB `FeaturedRepo` curation metadata (matching `githubRepoId` first to survive renames, then lowercase `owner/repoName`), filters hidden repos on public responses, and optionally samples code-byte histograms. On the frontend, `RepositoryShowcase.jsx` caches the complete fetched list in TanStack Query and applies **progressive client-side reveal**: `6` repositories initially, **`Show More Repositories`** (`+6` per click), **`Show Less`** (collapses to `6`), live `Showing X of Y repositories` counter, and synchronous reset to `6` whenever search, language, sort, `Featured Only`, `Hide Forks`, or `Clear Filters` changes (no extra API requests and zero duplicate items).
 3. **Language Distribution**:
    - **Code Bytes (`byteDistribution`)**: Calls `/repos/{owner}/{repo}/languages` for up to 12 active non-fork repositories (featured first, then most recently pushed; concurrency 4; skipped automatically if remaining rate limit is below 20 unauthenticated / 25 authenticated). Explicitly reports `sampledRepoCount`, `totalPublicNonForkRepos`, `excludedRepos`, and `totalBytes`.
    - **Repository Count (`repoCountDistribution`)**: Counts primary `language` metadata across visible non-fork repositories (excluding repositories with `language: null`). Clearly labeled as repository count, **never** presented as code-byte percentages.
@@ -96,7 +96,7 @@ Implemented in `server/src/utils/memoryCache.js` (bounded at 80 entries, single-
 | Language Byte Stats | 60 min | Included inside `/repositories` response | 15 min |
 | Contribution Calendar | 45 min | `NetworkFirst` (1 hr max) | 30 min |
 | Public Activity Events | 10 min | `NetworkFirst` (1 hr max) | 5 min |
-| LinkedIn Curated Updates | DB-backed (`max-age=60`) | `NetworkFirst` (1 hr max) | 2 min |
+| LinkedIn Curated Updates | DB-backed (`Cache-Control: no-cache`) | `NetworkFirst` (1 hr max) | 2 min |
 | **All `/api/admin/*` routes** | **Never cached (`no-store`)** | **Explicitly excluded** | Purged on logout / `401` |
 
 - **Rate limits**: Tracks `X-RateLimit-Remaining`, `X-RateLimit-Limit`, and `X-RateLimit-Reset`. Converts HTTP `429` or `403` with `remaining === 0` into normalized `GITHUB_RATE_LIMIT` (`429`) errors. Serves stale cached public data with `isStale: true` when upstream fails transiently.
@@ -114,7 +114,7 @@ LinkedIn does not grant unrestricted public read access to personal posts, and s
 4. Zod v3 validates required `content` (5–3000 chars), safe LinkedIn `externalUrl` (`linkedin.com`, `*.linkedin.com`, or `lnkd.in`, `http:`/`https:` only), category enum, date, booleans, and `displayOrder`.
 5. Content is rendered as safe escaped plain text in React (`whitespace-pre-line`, zero `dangerouslySetInnerHTML`).
 6. Replaced or deleted images trigger `deleteFromCloudinary(publicId, "image")`.
-7. Public `GET /api/linkedin/updates` strips `imagePublicId` and returns only `isPublished: true` records ordered by `{ isFeatured: -1, displayOrder: 1, publishedAt: -1 }`.
+7. Public `GET /api/linkedin/updates` strips `imagePublicId`, sends `Cache-Control: no-cache` (so Admin publish/unpublish/edit/delete changes appear immediately online), and returns `{ source: "admin-curated", updates, categories, fetchedAt }` with only `isPublished: true` records ordered by `{ isFeatured: -1, displayOrder: 1, publishedAt: -1 }`. An empty `linkedinupdates` collection legitimately returns `200` with `updates: []`, rendered as `"No professional updates published yet."` (distinct from `500`/network error `"LinkedIn updates are temporarily unavailable."`).
 
 ---
 

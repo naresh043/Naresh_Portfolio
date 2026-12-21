@@ -15,7 +15,8 @@ router.get(
       : undefined;
 
     const updates = await getPublishedLinkedInUpdates({ category });
-    res.set("Cache-Control", "public, max-age=60");
+    // Ensure Admin publish/unpublish/edit/delete changes reflect immediately online
+    res.set("Cache-Control", "no-cache");
     res.json({
       source: "admin-curated",
       updates,

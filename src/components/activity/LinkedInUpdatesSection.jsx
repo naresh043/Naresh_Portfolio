@@ -105,7 +105,6 @@ export default function LinkedInUpdatesSection({
   onCategoryChange,
   isLoading,
   isError,
-  error,
   onRetry,
   apiConfigured,
   isOnline,
@@ -235,9 +234,7 @@ export default function LinkedInUpdatesSection({
           <p className="text-xs text-rose-200">
             {!isOnline
               ? "Offline — newly published LinkedIn updates require an internet connection."
-              : error?.response?.data?.message ||
-                error?.message ||
-                "Unable to load curated LinkedIn updates."}
+              : "LinkedIn updates are temporarily unavailable."}
           </p>
           <button
             type="button"
@@ -253,8 +250,8 @@ export default function LinkedInUpdatesSection({
           <div>
             <p className="text-sm font-medium text-[#EAE4D5]">
               {category !== "All"
-                ? `No published updates in "${category}" yet.`
-                : "No curated LinkedIn updates published yet."}
+                ? `No professional updates published in "${category}" yet.`
+                : "No professional updates published yet."}
             </p>
             <p className="mt-1 text-xs text-[#EAE4D5]/65">
               Visit LinkedIn directly for the latest professional updates and

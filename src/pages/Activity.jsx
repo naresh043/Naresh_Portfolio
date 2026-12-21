@@ -259,7 +259,6 @@ export default function Activity() {
             onCategoryChange={setLinkedInCategory}
             isLoading={linkedInQuery.isLoading}
             isError={linkedInQuery.isError}
-            error={linkedInQuery.error}
             onRetry={() => linkedInQuery.refetch()}
             apiConfigured={apiConfigured}
             isOnline={isOnline}
