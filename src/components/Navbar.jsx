@@ -81,13 +81,13 @@ function Navbar({ onOpenPalette }) {
           {/* Brand HUD */}
           <Link to="/" className="group flex shrink-0 items-center gap-3">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#E8470A] shadow-[0_0_12px_rgba(232,71,10,0.8)] transition group-hover:scale-125" />
-            <div className="flex flex-col leading-none sm:w-[190px] xl:w-[220px]">
+            <div className="flex flex-col leading-none sm:w-[190px] lg:w-auto xl:w-[220px]">
               <span className="font-mono-code text-xs font-semibold tracking-[0.22em] text-[#EAE4D5] uppercase transition group-hover:text-white sm:text-sm">
                 NARESH.DEV
               </span>
               <span
                 aria-hidden="true"
-                className="font-mono-code mt-1 hidden h-[14px] overflow-hidden text-[10px] tracking-[0.16em] whitespace-nowrap text-[#EAE4D5]/65 uppercase sm:block"
+                className="font-mono-code mt-1 hidden h-[14px] overflow-hidden text-[10px] tracking-[0.16em] whitespace-nowrap text-[#EAE4D5]/65 uppercase sm:block lg:hidden xl:block"
               >
                 <AnimatePresence mode="wait">
                   <motion.span
@@ -108,7 +108,7 @@ function Navbar({ onOpenPalette }) {
           {/* Desktop Links */}
           <nav
             aria-label="Primary navigation"
-            className="hidden items-center gap-1 lg:flex"
+            className="hidden items-center gap-0.5 lg:flex xl:gap-1"
           >
             {NAV_LINKS.map((link) => (
               <NavLink
@@ -116,7 +116,7 @@ function Navbar({ onOpenPalette }) {
                 to={link.to}
                 end={link.to === "/"}
                 className={({ isActive }) =>
-                  `font-mono-code relative px-2 py-1.5 text-[11px] font-medium tracking-[0.12em] uppercase whitespace-nowrap transition xl:px-3 xl:tracking-[0.14em] ${
+                  `font-mono-code relative px-1.5 py-1.5 text-[10px] font-medium tracking-[0.06em] uppercase whitespace-nowrap transition xl:px-3 xl:text-[11px] xl:tracking-[0.14em] ${
                     isActive
                       ? "text-[#EAE4D5]"
                       : "text-[#EAE4D5]/65 hover:text-[#EAE4D5]"
@@ -134,7 +134,7 @@ function Navbar({ onOpenPalette }) {
                           stiffness: 380,
                           damping: 30,
                         }}
-                        className="absolute right-2 bottom-0 left-2 h-[2px] bg-[#E8470A]"
+                        className="absolute right-1.5 bottom-0 left-1.5 h-[2px] bg-[#E8470A] xl:right-2 xl:left-2"
                       />
                     )}
                   </>
@@ -152,7 +152,7 @@ function Navbar({ onOpenPalette }) {
               className="font-mono-code inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded border border-white/15 bg-white/[0.03] px-2.5 py-2 text-[11px] tracking-[0.14em] text-[#EAE4D5]/85 uppercase transition hover:border-[#E8470A]/60 hover:text-white lg:min-h-0 lg:min-w-0 lg:py-1.5"
             >
               <Search className="h-4 w-4 text-[#E8470A] lg:h-3.5 lg:w-3.5" />
-              <span className="hidden sm:inline">Index</span>
+              <span className="hidden sm:inline lg:hidden xl:inline">Index</span>
               <kbd className="hidden rounded border border-white/15 bg-black/60 px-1.5 py-0.5 text-[10px] text-[#EAE4D5]/70 sm:inline">
                 ⌘K
               </kbd>

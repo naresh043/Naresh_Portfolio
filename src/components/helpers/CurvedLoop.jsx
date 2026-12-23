@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
   motion,
+  useAnimationFrame,
   useMotionValue,
   useReducedMotion,
   useTransform,
@@ -43,12 +44,15 @@ export default function CurvedIconLoop() {
   const [paused, setPaused] = useState(false);
   const shouldReduceMotion = useReducedMotion();
 
+  useAnimationFrame((_time, delta) => {
+    if (paused || shouldReduceMotion) return;
+    orbitRotation.set((orbitRotation.get() + (delta / 32000) * 360) % 360);
+  });
+
   return (
     <div className="icon-orbit-wrapper" aria-hidden="true">
       <motion.div
         className="icon-orbit"
-        animate={paused || shouldReduceMotion ? {} : { rotate: 360 }}
-        transition={{ duration: 32, repeat: Infinity, ease: "linear" }}
         style={{ rotate: orbitRotation }}
         onHoverStart={() => setPaused(true)}
         onHoverEnd={() => setPaused(false)}

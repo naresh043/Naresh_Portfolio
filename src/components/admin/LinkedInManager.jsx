@@ -368,14 +368,11 @@ export default function LinkedInManager() {
                   placeholder="https://res.cloudinary.com/..."
                   value={form.imageUrl}
                   onChange={(e) =>
-                    setForm({
-                      ...form,
+                    setForm((prev) => ({
+                      ...prev,
                       imageUrl: e.target.value,
-                      imagePublicId:
-                        e.target.value === form.imageUrl
-                          ? form.imagePublicId
-                          : "",
-                    })
+                      imagePublicId: "",
+                    }))
                   }
                   className="min-h-[42px] w-full border border-white/15 bg-black/40 px-3 text-sm text-[#EAE4D5] outline-none focus:border-[#E8470A]"
                 />

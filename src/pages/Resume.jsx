@@ -145,6 +145,10 @@ export default function Resume() {
                   {profile.email}
                   <Copy className="h-3 w-3 opacity-60" />
                 </button>
+                <span className="hidden items-center gap-2 print:inline-flex">
+                  <Mail className="h-3.5 w-3.5 text-[#E8470A]" />
+                  {profile.email}
+                </span>
                 {profile.phone && (
                   <span className="inline-flex items-center gap-2">
                     <Phone className="h-3.5 w-3.5 text-[#E8470A]" />

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AnimatePresence,
@@ -163,20 +163,28 @@ export default function Home() {
 
   const watermarkDrift = useTransform(statementProgress, [0, 1], [50, -35]);
 
-  const markedFeatured = useMemo(
-    () => projects.filter((p) => p.featured && p.published !== false),
+  const publishedProjects = useMemo(
+    () => projects.filter((p) => p.published !== false),
     [projects]
+  );
+  const markedFeatured = useMemo(
+    () => publishedProjects.filter((p) => p.featured),
+    [publishedProjects]
   );
   const featuredProjects = useMemo(
     () =>
       markedFeatured.length > 0
         ? markedFeatured
-        : projects.filter((p) => p.published !== false).slice(0, 3),
-    [markedFeatured, projects]
+        : publishedProjects.slice(0, 3),
+    [markedFeatured, publishedProjects]
   );
   const isFallbackFeatured = markedFeatured.length === 0;
   const currentStage = STACK_STAGES[activeStage];
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const [brokenImages, setBrokenImages] = useState({});
+  const markBroken = useCallback((id) => {
+    setBrokenImages((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+  }, []);
 
   const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
     profile.email
@@ -314,7 +322,7 @@ export default function Home() {
                   to="/projects"
                   className="font-mono-code inline-flex items-center gap-2 bg-[#c83a06] px-4 py-2.5 text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#a83004] sm:px-5 sm:py-3"
                 >
-                  Explore Projects ({projects.length})
+                  Explore Projects ({publishedProjects.length})
                   <ArrowRight className="h-4 w-4" />
                 </Link>
 
@@ -344,7 +352,7 @@ export default function Home() {
               initial={{ opacity: 0, scale: 0.92 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.7 }}
-              className="relative mx-auto flex h-[270px] w-[270px] items-center justify-center sm:h-[360px] sm:w-[360px] lg:col-span-5"
+              className="relative mx-auto flex h-[298px] w-[298px] items-center justify-center sm:h-[388px] sm:w-[388px] lg:col-span-5"
             >
               <CurvedLoop />
 
@@ -400,7 +408,7 @@ export default function Home() {
                 <p className="font-mono-code text-[11px] tracking-[0.26em] text-[#E8470A] uppercase">
                   01 / STUDIO ARCHIVE •{" "}
                   {isFallbackFeatured ? "LATEST" : "FEATURED"} (
-                  {featuredProjects.length} OF {projects.length})
+                  {featuredProjects.length} OF {publishedProjects.length})
                 </p>
                 <h2 className="font-display mt-2 text-4xl font-black text-[#EAE4D5] sm:text-6xl">
                   THINGS I SHIPPED, NOT JUST BUILT.
@@ -411,7 +419,7 @@ export default function Home() {
                 to="/projects"
                 className="font-mono-code inline-flex w-fit items-center gap-2 border border-white/15 px-4 py-2 text-xs tracking-[0.16em] text-[#EAE4D5] uppercase transition hover:border-[#E8470A] hover:text-[#E8470A]"
               >
-                All {projects.length} Projects
+                All {publishedProjects.length} Projects
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -487,10 +495,13 @@ export default function Home() {
                       to={`/projects/${project.slug}`}
                       className="group relative block aspect-[16/10] overflow-hidden border border-white/10 bg-[#111] lg:col-span-6"
                     >
-                      {project.image && getSafeHref(project.image) ? (
+                      {project.image &&
+                      getSafeHref(project.image) &&
+                      !brokenImages[project.id] ? (
                         <ScrollParallaxImage
                           src={getSafeHref(project.image)}
                           alt={project.title}
+                          onError={() => markBroken(project.id)}
                         />
                       ) : (
                         <ProjectPlaceholder

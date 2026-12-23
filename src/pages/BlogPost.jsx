@@ -145,7 +145,7 @@ export default function BlogPost() {
         ref={articleRef}
         className="mx-auto max-w-4xl px-4 py-10 sm:px-8 lg:py-14"
       >
-        <div className="sticky top-[var(--nav-height)] z-20 -mx-4 mb-2 border-b border-white/10 bg-[#0a0a0a]/92 px-4 py-3 backdrop-blur-md sm:-mx-8 sm:px-8">
+        <div className="sticky top-[var(--header-h,var(--nav-height))] z-20 -mx-4 mb-2 border-b border-white/10 bg-[#0a0a0a]/92 px-4 py-3 backdrop-blur-md sm:-mx-8 sm:px-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <Link
               to="/blog"

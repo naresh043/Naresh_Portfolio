@@ -263,7 +263,13 @@ export default function CertificatesManager() {
             aria-label="Existing certificate image URL or path"
             placeholder="Or paste existing image URL / path"
             value={form.img}
-            onChange={(e) => setForm({ ...form, img: e.target.value })}
+            onChange={(e) =>
+              setForm((prev) => ({
+                ...prev,
+                img: e.target.value,
+                imagePublicId: "",
+              }))
+            }
             className="w-full border border-white/15 bg-black/40 px-3 py-2 text-xs text-[#EAE4D5] outline-none focus:border-[#E8470A]"
           />
 

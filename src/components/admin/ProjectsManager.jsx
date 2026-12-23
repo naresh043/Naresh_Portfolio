@@ -267,8 +267,8 @@ export default function ProjectsManager() {
             PROJECTS MANAGER
           </h2>
           <p className="text-xs text-[#EAE4D5]/60">
-            Add, edit, upload screenshots (or leave blank for dummy wireframe),
-            and toggle featured/published states.
+            Add, edit, upload screenshots (or leave blank for wireframe
+            placeholder), and toggle featured/published states.
           </p>
         </div>
 
@@ -522,7 +522,7 @@ export default function ProjectsManager() {
           <MediaDropzone
             folder="projects"
             acceptType="image"
-            label="Cover Screenshot (optional — leave empty for dummy wireframe)"
+            label="Cover Screenshot (optional — leave empty for wireframe placeholder)"
             value={form.image}
             onUploaded={({ url, publicId }) =>
               setForm((prev) => ({

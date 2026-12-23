@@ -33,7 +33,7 @@ export default function ProjectPlaceholder({
           {title}
         </p>
         <p className="font-mono-code mt-1 text-[11px] text-[#EAE4D5]/65">
-          Dummy preview slot • Screenshot ready to attach
+          Wireframe preview slot • Screenshot coming soon
         </p>
       </div>
 

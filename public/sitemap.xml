@@ -49,12 +49,6 @@
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://nareshsanjeev.netlify.app/architecture</loc>
-    <lastmod>2026-12-09</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://nareshsanjeev.netlify.app/certificates</loc>
     <lastmod>2026-12-09</lastmod>
     <changefreq>monthly</changefreq>
