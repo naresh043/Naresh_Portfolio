@@ -8,6 +8,7 @@ import {
 } from "react";
 import { useLocation } from "react-router-dom";
 import Lenis from "lenis";
+import { updateScrollState } from "../components/scene/ScrollStore";
 
 const LenisContext = createContext({
   scrollTo: () => {},
@@ -27,10 +28,27 @@ export function LenisProvider({
   useEffect(() => {
     if (!enabled) return undefined;
 
+    const syncNativeScroll = () => {
+      const scrollY = window.scrollY || window.pageYOffset || 0;
+      const maxScroll = Math.max(
+        document.documentElement.scrollHeight - window.innerHeight,
+        1
+      );
+      updateScrollState(scrollY, maxScroll, 0);
+    };
+
     const prefersReduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
-    if (prefersReduced) return undefined;
+    if (prefersReduced) {
+      syncNativeScroll();
+      window.addEventListener("scroll", syncNativeScroll, { passive: true });
+      window.addEventListener("resize", syncNativeScroll, { passive: true });
+      return () => {
+        window.removeEventListener("scroll", syncNativeScroll);
+        window.removeEventListener("resize", syncNativeScroll);
+      };
+    }
 
     const instance = new Lenis({
       duration: 1.15,
@@ -45,18 +63,32 @@ export function LenisProvider({
 
     lenisRef.current = instance;
 
+    instance.on("scroll", (e) => {
+      const maxScroll = Math.max(
+        e.limit || document.documentElement.scrollHeight - window.innerHeight,
+        1
+      );
+      updateScrollState(e.scroll ?? window.scrollY, maxScroll, e.velocity ?? 0);
+    });
+
     const ro = new ResizeObserver(() => {
       instance.resize();
+      syncNativeScroll();
     });
     ro.observe(document.body);
 
     const handleResize = () => {
       instance.resize();
+      syncNativeScroll();
     };
     const handleOrientation = () => {
-      window.setTimeout(() => instance.resize(), 180);
+      window.setTimeout(() => {
+        instance.resize();
+        syncNativeScroll();
+      }, 180);
     };
 
+    syncNativeScroll();
     window.addEventListener("orientationchange", handleOrientation);
     window.visualViewport?.addEventListener?.("resize", handleResize);
 

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { motion, useScroll, useSpring, useTransform } from "framer-motion";
 
 /**
@@ -162,32 +162,38 @@ export function SpotlightCard({
   accent = "#E8470A",
 }) {
   const cardRef = useRef(null);
-  const [spot, setSpot] = useState({ x: 50, y: 50, active: false });
+  const glowRef = useRef(null);
 
   const handlePointerMove = (e) => {
-    if (e.pointerType !== "mouse" || !cardRef.current) return;
+    if (e.pointerType !== "mouse" || !cardRef.current || !glowRef.current) {
+      return;
+    }
     const rect = cardRef.current.getBoundingClientRect();
     const x = ((e.clientX - rect.left) / rect.width) * 100;
     const y = ((e.clientY - rect.top) / rect.height) * 100;
-    setSpot({ x, y, active: true });
+    glowRef.current.style.opacity = "1";
+    glowRef.current.style.background = `radial-gradient(420px circle at ${x}% ${y}%, ${accent}1F, transparent 65%)`;
+  };
+
+  const handlePointerLeave = () => {
+    if (glowRef.current) {
+      glowRef.current.style.opacity = "0";
+    }
   };
 
   return (
     <motion.div
       ref={cardRef}
       onPointerMove={handlePointerMove}
-      onPointerLeave={() => setSpot((prev) => ({ ...prev, active: false }))}
+      onPointerLeave={handlePointerLeave}
       whileTap={{ scale: 0.988 }}
       transition={{ duration: 0.18 }}
       className={`relative overflow-hidden ${className}`}
     >
       <div
+        ref={glowRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
-        style={{
-          opacity: spot.active ? 1 : 0,
-          background: `radial-gradient(420px circle at ${spot.x}% ${spot.y}%, ${accent}1F, transparent 65%)`,
-        }}
+        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300"
       />
       <div className="relative z-10 h-full">{children}</div>
     </motion.div>

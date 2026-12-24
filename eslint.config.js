@@ -32,6 +32,12 @@ export default [
     },
   },
   {
+    files: ["src/components/scene/**/*.{js,jsx}"],
+    rules: {
+      "react/no-unknown-property": "off",
+    },
+  },
+  {
     files: ["src/sw.js"],
     languageOptions: {
       ecmaVersion: 2022,

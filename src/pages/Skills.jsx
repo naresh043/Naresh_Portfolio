@@ -1,7 +1,13 @@
-import { useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { Cpu, ArrowUpRight, KeyRound, ShieldCheck } from "lucide-react";
+import SceneErrorBoundary from "../components/scene/SceneErrorBoundary";
+import { getSceneCapabilities } from "../components/scene/SceneCapabilities";
+
+const ArchitectureScene = lazy(
+  () => import("../components/scene/ArchitectureScene")
+);
 import {
   FaReact,
   FaGitAlt,
@@ -50,6 +56,8 @@ export default function Skills() {
   const shouldReduceMotion = useReducedMotion();
   const [selectedSkill, setSelectedSkill] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState("All");
+  const [activeLayerIndex, setActiveLayerIndex] = useState(0);
+  const capabilities = useMemo(() => getSceneCapabilities(), []);
   const { skills, architectureFlow } = useSkillsData();
   const projects = useProjects();
 
@@ -115,6 +123,59 @@ export default function Skills() {
           subtitle="How I structure full-stack MERN applications from UI interactions down to JWT-protected Express APIs and MongoDB schemas."
           watermark="ARCH"
         />
+
+        {/* Interactive 3D Architecture Plate Inspector (lazy-loaded, WebGL-gated) */}
+        {capabilities.webgl && architectureFlow.length > 0 && (
+          <div className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <div className="lg:col-span-8">
+              <SceneErrorBoundary fallback={null}>
+                <Suspense
+                  fallback={
+                    <div className="flex h-[320px] items-center justify-center border border-white/10 bg-[#0d0e11] font-mono-code text-xs text-[#EAE4D5]/55 uppercase sm:h-[380px]">
+                      Loading 3D Architecture Model...
+                    </div>
+                  }
+                >
+                  <ArchitectureScene
+                    architectureFlow={architectureFlow}
+                    activeLayerIndex={activeLayerIndex}
+                    onSelectLayer={setActiveLayerIndex}
+                    capabilities={capabilities}
+                  />
+                </Suspense>
+              </SceneErrorBoundary>
+            </div>
+
+            <div className="flex flex-col gap-2 lg:col-span-4">
+              {architectureFlow.map((node, idx) => {
+                const isActive = activeLayerIndex === idx;
+                return (
+                  <button
+                    key={node.step || idx}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => setActiveLayerIndex(idx)}
+                    className={`flex flex-1 flex-col justify-center border p-3.5 text-left transition ${
+                      isActive
+                        ? "border-[#E8470A]/75 bg-[#E8470A]/10"
+                        : "border-white/10 bg-white/[0.02] hover:border-white/30"
+                    }`}
+                  >
+                    <span
+                      className="font-mono-code text-[10px] font-semibold tracking-[0.18em] uppercase"
+                      style={{ color: node.accent }}
+                    >
+                      {node.step} {"//"} {node.layer}
+                    </span>
+                    <span className="font-display mt-0.5 text-xl font-bold text-[#EAE4D5]">
+                      {node.title}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Scroll-Scrubbed 4-Stage Architecture Blueprint */}
         <section ref={flowRef} className="relative mt-14">

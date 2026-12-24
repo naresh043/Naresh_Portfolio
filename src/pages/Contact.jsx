@@ -122,7 +122,7 @@ export default function Contact() {
         );
         emailSent = true;
       } catch (err) {
-        console.error("EmailJS send failed:", err);
+        if (import.meta.env.DEV) console.error("EmailJS send failed:", err);
       }
     }
 
@@ -137,7 +137,7 @@ export default function Contact() {
         });
         dbSaved = true;
       } catch (err) {
-        console.error("Contact API save failed:", err);
+        if (import.meta.env.DEV) console.error("Contact API save failed:", err);
       }
     }
 

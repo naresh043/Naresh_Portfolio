@@ -1,8 +1,8 @@
-import inventoryOrderImg from "../../photos/project-img/inventory-order.png";
-import eLearningImg from "../../photos/project-img/e-learning.png";
-import connectMeetImg from "../../photos/project-img/ConnectMeet.png";
-import homeBuildImg from "../../photos/project-img/HomeBuildTracker.png";
-import makeMyMarriageImg from "../../photos/project-img/makemymarriage.png";
+import inventoryOrderImg from "../assets/optimized/inventory-order.webp";
+import eLearningImg from "../assets/optimized/e-learning.webp";
+import connectMeetImg from "../assets/optimized/connect-meet.webp";
+import homeBuildImg from "../assets/optimized/homebuild-tracker.webp";
+import makeMyMarriageImg from "../assets/optimized/make-my-marriage.webp";
 
 export const PROJECT_CATEGORIES = [
   "All",

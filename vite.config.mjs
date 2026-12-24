@@ -29,6 +29,12 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,png,svg,jpg,jpeg,webp,woff2,webmanifest}"],
         globIgnores: [
           "**/node_modules/**/*",
+          "**/vendor-3d-*.js",
+          "**/*.glb",
+          "**/*.gltf",
+          "**/*.hdr",
+          "**/*.ktx2",
+          "**/*.wasm",
           "certificates/**",
           "nareshresume.pdf",
           "naresh-og.jpg",
@@ -60,6 +66,14 @@ export default defineConfig({
             )
           ) {
             return "vendor-react";
+          }
+
+          if (
+            /[\\/]node_modules[\\/](three|@react-three|three-stdlib|three-mesh-bvh|troika-|camera-controls|maath|meshline|suspend-react|tunnel-rat|utility-types|detect-gpu)[\\/]/.test(
+              id
+            )
+          ) {
+            return "vendor-3d";
           }
 
           if (

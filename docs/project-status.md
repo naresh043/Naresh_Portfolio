@@ -1,11 +1,11 @@
 # Project Status — `NARESH.DEV` (`Naresh_Portfolio`)
 
-**Document Version:** 1.3 (Synchronized with [PRD5.md](./PRD5.md) v5.2 — Phase 7.1 Corrective Pass)  
-**Last Updated:** December 21, 2026  
-**Repository Baseline:** Branch `dev` @ commit `f2eda4b` + uncommitted Phase 7.1 fixes (`RepositoryShowcase` controls & LinkedIn debugging)  
-**Working Tree:** Modified (targeted Phase 7.1 code, test, and doc updates; no commits or pushes made)  
+**Document Version:** 1.4 (Synchronized with [PRD5.md](./PRD5.md) v5.3 — Phase 8 Hybrid 3D Transformation)  
+**Last Updated:** December 24, 2026  
+**Repository Baseline:** Branch `3Dwork` @ `7618432` + uncommitted Phase 8 3D transformation  
+**Working Tree:** Modified (Phase 8 hybrid 3D scene architecture, WebP optimization, modular Home, docs; no commits or pushes made)  
 **Preserved Historical Docs:** [PRD.md](./PRD.md) | [PRD2.md](./PRD2.md) | [PRD3.md](./PRD3.md) | [PRD4.md](./PRD4.md) | [project status.md](./project%20status.md) | [moreProjects.md](./moreProjects.md)  
-**Technical Docs:** [developer-activity-architecture.md](./developer-activity-architecture.md)
+**Technical Docs:** [developer-activity-architecture.md](./developer-activity-architecture.md) | [3d-architecture.md](./3d-architecture.md)
 
 **Allowed Status Values:** `COMPLETED` | `PARTIALLY COMPLETED` | `IN PROGRESS` | `PLANNED` | `NOT STARTED` | `BLOCKED` | `NEEDS VERIFICATION`
 

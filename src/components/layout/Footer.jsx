@@ -80,7 +80,7 @@ function Footer({ onOpenPalette }) {
 
           <p>
             © <span className="text-[#E8470A]">{new Date().getFullYear()}</span>{" "}
-            {profile.brandName.toUpperCase()} — REACT • FRAMER MOTION • LENIS
+            {profile.brandName.toUpperCase()} — REACT • THREE.JS • FRAMER MOTION • LENIS
           </p>
         </div>
       </div>
